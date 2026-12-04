@@ -1,0 +1,20 @@
+# Пользовательский прогресс и кэш (никогда не затираются при git pull)
+progress.geomaster
+*.geomaster
+data/flag_cache/
+
+# Скомпилированный C++ бэкенд
+backend/geomaster_server
+backend/geomaster_server.exe
+backend/geomaster_server.tmp
+backend/geomaster_server.exe.tmp
+backend/.build_hash
+backend/build/
+
+# Python и системный мусор
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,2536 @@
+[
+  {
+    "code": "al",
+    "num": "008",
+    "name": "Албания",
+    "capital": "Тирана",
+    "region": "Европа",
+    "lon": 20.17,
+    "lat": 41.15,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ad",
+    "num": "020",
+    "name": "Андорра",
+    "capital": "Андорра-ла-Велья",
+    "region": "Европа",
+    "lon": 1.52,
+    "lat": 42.51,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Андорра ла Велья"
+    ]
+  },
+  {
+    "code": "at",
+    "num": "040",
+    "name": "Австрия",
+    "capital": "Вена",
+    "region": "Европа",
+    "lon": 14.55,
+    "lat": 47.52,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "by",
+    "num": "112",
+    "name": "Беларусь",
+    "capital": "Минск",
+    "region": "Европа",
+    "lon": 27.95,
+    "lat": 53.71,
+    "small": false,
+    "altNames": [
+      "Белоруссия"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "be",
+    "num": "056",
+    "name": "Бельгия",
+    "capital": "Брюссель",
+    "region": "Европа",
+    "lon": 4.47,
+    "lat": 50.5,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ba",
+    "num": "070",
+    "name": "Босния и Герцеговина",
+    "capital": "Сараево",
+    "region": "Европа",
+    "lon": 17.68,
+    "lat": 43.92,
+    "small": false,
+    "altNames": [
+      "Босния"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "bg",
+    "num": "100",
+    "name": "Болгария",
+    "capital": "София",
+    "region": "Европа",
+    "lon": 25.49,
+    "lat": 42.73,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "hr",
+    "num": "191",
+    "name": "Хорватия",
+    "capital": "Загреб",
+    "region": "Европа",
+    "lon": 15.2,
+    "lat": 45.1,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "cy",
+    "num": "196",
+    "name": "Кипр",
+    "capital": "Никосия",
+    "region": "Европа",
+    "lon": 33.43,
+    "lat": 35.13,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "cz",
+    "num": "203",
+    "name": "Чехия",
+    "capital": "Прага",
+    "region": "Европа",
+    "lon": 15.47,
+    "lat": 49.82,
+    "small": false,
+    "altNames": [
+      "Чешская Республика"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "dk",
+    "num": "208",
+    "name": "Дания",
+    "capital": "Копенгаген",
+    "region": "Европа",
+    "lon": 9.5,
+    "lat": 56.26,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ee",
+    "num": "233",
+    "name": "Эстония",
+    "capital": "Таллин",
+    "region": "Европа",
+    "lon": 25.01,
+    "lat": 58.6,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Таллинн"
+    ]
+  },
+  {
+    "code": "fi",
+    "num": "246",
+    "name": "Финляндия",
+    "capital": "Хельсинки",
+    "region": "Европа",
+    "lon": 25.75,
+    "lat": 61.92,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "fr",
+    "num": "250",
+    "name": "Франция",
+    "capital": "Париж",
+    "region": "Европа",
+    "lon": 2.21,
+    "lat": 46.23,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "de",
+    "num": "276",
+    "name": "Германия",
+    "capital": "Берлин",
+    "region": "Европа",
+    "lon": 10.45,
+    "lat": 51.17,
+    "small": false,
+    "altNames": [
+      "ФРГ"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "gr",
+    "num": "300",
+    "name": "Греция",
+    "capital": "Афины",
+    "region": "Европа",
+    "lon": 21.82,
+    "lat": 39.07,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "hu",
+    "num": "348",
+    "name": "Венгрия",
+    "capital": "Будапешт",
+    "region": "Европа",
+    "lon": 19.5,
+    "lat": 47.16,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "is",
+    "num": "352",
+    "name": "Исландия",
+    "capital": "Рейкьявик",
+    "region": "Европа",
+    "lon": -19.02,
+    "lat": 64.96,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ie",
+    "num": "372",
+    "name": "Ирландия",
+    "capital": "Дублин",
+    "region": "Европа",
+    "lon": -8.24,
+    "lat": 53.41,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "it",
+    "num": "380",
+    "name": "Италия",
+    "capital": "Рим",
+    "region": "Европа",
+    "lon": 12.57,
+    "lat": 41.87,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "lv",
+    "num": "428",
+    "name": "Латвия",
+    "capital": "Рига",
+    "region": "Европа",
+    "lon": 24.6,
+    "lat": 56.88,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "li",
+    "num": "438",
+    "name": "Лихтенштейн",
+    "capital": "Вадуц",
+    "region": "Европа",
+    "lon": 9.55,
+    "lat": 47.17,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "lt",
+    "num": "440",
+    "name": "Литва",
+    "capital": "Вильнюс",
+    "region": "Европа",
+    "lon": 23.88,
+    "lat": 55.17,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "lu",
+    "num": "442",
+    "name": "Люксембург",
+    "capital": "Люксембург",
+    "region": "Европа",
+    "lon": 6.13,
+    "lat": 49.82,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "mt",
+    "num": "470",
+    "name": "Мальта",
+    "capital": "Валлетта",
+    "region": "Европа",
+    "lon": 14.38,
+    "lat": 35.94,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Валетта"
+    ]
+  },
+  {
+    "code": "md",
+    "num": "498",
+    "name": "Молдова",
+    "capital": "Кишинёв",
+    "region": "Европа",
+    "lon": 28.37,
+    "lat": 47.41,
+    "small": false,
+    "altNames": [
+      "Молдавия"
+    ],
+    "altCapitals": [
+      "Кишинев"
+    ]
+  },
+  {
+    "code": "mc",
+    "num": "492",
+    "name": "Монако",
+    "capital": "Монако",
+    "region": "Европа",
+    "lon": 7.42,
+    "lat": 43.74,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "me",
+    "num": "499",
+    "name": "Черногория",
+    "capital": "Подгорица",
+    "region": "Европа",
+    "lon": 19.37,
+    "lat": 42.71,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "nl",
+    "num": "528",
+    "name": "Нидерланды",
+    "capital": "Амстердам",
+    "region": "Европа",
+    "lon": 5.29,
+    "lat": 52.13,
+    "small": false,
+    "altNames": [
+      "Голландия"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "mk",
+    "num": "807",
+    "name": "Северная Македония",
+    "capital": "Скопье",
+    "region": "Европа",
+    "lon": 21.75,
+    "lat": 41.61,
+    "small": false,
+    "altNames": [
+      "Македония"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "no",
+    "num": "578",
+    "name": "Норвегия",
+    "capital": "Осло",
+    "region": "Европа",
+    "lon": 8.47,
+    "lat": 60.47,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "pl",
+    "num": "616",
+    "name": "Польша",
+    "capital": "Варшава",
+    "region": "Европа",
+    "lon": 19.15,
+    "lat": 51.92,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "pt",
+    "num": "620",
+    "name": "Португалия",
+    "capital": "Лиссабон",
+    "region": "Европа",
+    "lon": -8.22,
+    "lat": 39.4,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ro",
+    "num": "642",
+    "name": "Румыния",
+    "capital": "Бухарест",
+    "region": "Европа",
+    "lon": 24.97,
+    "lat": 45.94,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ru",
+    "num": "643",
+    "name": "Россия",
+    "capital": "Москва",
+    "region": "Европа",
+    "lon": 95.0,
+    "lat": 61.52,
+    "small": false,
+    "altNames": [
+      "Российская Федерация",
+      "РФ"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "sm",
+    "num": "674",
+    "name": "Сан-Марино",
+    "capital": "Сан-Марино",
+    "region": "Европа",
+    "lon": 12.46,
+    "lat": 43.94,
+    "small": true,
+    "altNames": [
+      "Сан Марино"
+    ],
+    "altCapitals": [
+      "Сан Марино"
+    ]
+  },
+  {
+    "code": "rs",
+    "num": "688",
+    "name": "Сербия",
+    "capital": "Белград",
+    "region": "Европа",
+    "lon": 21.01,
+    "lat": 44.02,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "sk",
+    "num": "703",
+    "name": "Словакия",
+    "capital": "Братислава",
+    "region": "Европа",
+    "lon": 19.7,
+    "lat": 48.67,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "si",
+    "num": "705",
+    "name": "Словения",
+    "capital": "Любляна",
+    "region": "Европа",
+    "lon": 15.0,
+    "lat": 46.15,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "es",
+    "num": "724",
+    "name": "Испания",
+    "capital": "Мадрид",
+    "region": "Европа",
+    "lon": -3.75,
+    "lat": 40.46,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "se",
+    "num": "752",
+    "name": "Швеция",
+    "capital": "Стокгольм",
+    "region": "Европа",
+    "lon": 18.64,
+    "lat": 60.13,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ch",
+    "num": "756",
+    "name": "Швейцария",
+    "capital": "Берн",
+    "region": "Европа",
+    "lon": 8.23,
+    "lat": 46.82,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ua",
+    "num": "804",
+    "name": "Украина",
+    "capital": "Киев",
+    "region": "Европа",
+    "lon": 31.17,
+    "lat": 48.38,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "gb",
+    "num": "826",
+    "name": "Великобритания",
+    "capital": "Лондон",
+    "region": "Европа",
+    "lon": -3.44,
+    "lat": 55.38,
+    "small": false,
+    "altNames": [
+      "Соединённое Королевство",
+      "Соединенное Королевство",
+      "Англия",
+      "Британия"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "va",
+    "num": "336",
+    "name": "Ватикан",
+    "capital": "Ватикан",
+    "region": "Европа",
+    "lon": 12.45,
+    "lat": 41.9,
+    "small": true,
+    "altNames": [
+      "Святой Престол"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "af",
+    "num": "004",
+    "name": "Афганистан",
+    "capital": "Кабул",
+    "region": "Азия",
+    "lon": 67.71,
+    "lat": 33.94,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "am",
+    "num": "051",
+    "name": "Армения",
+    "capital": "Ереван",
+    "region": "Азия",
+    "lon": 45.04,
+    "lat": 40.07,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "az",
+    "num": "031",
+    "name": "Азербайджан",
+    "capital": "Баку",
+    "region": "Азия",
+    "lon": 47.58,
+    "lat": 40.14,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "bh",
+    "num": "048",
+    "name": "Бахрейн",
+    "capital": "Манама",
+    "region": "Азия",
+    "lon": 50.56,
+    "lat": 26.07,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "bd",
+    "num": "050",
+    "name": "Бангладеш",
+    "capital": "Дакка",
+    "region": "Азия",
+    "lon": 90.36,
+    "lat": 23.68,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "bt",
+    "num": "064",
+    "name": "Бутан",
+    "capital": "Тхимпху",
+    "region": "Азия",
+    "lon": 90.43,
+    "lat": 27.51,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "bn",
+    "num": "096",
+    "name": "Бруней",
+    "capital": "Бандар-Сери-Бегаван",
+    "region": "Азия",
+    "lon": 114.73,
+    "lat": 4.54,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Бандар Сери Бегаван"
+    ]
+  },
+  {
+    "code": "kh",
+    "num": "116",
+    "name": "Камбоджа",
+    "capital": "Пномпень",
+    "region": "Азия",
+    "lon": 104.99,
+    "lat": 12.57,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "cn",
+    "num": "156",
+    "name": "Китай",
+    "capital": "Пекин",
+    "region": "Азия",
+    "lon": 104.2,
+    "lat": 35.86,
+    "small": false,
+    "altNames": [
+      "КНР"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "ge",
+    "num": "268",
+    "name": "Грузия",
+    "capital": "Тбилиси",
+    "region": "Азия",
+    "lon": 43.36,
+    "lat": 42.32,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "in",
+    "num": "356",
+    "name": "Индия",
+    "capital": "Нью-Дели",
+    "region": "Азия",
+    "lon": 78.96,
+    "lat": 20.59,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Дели",
+      "Нью Дели"
+    ]
+  },
+  {
+    "code": "id",
+    "num": "360",
+    "name": "Индонезия",
+    "capital": "Джакарта",
+    "region": "Азия",
+    "lon": 113.92,
+    "lat": -0.79,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Нусантара"
+    ]
+  },
+  {
+    "code": "ir",
+    "num": "364",
+    "name": "Иран",
+    "capital": "Тегеран",
+    "region": "Азия",
+    "lon": 53.69,
+    "lat": 32.43,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "iq",
+    "num": "368",
+    "name": "Ирак",
+    "capital": "Багдад",
+    "region": "Азия",
+    "lon": 43.68,
+    "lat": 33.22,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "il",
+    "num": "376",
+    "name": "Израиль",
+    "capital": "Иерусалим",
+    "region": "Азия",
+    "lon": 34.85,
+    "lat": 31.05,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Тель-Авив"
+    ]
+  },
+  {
+    "code": "jp",
+    "num": "392",
+    "name": "Япония",
+    "capital": "Токио",
+    "region": "Азия",
+    "lon": 138.25,
+    "lat": 36.2,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "jo",
+    "num": "400",
+    "name": "Иордания",
+    "capital": "Амман",
+    "region": "Азия",
+    "lon": 36.24,
+    "lat": 30.59,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "kz",
+    "num": "398",
+    "name": "Казахстан",
+    "capital": "Астана",
+    "region": "Азия",
+    "lon": 66.92,
+    "lat": 48.02,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Нур-Султан"
+    ]
+  },
+  {
+    "code": "kw",
+    "num": "414",
+    "name": "Кувейт",
+    "capital": "Эль-Кувейт",
+    "region": "Азия",
+    "lon": 47.48,
+    "lat": 29.31,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Кувейт",
+      "Эль Кувейт"
+    ]
+  },
+  {
+    "code": "kg",
+    "num": "417",
+    "name": "Кыргызстан",
+    "capital": "Бишкек",
+    "region": "Азия",
+    "lon": 74.77,
+    "lat": 41.2,
+    "small": false,
+    "altNames": [
+      "Киргизия"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "la",
+    "num": "418",
+    "name": "Лаос",
+    "capital": "Вьентьян",
+    "region": "Азия",
+    "lon": 102.5,
+    "lat": 19.86,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "lb",
+    "num": "422",
+    "name": "Ливан",
+    "capital": "Бейрут",
+    "region": "Азия",
+    "lon": 35.86,
+    "lat": 33.85,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "my",
+    "num": "458",
+    "name": "Малайзия",
+    "capital": "Куала-Лумпур",
+    "region": "Азия",
+    "lon": 101.98,
+    "lat": 4.21,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Куала Лумпур"
+    ]
+  },
+  {
+    "code": "mv",
+    "num": "462",
+    "name": "Мальдивы",
+    "capital": "Мале",
+    "region": "Азия",
+    "lon": 73.22,
+    "lat": 3.2,
+    "small": true,
+    "altNames": [
+      "Мальдивская Республика"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "mn",
+    "num": "496",
+    "name": "Монголия",
+    "capital": "Улан-Батор",
+    "region": "Азия",
+    "lon": 103.85,
+    "lat": 46.86,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Улан Батор"
+    ]
+  },
+  {
+    "code": "mm",
+    "num": "104",
+    "name": "Мьянма",
+    "capital": "Нейпьидо",
+    "region": "Азия",
+    "lon": 95.96,
+    "lat": 21.92,
+    "small": false,
+    "altNames": [
+      "Бирма"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "np",
+    "num": "524",
+    "name": "Непал",
+    "capital": "Катманду",
+    "region": "Азия",
+    "lon": 84.12,
+    "lat": 28.39,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "kp",
+    "num": "408",
+    "name": "КНДР",
+    "capital": "Пхеньян",
+    "region": "Азия",
+    "lon": 127.51,
+    "lat": 40.34,
+    "small": false,
+    "altNames": [
+      "Северная Корея"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "om",
+    "num": "512",
+    "name": "Оман",
+    "capital": "Маскат",
+    "region": "Азия",
+    "lon": 55.98,
+    "lat": 21.47,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "pk",
+    "num": "586",
+    "name": "Пакистан",
+    "capital": "Исламабад",
+    "region": "Азия",
+    "lon": 69.35,
+    "lat": 30.38,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ps",
+    "num": "275",
+    "name": "Палестина",
+    "capital": "Восточный Иерусалим",
+    "region": "Азия",
+    "lon": 35.23,
+    "lat": 31.95,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Иерусалим",
+      "Рамалла"
+    ]
+  },
+  {
+    "code": "ph",
+    "num": "608",
+    "name": "Филиппины",
+    "capital": "Манила",
+    "region": "Азия",
+    "lon": 121.77,
+    "lat": 12.88,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "qa",
+    "num": "634",
+    "name": "Катар",
+    "capital": "Доха",
+    "region": "Азия",
+    "lon": 51.18,
+    "lat": 25.35,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "sa",
+    "num": "682",
+    "name": "Саудовская Аравия",
+    "capital": "Эр-Рияд",
+    "region": "Азия",
+    "lon": 45.08,
+    "lat": 23.89,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Эр Рияд"
+    ]
+  },
+  {
+    "code": "sg",
+    "num": "702",
+    "name": "Сингапур",
+    "capital": "Сингапур",
+    "region": "Азия",
+    "lon": 103.82,
+    "lat": 1.35,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "kr",
+    "num": "410",
+    "name": "Южная Корея",
+    "capital": "Сеул",
+    "region": "Азия",
+    "lon": 127.77,
+    "lat": 35.91,
+    "small": false,
+    "altNames": [
+      "Республика Корея",
+      "Корея"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "lk",
+    "num": "144",
+    "name": "Шри-Ланка",
+    "capital": "Шри-Джаяварденепура-Котте",
+    "region": "Азия",
+    "lon": 80.77,
+    "lat": 7.87,
+    "small": false,
+    "altNames": [
+      "Шри Ланка",
+      "Цейлон"
+    ],
+    "altCapitals": [
+      "Коломбо",
+      "Котте"
+    ]
+  },
+  {
+    "code": "sy",
+    "num": "760",
+    "name": "Сирия",
+    "capital": "Дамаск",
+    "region": "Азия",
+    "lon": 38.99,
+    "lat": 34.8,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "tj",
+    "num": "762",
+    "name": "Таджикистан",
+    "capital": "Душанбе",
+    "region": "Азия",
+    "lon": 71.28,
+    "lat": 38.86,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "th",
+    "num": "764",
+    "name": "Таиланд",
+    "capital": "Бангкок",
+    "region": "Азия",
+    "lon": 100.99,
+    "lat": 15.87,
+    "small": false,
+    "altNames": [
+      "Тайланд"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "tl",
+    "num": "626",
+    "name": "Восточный Тимор",
+    "capital": "Дили",
+    "region": "Азия",
+    "lon": 125.73,
+    "lat": -8.87,
+    "small": true,
+    "altNames": [
+      "Тимор-Лешти"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "tr",
+    "num": "792",
+    "name": "Турция",
+    "capital": "Анкара",
+    "region": "Азия",
+    "lon": 35.24,
+    "lat": 38.96,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "tm",
+    "num": "795",
+    "name": "Туркменистан",
+    "capital": "Ашхабад",
+    "region": "Азия",
+    "lon": 59.56,
+    "lat": 38.97,
+    "small": false,
+    "altNames": [
+      "Туркмения"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "ae",
+    "num": "784",
+    "name": "ОАЭ",
+    "capital": "Абу-Даби",
+    "region": "Азия",
+    "lon": 53.85,
+    "lat": 23.42,
+    "small": false,
+    "altNames": [
+      "Объединенные Арабские Эмираты",
+      "Объединённые Арабские Эмираты",
+      "Эмираты"
+    ],
+    "altCapitals": [
+      "Абу Даби"
+    ]
+  },
+  {
+    "code": "uz",
+    "num": "860",
+    "name": "Узбекистан",
+    "capital": "Ташкент",
+    "region": "Азия",
+    "lon": 64.59,
+    "lat": 41.38,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "vn",
+    "num": "704",
+    "name": "Вьетнам",
+    "capital": "Ханой",
+    "region": "Азия",
+    "lon": 108.28,
+    "lat": 14.06,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ye",
+    "num": "887",
+    "name": "Йемен",
+    "capital": "Сана",
+    "region": "Азия",
+    "lon": 48.52,
+    "lat": 15.55,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "dz",
+    "num": "012",
+    "name": "Алжир",
+    "capital": "Алжир",
+    "region": "Африка",
+    "lon": 1.66,
+    "lat": 28.03,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ao",
+    "num": "024",
+    "name": "Ангола",
+    "capital": "Луанда",
+    "region": "Африка",
+    "lon": 17.87,
+    "lat": -11.2,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "bj",
+    "num": "204",
+    "name": "Бенин",
+    "capital": "Порто-Ново",
+    "region": "Африка",
+    "lon": 2.32,
+    "lat": 9.31,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Порто Ново",
+      "Котону"
+    ]
+  },
+  {
+    "code": "bw",
+    "num": "072",
+    "name": "Ботсвана",
+    "capital": "Габороне",
+    "region": "Африка",
+    "lon": 24.68,
+    "lat": -22.33,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "bf",
+    "num": "854",
+    "name": "Буркина-Фасо",
+    "capital": "Уагадугу",
+    "region": "Африка",
+    "lon": -1.56,
+    "lat": 12.24,
+    "small": false,
+    "altNames": [
+      "Буркина Фасо"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "bi",
+    "num": "108",
+    "name": "Бурунди",
+    "capital": "Гитега",
+    "region": "Африка",
+    "lon": 29.92,
+    "lat": -3.37,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Бужумбура"
+    ]
+  },
+  {
+    "code": "cv",
+    "num": "132",
+    "name": "Кабо-Верде",
+    "capital": "Прая",
+    "region": "Африка",
+    "lon": -23.6,
+    "lat": 15.12,
+    "small": true,
+    "altNames": [
+      "Кабо Верде",
+      "Острова Зеленого Мыса"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "cm",
+    "num": "120",
+    "name": "Камерун",
+    "capital": "Яунде",
+    "region": "Африка",
+    "lon": 12.35,
+    "lat": 7.37,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "cf",
+    "num": "140",
+    "name": "ЦАР",
+    "capital": "Банги",
+    "region": "Африка",
+    "lon": 20.94,
+    "lat": 6.61,
+    "small": false,
+    "altNames": [
+      "Центральноафриканская Республика"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "td",
+    "num": "148",
+    "name": "Чад",
+    "capital": "Нджамена",
+    "region": "Африка",
+    "lon": 18.73,
+    "lat": 15.45,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "km",
+    "num": "174",
+    "name": "Коморы",
+    "capital": "Морони",
+    "region": "Африка",
+    "lon": 43.33,
+    "lat": -11.65,
+    "small": true,
+    "altNames": [
+      "Коморские острова"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "cg",
+    "num": "178",
+    "name": "Республика Конго",
+    "capital": "Браззавиль",
+    "region": "Африка",
+    "lon": 15.83,
+    "lat": -0.23,
+    "small": false,
+    "altNames": [
+      "Конго"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "cd",
+    "num": "180",
+    "name": "ДР Конго",
+    "capital": "Киншаса",
+    "region": "Африка",
+    "lon": 21.76,
+    "lat": -4.04,
+    "small": false,
+    "altNames": [
+      "Демократическая Республика Конго",
+      "ДРК"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "ci",
+    "num": "384",
+    "name": "Кот-д’Ивуар",
+    "capital": "Ямусукро",
+    "region": "Африка",
+    "lon": -5.55,
+    "lat": 7.54,
+    "small": false,
+    "altNames": [
+      "Кот д'Ивуар",
+      "Кот-д'Ивуар",
+      "Берег Слоновой Кости"
+    ],
+    "altCapitals": [
+      "Абиджан"
+    ]
+  },
+  {
+    "code": "dj",
+    "num": "262",
+    "name": "Джибути",
+    "capital": "Джибути",
+    "region": "Африка",
+    "lon": 42.59,
+    "lat": 11.83,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "eg",
+    "num": "818",
+    "name": "Египет",
+    "capital": "Каир",
+    "region": "Африка",
+    "lon": 30.8,
+    "lat": 26.82,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "gq",
+    "num": "226",
+    "name": "Экваториальная Гвинея",
+    "capital": "Малабо",
+    "region": "Африка",
+    "lon": 10.27,
+    "lat": 1.65,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "er",
+    "num": "232",
+    "name": "Эритрея",
+    "capital": "Асмэра",
+    "region": "Африка",
+    "lon": 39.78,
+    "lat": 15.18,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Асмара"
+    ]
+  },
+  {
+    "code": "sz",
+    "num": "748",
+    "name": "Эсватини",
+    "capital": "Мбабане",
+    "region": "Африка",
+    "lon": 31.47,
+    "lat": -26.52,
+    "small": true,
+    "altNames": [
+      "Свазиленд"
+    ],
+    "altCapitals": [
+      "Лобамба"
+    ]
+  },
+  {
+    "code": "et",
+    "num": "231",
+    "name": "Эфиопия",
+    "capital": "Аддис-Абеба",
+    "region": "Африка",
+    "lon": 40.49,
+    "lat": 9.15,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Аддис Абеба"
+    ]
+  },
+  {
+    "code": "ga",
+    "num": "266",
+    "name": "Габон",
+    "capital": "Либревиль",
+    "region": "Африка",
+    "lon": 11.61,
+    "lat": -0.8,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "gm",
+    "num": "270",
+    "name": "Гамбия",
+    "capital": "Банжул",
+    "region": "Африка",
+    "lon": -15.31,
+    "lat": 13.44,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "gh",
+    "num": "288",
+    "name": "Гана",
+    "capital": "Аккра",
+    "region": "Африка",
+    "lon": -1.02,
+    "lat": 7.95,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "gn",
+    "num": "324",
+    "name": "Гвинея",
+    "capital": "Конакри",
+    "region": "Африка",
+    "lon": -9.7,
+    "lat": 9.95,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "gw",
+    "num": "624",
+    "name": "Гвинея-Бисау",
+    "capital": "Бисау",
+    "region": "Африка",
+    "lon": -15.18,
+    "lat": 11.8,
+    "small": true,
+    "altNames": [
+      "Гвинея Бисау"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "ke",
+    "num": "404",
+    "name": "Кения",
+    "capital": "Найроби",
+    "region": "Африка",
+    "lon": 37.91,
+    "lat": -0.02,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ls",
+    "num": "426",
+    "name": "Лесото",
+    "capital": "Масеру",
+    "region": "Африка",
+    "lon": 28.23,
+    "lat": -29.61,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "lr",
+    "num": "430",
+    "name": "Либерия",
+    "capital": "Монровия",
+    "region": "Африка",
+    "lon": -9.43,
+    "lat": 6.43,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ly",
+    "num": "434",
+    "name": "Ливия",
+    "capital": "Триполи",
+    "region": "Африка",
+    "lon": 17.23,
+    "lat": 26.34,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "mg",
+    "num": "450",
+    "name": "Мадагаскар",
+    "capital": "Антананариву",
+    "region": "Африка",
+    "lon": 46.87,
+    "lat": -18.77,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "mw",
+    "num": "454",
+    "name": "Малави",
+    "capital": "Лилонгве",
+    "region": "Африка",
+    "lon": 34.3,
+    "lat": -13.25,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ml",
+    "num": "466",
+    "name": "Мали",
+    "capital": "Бамако",
+    "region": "Африка",
+    "lon": -4.0,
+    "lat": 17.57,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "mr",
+    "num": "478",
+    "name": "Мавритания",
+    "capital": "Нуакшот",
+    "region": "Африка",
+    "lon": -10.94,
+    "lat": 21.01,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "mu",
+    "num": "480",
+    "name": "Маврикий",
+    "capital": "Порт-Луи",
+    "region": "Африка",
+    "lon": 57.55,
+    "lat": -20.35,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Порт Луи"
+    ]
+  },
+  {
+    "code": "ma",
+    "num": "504",
+    "name": "Марокко",
+    "capital": "Рабат",
+    "region": "Африка",
+    "lon": -7.09,
+    "lat": 31.79,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "mz",
+    "num": "508",
+    "name": "Мозамбик",
+    "capital": "Мапуту",
+    "region": "Африка",
+    "lon": 35.53,
+    "lat": -18.67,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "na",
+    "num": "516",
+    "name": "Намибия",
+    "capital": "Виндхук",
+    "region": "Африка",
+    "lon": 18.49,
+    "lat": -22.96,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ne",
+    "num": "562",
+    "name": "Нигер",
+    "capital": "Ниамей",
+    "region": "Африка",
+    "lon": 8.08,
+    "lat": 17.61,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ng",
+    "num": "566",
+    "name": "Нигерия",
+    "capital": "Абуджа",
+    "region": "Африка",
+    "lon": 8.68,
+    "lat": 9.08,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "rw",
+    "num": "646",
+    "name": "Руанда",
+    "capital": "Кигали",
+    "region": "Африка",
+    "lon": 29.87,
+    "lat": -1.94,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "st",
+    "num": "678",
+    "name": "Сан-Томе и Принсипи",
+    "capital": "Сан-Томе",
+    "region": "Африка",
+    "lon": 6.61,
+    "lat": 0.19,
+    "small": true,
+    "altNames": [
+      "Сан Томе и Принсипи"
+    ],
+    "altCapitals": [
+      "Сан Томе"
+    ]
+  },
+  {
+    "code": "sn",
+    "num": "686",
+    "name": "Сенегал",
+    "capital": "Дакар",
+    "region": "Африка",
+    "lon": -14.45,
+    "lat": 14.5,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "sc",
+    "num": "690",
+    "name": "Сейшелы",
+    "capital": "Виктория",
+    "region": "Африка",
+    "lon": 55.49,
+    "lat": -4.68,
+    "small": true,
+    "altNames": [
+      "Сейшельские острова"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "sl",
+    "num": "694",
+    "name": "Сьерра-Леоне",
+    "capital": "Фритаун",
+    "region": "Африка",
+    "lon": -11.78,
+    "lat": 8.46,
+    "small": false,
+    "altNames": [
+      "Сьерра Леоне"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "so",
+    "num": "706",
+    "name": "Сомали",
+    "capital": "Могадишо",
+    "region": "Африка",
+    "lon": 46.2,
+    "lat": 5.15,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "za",
+    "num": "710",
+    "name": "ЮАР",
+    "capital": "Претория",
+    "region": "Африка",
+    "lon": 22.94,
+    "lat": -30.56,
+    "small": false,
+    "altNames": [
+      "Южно-Африканская Республика",
+      "Южная Африка"
+    ],
+    "altCapitals": [
+      "Кейптаун",
+      "Блумфонтейн"
+    ]
+  },
+  {
+    "code": "ss",
+    "num": "728",
+    "name": "Южный Судан",
+    "capital": "Джуба",
+    "region": "Африка",
+    "lon": 31.31,
+    "lat": 6.88,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "sd",
+    "num": "729",
+    "name": "Судан",
+    "capital": "Хартум",
+    "region": "Африка",
+    "lon": 30.22,
+    "lat": 12.86,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "tz",
+    "num": "834",
+    "name": "Танзания",
+    "capital": "Додома",
+    "region": "Африка",
+    "lon": 34.89,
+    "lat": -6.37,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Дар-эс-Салам"
+    ]
+  },
+  {
+    "code": "tg",
+    "num": "768",
+    "name": "Того",
+    "capital": "Ломе",
+    "region": "Африка",
+    "lon": 0.82,
+    "lat": 8.62,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "tn",
+    "num": "788",
+    "name": "Тунис",
+    "capital": "Тунис",
+    "region": "Африка",
+    "lon": 9.54,
+    "lat": 33.89,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ug",
+    "num": "800",
+    "name": "Уганда",
+    "capital": "Кампала",
+    "region": "Африка",
+    "lon": 32.29,
+    "lat": 1.37,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "zm",
+    "num": "894",
+    "name": "Замбия",
+    "capital": "Лусака",
+    "region": "Африка",
+    "lon": 27.85,
+    "lat": -13.13,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "zw",
+    "num": "716",
+    "name": "Зимбабве",
+    "capital": "Хараре",
+    "region": "Африка",
+    "lon": 29.15,
+    "lat": -19.02,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ag",
+    "num": "028",
+    "name": "Антигуа и Барбуда",
+    "capital": "Сент-Джонс",
+    "region": "Северная Америка",
+    "lon": -61.8,
+    "lat": 17.06,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Сент Джонс"
+    ]
+  },
+  {
+    "code": "bs",
+    "num": "044",
+    "name": "Багамы",
+    "capital": "Нассау",
+    "region": "Северная Америка",
+    "lon": -77.39,
+    "lat": 25.03,
+    "small": true,
+    "altNames": [
+      "Багамские острова"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "bb",
+    "num": "052",
+    "name": "Барбадос",
+    "capital": "Бриджтаун",
+    "region": "Северная Америка",
+    "lon": -59.54,
+    "lat": 13.19,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "bz",
+    "num": "084",
+    "name": "Белиз",
+    "capital": "Бельмопан",
+    "region": "Северная Америка",
+    "lon": -88.5,
+    "lat": 17.19,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ca",
+    "num": "124",
+    "name": "Канада",
+    "capital": "Оттава",
+    "region": "Северная Америка",
+    "lon": -106.35,
+    "lat": 56.13,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "cr",
+    "num": "188",
+    "name": "Коста-Рика",
+    "capital": "Сан-Хосе",
+    "region": "Северная Америка",
+    "lon": -83.75,
+    "lat": 9.75,
+    "small": false,
+    "altNames": [
+      "Коста Рика"
+    ],
+    "altCapitals": [
+      "Сан Хосе"
+    ]
+  },
+  {
+    "code": "cu",
+    "num": "192",
+    "name": "Куба",
+    "capital": "Гавана",
+    "region": "Северная Америка",
+    "lon": -77.78,
+    "lat": 21.52,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "dm",
+    "num": "212",
+    "name": "Доминика",
+    "capital": "Розо",
+    "region": "Северная Америка",
+    "lon": -61.37,
+    "lat": 15.41,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "do",
+    "num": "214",
+    "name": "Доминиканская Республика",
+    "capital": "Санто-Доминго",
+    "region": "Северная Америка",
+    "lon": -70.16,
+    "lat": 18.74,
+    "small": false,
+    "altNames": [
+      "Доминикана"
+    ],
+    "altCapitals": [
+      "Санто Доминго"
+    ]
+  },
+  {
+    "code": "sv",
+    "num": "222",
+    "name": "Сальвадор",
+    "capital": "Сан-Сальвадор",
+    "region": "Северная Америка",
+    "lon": -88.9,
+    "lat": 13.79,
+    "small": true,
+    "altNames": [
+      "Эль-Сальвадор"
+    ],
+    "altCapitals": [
+      "Сан Сальвадор"
+    ]
+  },
+  {
+    "code": "gd",
+    "num": "308",
+    "name": "Гренада",
+    "capital": "Сент-Джорджес",
+    "region": "Северная Америка",
+    "lon": -61.68,
+    "lat": 12.12,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Сент Джорджес"
+    ]
+  },
+  {
+    "code": "gt",
+    "num": "320",
+    "name": "Гватемала",
+    "capital": "Гватемала",
+    "region": "Северная Америка",
+    "lon": -90.23,
+    "lat": 15.78,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ht",
+    "num": "332",
+    "name": "Гаити",
+    "capital": "Порт-о-Пренс",
+    "region": "Северная Америка",
+    "lon": -72.29,
+    "lat": 18.97,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Порт о Пренс"
+    ]
+  },
+  {
+    "code": "hn",
+    "num": "340",
+    "name": "Гондурас",
+    "capital": "Тегусигальпа",
+    "region": "Северная Америка",
+    "lon": -86.24,
+    "lat": 15.2,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "jm",
+    "num": "388",
+    "name": "Ямайка",
+    "capital": "Кингстон",
+    "region": "Северная Америка",
+    "lon": -77.3,
+    "lat": 18.11,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "mx",
+    "num": "484",
+    "name": "Мексика",
+    "capital": "Мехико",
+    "region": "Северная Америка",
+    "lon": -102.55,
+    "lat": 23.63,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ni",
+    "num": "558",
+    "name": "Никарагуа",
+    "capital": "Манагуа",
+    "region": "Северная Америка",
+    "lon": -85.21,
+    "lat": 12.87,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "pa",
+    "num": "591",
+    "name": "Панама",
+    "capital": "Панама",
+    "region": "Северная Америка",
+    "lon": -80.78,
+    "lat": 8.54,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "kn",
+    "num": "659",
+    "name": "Сент-Китс и Невис",
+    "capital": "Бастер",
+    "region": "Северная Америка",
+    "lon": -62.78,
+    "lat": 17.36,
+    "small": true,
+    "altNames": [
+      "Сент Китс и Невис"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "lc",
+    "num": "662",
+    "name": "Сент-Люсия",
+    "capital": "Кастри",
+    "region": "Северная Америка",
+    "lon": -60.98,
+    "lat": 13.91,
+    "small": true,
+    "altNames": [
+      "Сент Люсия"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "vc",
+    "num": "670",
+    "name": "Сент-Винсент и Гренадины",
+    "capital": "Кингстаун",
+    "region": "Северная Америка",
+    "lon": -61.29,
+    "lat": 12.98,
+    "small": true,
+    "altNames": [
+      "Сент Винсент и Гренадины"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "tt",
+    "num": "780",
+    "name": "Тринидад и Тобаго",
+    "capital": "Порт-оф-Спейн",
+    "region": "Северная Америка",
+    "lon": -61.22,
+    "lat": 10.69,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Порт оф Спейн"
+    ]
+  },
+  {
+    "code": "us",
+    "num": "840",
+    "name": "США",
+    "capital": "Вашингтон",
+    "region": "Северная Америка",
+    "lon": -95.71,
+    "lat": 37.09,
+    "small": false,
+    "altNames": [
+      "Соединённые Штаты Америки",
+      "Соединенные Штаты Америки",
+      "Соединенные Штаты",
+      "Америка"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "ar",
+    "num": "032",
+    "name": "Аргентина",
+    "capital": "Буэнос-Айрес",
+    "region": "Южная Америка",
+    "lon": -63.62,
+    "lat": -38.42,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Буэнос Айрес"
+    ]
+  },
+  {
+    "code": "bo",
+    "num": "068",
+    "name": "Боливия",
+    "capital": "Сукре",
+    "region": "Южная Америка",
+    "lon": -63.59,
+    "lat": -16.29,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Ла-Пас",
+      "Ла Пас"
+    ]
+  },
+  {
+    "code": "br",
+    "num": "076",
+    "name": "Бразилия",
+    "capital": "Бразилиа",
+    "region": "Южная Америка",
+    "lon": -51.93,
+    "lat": -14.24,
+    "small": false,
+    "altNames": [],
+    "altCapitals": [
+      "Бразилия"
+    ]
+  },
+  {
+    "code": "cl",
+    "num": "152",
+    "name": "Чили",
+    "capital": "Сантьяго",
+    "region": "Южная Америка",
+    "lon": -71.54,
+    "lat": -35.68,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "co",
+    "num": "170",
+    "name": "Колумбия",
+    "capital": "Богота",
+    "region": "Южная Америка",
+    "lon": -74.3,
+    "lat": 4.57,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ec",
+    "num": "218",
+    "name": "Эквадор",
+    "capital": "Кито",
+    "region": "Южная Америка",
+    "lon": -78.18,
+    "lat": -1.83,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "gy",
+    "num": "328",
+    "name": "Гайана",
+    "capital": "Джорджтаун",
+    "region": "Южная Америка",
+    "lon": -58.93,
+    "lat": 4.86,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "py",
+    "num": "600",
+    "name": "Парагвай",
+    "capital": "Асунсьон",
+    "region": "Южная Америка",
+    "lon": -58.44,
+    "lat": -23.44,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "pe",
+    "num": "604",
+    "name": "Перу",
+    "capital": "Лима",
+    "region": "Южная Америка",
+    "lon": -75.02,
+    "lat": -9.19,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "sr",
+    "num": "740",
+    "name": "Суринам",
+    "capital": "Парамарибо",
+    "region": "Южная Америка",
+    "lon": -56.03,
+    "lat": 3.92,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "uy",
+    "num": "858",
+    "name": "Уругвай",
+    "capital": "Монтевидео",
+    "region": "Южная Америка",
+    "lon": -55.77,
+    "lat": -32.52,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ve",
+    "num": "862",
+    "name": "Венесуэла",
+    "capital": "Каракас",
+    "region": "Южная Америка",
+    "lon": -66.59,
+    "lat": 6.42,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "au",
+    "num": "036",
+    "name": "Австралия",
+    "capital": "Канберра",
+    "region": "Океания",
+    "lon": 133.78,
+    "lat": -25.27,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "fj",
+    "num": "242",
+    "name": "Фиджи",
+    "capital": "Сува",
+    "region": "Океания",
+    "lon": 179.41,
+    "lat": -16.58,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "ki",
+    "num": "296",
+    "name": "Кирибати",
+    "capital": "Южная Тарава",
+    "region": "Океания",
+    "lon": 173.02,
+    "lat": 1.33,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Тарава"
+    ]
+  },
+  {
+    "code": "mh",
+    "num": "584",
+    "name": "Маршалловы Острова",
+    "capital": "Маджуро",
+    "region": "Океания",
+    "lon": 171.18,
+    "lat": 7.13,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "fm",
+    "num": "583",
+    "name": "Микронезия",
+    "capital": "Паликир",
+    "region": "Океания",
+    "lon": 158.16,
+    "lat": 6.92,
+    "small": true,
+    "altNames": [
+      "Федеративные Штаты Микронезии"
+    ],
+    "altCapitals": []
+  },
+  {
+    "code": "nr",
+    "num": "520",
+    "name": "Науру",
+    "capital": "Ярен",
+    "region": "Океания",
+    "lon": 166.93,
+    "lat": -0.52,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "nz",
+    "num": "554",
+    "name": "Новая Зеландия",
+    "capital": "Веллингтон",
+    "region": "Океания",
+    "lon": 174.89,
+    "lat": -40.9,
+    "small": false,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "pw",
+    "num": "585",
+    "name": "Палау",
+    "capital": "Нгерулмуд",
+    "region": "Океания",
+    "lon": 134.58,
+    "lat": 7.51,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "pg",
+    "num": "598",
+    "name": "Папуа — Новая Гвинея",
+    "capital": "Порт-Морсби",
+    "region": "Океания",
+    "lon": 143.96,
+    "lat": -6.31,
+    "small": false,
+    "altNames": [
+      "Папуа Новая Гвинея",
+      "Папуа-Новая Гвинея"
+    ],
+    "altCapitals": [
+      "Порт Морсби"
+    ]
+  },
+  {
+    "code": "ws",
+    "num": "882",
+    "name": "Самоа",
+    "capital": "Апиа",
+    "region": "Океания",
+    "lon": -172.1,
+    "lat": -13.76,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "sb",
+    "num": "090",
+    "name": "Соломоновы Острова",
+    "capital": "Хониара",
+    "region": "Океания",
+    "lon": 160.16,
+    "lat": -9.65,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "to",
+    "num": "776",
+    "name": "Тонга",
+    "capital": "Нукуалофа",
+    "region": "Океания",
+    "lon": -175.2,
+    "lat": -21.18,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "tv",
+    "num": "798",
+    "name": "Тувалу",
+    "capital": "Фунафути",
+    "region": "Океания",
+    "lon": 179.2,
+    "lat": -8.52,
+    "small": true,
+    "altNames": [],
+    "altCapitals": []
+  },
+  {
+    "code": "vu",
+    "num": "548",
+    "name": "Вануату",
+    "capital": "Порт-Вила",
+    "region": "Океания",
+    "lon": 166.96,
+    "lat": -15.38,
+    "small": true,
+    "altNames": [],
+    "altCapitals": [
+      "Порт Вила"
+    ]
+  }
+]
