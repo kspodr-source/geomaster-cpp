@@ -841,8 +841,8 @@
 <div class="appear-popover" id="appear-popover" onclick="event.stopPropagation()">
   <div style="display:flex; flex-direction:column; gap:2px;">
     <button class="menu-item" onclick="closePop(); openStorage(0)">Память и файл</button>
-    <button class="menu-item" onclick="closePop(); openStorage(1)">Кабинет (Firebase)</button>
-    <button class="menu-item" onclick="closePop(); openUpdates()">Обновления и C++</button>
+    <button class="menu-item" onclick="closePop(); openStorage(1)">Кабинет</button>
+    <button class="menu-item" onclick="closePop(); openUpdates()">Обновления</button>
   </div>
   <div class="menu-sep"></div>
   <div class="pop-title">Тема оформления</div>
@@ -872,6 +872,10 @@
     <button class="limit-btn" data-lim="20" onclick="setDailyLimit(20)">20</button>
     <button class="limit-btn" data-lim="50" onclick="setDailyLimit(50)">50</button>
     <button class="limit-btn" data-lim="0" onclick="setDailyLimit(0)">∞</button>
+  </div>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <input id="inp-daily-limit" type="number" min="0" max="585" placeholder="Своё число (0 = ∞)" class="text-input" style="padding:7px 11px;font-size:12.5px;" onchange="setDailyLimit(this.value)" />
+    <button class="btn" style="height:32px;padding:0 12px;font-size:12px;" onclick="setDailyLimit(document.getElementById('inp-daily-limit').value)">ОК</button>
   </div>
   <div class="toggle-row">
     <span>Звуки интерфейса</span>
@@ -1112,8 +1116,12 @@ function toggleSfx() {
   persistUiPrefs();
 }
 async function setDailyLimit(lim) {
-  document.querySelectorAll(".limit-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.lim) === Number(lim)));
-  await apiPost("/api/settings", { dailyNewLimit: Number(lim) });
+  const v = Math.max(0, Math.min(585, parseInt(lim, 10) || 0));
+  playTap(580);
+  document.querySelectorAll(".limit-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.lim) === v));
+  const inp = document.getElementById("inp-daily-limit");
+  if (inp) inp.value = v === 0 ? "" : String(v);
+  await apiPost("/api/settings", { dailyNewLimit: v });
 }
 function setTheme(key) {
   playTap(620);
