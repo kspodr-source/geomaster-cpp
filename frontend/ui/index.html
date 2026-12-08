@@ -701,6 +701,7 @@
     <button class="nav-btn" data-tab="atlas">Справочник</button>
   </nav>
   <div class="header-actions">
+    <button class="btn" id="btn-filter" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
     <button class="btn btn-dots" id="btn-appear" onclick="toggleAppearPopover(event)" title="Меню и вид">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
         <line x1="4" y1="6" x2="20" y2="6"></line>
@@ -710,6 +711,16 @@
     </button>
   </div>
 </header>
+
+<div class="appear-popover" id="filter-popover" style="right: 68px; width: 260px;" onclick="event.stopPropagation()">
+  <div class="pop-title">Режим</div>
+  <div class="seg-toggle">
+    <button class="seg-btn active" id="sess-srs" onclick="setSessionMode('srs')">SRS</button>
+    <button class="seg-btn" id="sess-free" onclick="setSessionMode('free')">Свободный</button>
+  </div>
+  <div class="pop-title">Регион</div>
+  <div class="region-list" id="region-pills"></div>
+</div>
 
 <div class="appear-popover" id="appear-popover" onclick="event.stopPropagation()">
   <div style="display:flex; flex-direction:column; gap:2px;">
@@ -741,15 +752,6 @@
 </div>
 
 <div class="app-body">
-  <aside class="card left-sidebar">
-    <div class="side-sec-title">Режим</div>
-    <div class="seg-toggle">
-      <button class="seg-btn active" id="sess-srs" onclick="setSessionMode('srs')">SRS</button>
-      <button class="seg-btn" id="sess-free" onclick="setSessionMode('free')">Свободный</button>
-    </div>
-    <div class="side-sec-title" style="margin-top:4px;">Регионы</div>
-    <div class="region-list" id="region-pills"></div>
-  </aside>
 <main>
   <!-- QUIZ VIEW -->
   <section class="view active" id="view-quiz">
@@ -885,12 +887,28 @@ function openStorage(tab) { if (qtBridge) qtBridge.openStorage(tab); }
 function openUpdates() { if (qtBridge) qtBridge.openUpdates(); }
 
 function closePop() {
-  const pop = document.getElementById("appear-popover");
-  if (pop) pop.classList.remove("open");
+  const p1 = document.getElementById("appear-popover");
+  const p2 = document.getElementById("filter-popover");
+  if (p1) p1.classList.remove("open");
+  if (p2) p2.classList.remove("open");
 }
 function toggleAppearPopover(e) {
   e.stopPropagation();
+  const p2 = document.getElementById("filter-popover");
+  if (p2) p2.classList.remove("open");
   document.getElementById("appear-popover").classList.toggle("open");
+}
+function toggleFilterPopover(e) {
+  e.stopPropagation();
+  const p1 = document.getElementById("appear-popover");
+  if (p1) p1.classList.remove("open");
+  document.getElementById("filter-popover").classList.toggle("open");
+}
+function updateFilterChip() {
+  const lbl = (REGIONS.find(([k]) => k === state.region) || REGIONS[0])[1];
+  const m = state.sessionMode === "srs" ? "SRS" : "Свободный";
+  const btn = document.getElementById("btn-filter");
+  if (btn) btn.textContent = `${lbl} · ${m}`;
 }
 window.addEventListener("click", closePop);
 
@@ -957,6 +975,7 @@ function renderRegions() {
     const cnt = k === "ALL" ? state.countries.length : (counts[k] || 0);
     return `<button class="reg-btn ${state.region===k?'active':''}" onclick="setRegion('${k}')"><span>${l}</span><span class="reg-cnt">${cnt}</span></button>`;
   }).join("");
+  updateFilterChip();
 }
 
 document.querySelectorAll(".nav-btn").forEach(btn => {
@@ -998,6 +1017,7 @@ async function setSessionMode(m) {
   state.sessionMode = m;
   document.getElementById("sess-srs").classList.toggle("active", m === "srs");
   document.getElementById("sess-free").classList.toggle("active", m === "free");
+  updateFilterChip();
   await apiPost("/api/settings", { sessionMode: m });
   if (state.tab === "capital" || state.tab === "flag") loadQuizQuestion();
   else if (state.tab === "map") loadMapQuestion();
