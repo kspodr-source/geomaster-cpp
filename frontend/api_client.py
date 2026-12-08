@@ -6,10 +6,26 @@ Uses only Python standard library (urllib, json) — zero external dependencies 
 from __future__ import annotations
 
 import json
+import os
+import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional
+
+
+def _make_ssl_context() -> ssl.SSLContext:
+    env_ca = os.environ.get("SSL_CERT_FILE")
+    if env_ca and os.path.isfile(env_ca):
+        return ssl.create_default_context(cafile=env_ca)
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
+_SSL_CTX = _make_ssl_context()
 
 
 class GeoMasterApiClient:
@@ -138,7 +154,7 @@ class FirebaseCloudClient:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(url, data=data, headers=hdrs, method="POST")
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with urllib.request.urlopen(req, timeout=self.timeout, context=_SSL_CTX) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", errors="ignore")
@@ -204,7 +220,7 @@ class FirebaseCloudClient:
             method="GET",
         )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with urllib.request.urlopen(req, timeout=self.timeout, context=_SSL_CTX) as resp:
                 doc = json.loads(resp.read().decode("utf-8"))
             raw_str = doc.get("fields", {}).get("data", {}).get("stringValue", "")
             return json.loads(raw_str) if raw_str else None
@@ -238,5 +254,5 @@ class FirebaseCloudClient:
             },
             method="PATCH",
         )
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        with urllib.request.urlopen(req, timeout=self.timeout, context=_SSL_CTX) as resp:
             resp.read()
