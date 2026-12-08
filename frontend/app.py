@@ -1,1887 +1,996 @@
+#!/usr/bin/env python3
 """
-GeoMaster — Python (Tkinter) Front-end in GeoPulse Arena style.
-Connects to the C++17 REST backend (http://127.0.0.1:8080) and optional Firebase Cloud Sync.
+GeoMaster Desktop Frontend (PySide6 / Qt 6).
+Full feature-parity port of the GeoMaster HTML/Electron interface,
+powered by the local C++17 SRS REST backend and Firebase Cloud Sync.
 """
 
 from __future__ import annotations
 
-import json
-import math
 import os
-import platform
-import subprocess
+import ssl
 import sys
 import threading
-import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
 import urllib.request
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 try:
-    from PIL import Image, ImageTk  # Optional: smooth PNG flag resizing
-    HAS_PIL = True
+    import certifi
+    SSL_CTX = ssl.create_default_context(cafile=certifi.where())
 except Exception:
-    HAS_PIL = False
+    SSL_CTX = ssl._create_unverified_context()
 
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if ROOT_DIR not in sys.path:
-    sys.path.insert(0, ROOT_DIR)
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QKeySequence, QPixmap, QShortcut
+from PySide6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QScrollArea,
+    QStackedWidget,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 from api_client import FirebaseCloudClient, GeoMasterApiClient
-import updater
+from dialogs import StorageCloudDialog, UpdatesDialog
+from map_widget import WorldMapWidget
+from theme import DARK_PALETTE, LIGHT_PALETTE, build_qss
 
-
-# GeoPulse Arena Palette
-C = {
-    "bg": "#0d0924",
-    "bg_deep": "#100a2b",
-    "topbar": "#120c2e",
-    "panel": "#1b1342",
-    "elev": "#251c54",
-    "elev_hover": "#31266c",
-    "input": "#110c2b",
-    "border": "#443680",
-    "text": "#f5f7ff",
-    "muted": "#a5b0d6",
-    "primary": "#7be82e",
-    "primary_dark": "#4ea813",
-    "primary_text": "#0a1b02",
-    "gold": "#fbbf24",
-    "gold_bg": "#36281c",
-    "cyan": "#38bdf8",
-    "cyan_bg": "#152b4a",
-    "ok": "#7be82e",
-    "ok_bg": "#17331d",
-    "warn": "#fbbf24",
-    "warn_bg": "#382a1a",
-    "bad": "#fb7185",
-    "bad_bg": "#3d1629",
-    "map_land": "#291c5d",
-    "map_land_border": "#4a388f",
-    "map_dot": "#6d59bf",
-    "map_dot_small": "#38bdf8",
-}
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FLAG_CACHE_DIR = os.path.join(ROOT_DIR, "data", "flag_cache")
+WORLD_TOPO_PATH = os.path.join(ROOT_DIR, "data", "world-110m.json")
+os.makedirs(FLAG_CACHE_DIR, exist_ok=True)
 
 REGIONS = [
-    ("ALL", "Весь мир (195)"),
+    ("ALL", "Весь мир"),
     ("Европа", "Европа"),
     ("Азия", "Азия"),
     ("Африка", "Африка"),
-    ("Северная Америка", "Северная Америка"),
-    ("Южная Америка", "Южная Америка"),
+    ("Северная Америка", "С. Америка"),
+    ("Южная Америка", "Ю. Америка"),
     ("Океания", "Океания"),
 ]
-SESSION_MODES = [
-    ("srs", "Anki (SRS — интервалы)"),
-    ("free", "Свободная тренировка"),
-    ("mistakes", "Только ошибки"),
-]
-INPUT_MODES = [
-    ("choice", "4 варианта"),
-    ("type", "Ввод с клавиатуры"),
-]
-
-# Simplified continent outlines (lon, lat) for crisp offline vector map backdrop
-CONTINENT_POLYGONS: List[List[Tuple[float, float]]] = [
-    # North America
-    [(-168, 66), (-140, 70), (-95, 72), (-65, 62), (-55, 50), (-67, 45), (-76, 35), (-81, 25),
-     (-88, 21), (-83, 10), (-78, 8), (-85, 11), (-93, 15), (-105, 20), (-115, 32), (-124, 42), (-135, 58), (-165, 60)],
-    # Greenland
-    [(-52, 60), (-42, 60), (-22, 70), (-20, 81), (-48, 82), (-62, 75)],
-    # South America
-    [(-78, 9), (-62, 10), (-50, 0), (-35, -6), (-38, -16), (-48, -26), (-58, -38), (-68, -54),
-     (-74, -52), (-72, -35), (-71, -18), (-81, -5), (-79, 2)],
-    # Europe
-    [(-9, 37), (-9, 43), (-1, 44), (-5, 48), (2, 51), (8, 54), (10, 57), (5, 61), (15, 69), (30, 70),
-     (45, 67), (58, 68), (58, 52), (44, 45), (38, 45), (30, 46), (28, 41), (22, 37), (16, 40), (12, 44), (5, 43), (-5, 36)],
-    # UK + Ireland
-    [(-6, 50), (1, 51), (0, 54), (-3, 58), (-6, 57)],
-    # Iceland
-    [(-24, 64), (-14, 64), (-14, 66), (-24, 66)],
-    # Africa
-    [(-17, 15), (-13, 28), (-6, 36), (10, 37), (25, 32), (33, 31), (42, 12), (51, 11), (41, -2),
-     (39, -15), (33, -26), (20, -35), (15, -26), (12, -6), (9, 4), (-8, 5), (-16, 11)],
-    # Madagascar
-    [(44, -25), (47, -25), (50, -13), (46, -15)],
-    # Asia
-    [(27, 41), (42, 42), (55, 48), (60, 68), (105, 74), (140, 72), (175, 66), (162, 56), (140, 52),
-     (132, 42), (122, 38), (121, 24), (108, 16), (104, 2), (98, 16), (90, 22), (78, 8), (68, 24),
-     (56, 26), (50, 14), (43, 13), (35, 30), (35, 37)],
-    # Japan
-    [(130, 32), (136, 34), (141, 38), (145, 44), (140, 42), (135, 36)],
-    # Indonesia / Maritime SE Asia
-    [(96, 5), (105, -6), (118, -8), (130, -4), (126, 2), (114, 4), (102, 2)],
-    # Australia
-    [(114, -22), (129, -13), (142, -11), (153, -26), (148, -38), (136, -35), (115, -34)],
-    # New Zealand
-    [(167, -46), (173, -41), (178, -37), (174, -35), (171, -43)],
-]
 
 
-def speak_ru_async(text: str) -> None:
-    """Non-blocking Russian TTS using OS native speech engine."""
-    def _worker() -> None:
-        sys_name = platform.system()
-        try:
-            if sys_name == "Darwin":
-                subprocess.run(["say", "-v", "Milena", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            elif sys_name == "Windows":
-                ps = (
-                    "Add-Type -AssemblyName System.Speech; "
-                    "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-                    f"$s.Speak('{text.replace(chr(39), '')}')"
-                )
-                subprocess.run(["powershell", "-NoProfile", "-Command", ps], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            else:
-                for cmd in (["spd-say", "-l", "ru", text], ["espeak", "-v", "ru", text]):
-                    try:
-                        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-                        break
-                    except FileNotFoundError:
-                        continue
-        except Exception:
-            pass
+class GeoMasterWindow(QMainWindow):
+    flagReady = Signal(str, str)  # code, file_path
 
-    threading.Thread(target=_worker, daemon=True).start()
-
-
-class GeoMasterApp(tk.Tk):
-    def __init__(self, api_url: str = "http://127.0.0.1:8080") -> None:
+    def __init__(self, api_url: str) -> None:
         super().__init__()
-        self.title("ГеоМастер — Все 195 стран мира (C++ / Python SRS)")
-        self.geometry("1120x780")
-        self.minsize(860, 640)
-        self.configure(bg=C["bg"])
-
         self.api = GeoMasterApiClient(api_url)
         self.cloud = FirebaseCloudClient()
+        self.exit_code = 0
 
-        self.active_tab = "capital"
+        self.dark_theme = True
+        self.sound_enabled = True
+        self.current_tab = "capital"  # capital | flag | map | srs | atlas
+        self.session_mode = "srs"  # srs | free
+        self.input_mode = "choice"  # choice | typing
+        self.region = "ALL"
+
+        self.all_countries: List[Dict[str, Any]] = []
         self.current_question: Optional[Dict[str, Any]] = None
         self.answered = False
-        self.last_correct = False
+        self.map_question: Optional[Dict[str, Any]] = None
+        self.map_answered = False
         self.map_used_hint = False
-        self.all_countries: List[Dict[str, Any]] = []
-        self.flag_cache: Dict[str, Any] = {}
-        self.flag_cache_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "flag_cache")
-        os.makedirs(self.flag_cache_dir, exist_ok=True)
 
-        # Map pan/zoom state
-        self.map_zoom = 1.0
-        self.map_pan_x = 0.0
-        self.map_pan_y = 0.0
-        self._drag_last: Optional[Tuple[int, int]] = None
-        self._drag_moved = False
-        self.map_highlights: Dict[str, str] = {}  # code -> "ok" | "wrong" | "hint"
-        self.map_hover_code: Optional[str] = None
-        self._sync_after_id: Optional[str] = None
-        self._toast_after_id: Optional[str] = None
+        self.setWindowTitle("ГеоМастер — 195 стран · SM-2")
+        self.resize(1220, 820)
+        self.setMinimumSize(960, 680)
 
-        self.settings: Dict[str, Any] = {
-            "voice": False,
-            "dailyNewLimit": 20,
-            "inputMode": "choice",
-            "sessionMode": "srs",
-            "region": "ALL",
-        }
-        self.streak = 0
-        self.exit_code = 0
-        self.update_info: Optional[Dict[str, Any]] = None
+        self.flagReady.connect(self._on_flag_downloaded)
 
-        self._setup_ttk_styles()
-        self._build_layout()
-        self._bind_shortcuts()
+        self._load_initial_data()
+        self._build_ui()
+        self._setup_shortcuts()
+        self.apply_theme(self.dark_theme)
+        self._switch_tab("capital")
+        self._refresh_stats_strip()
 
-        # Boot sequence
-        self.after(50, self._boot)
-
-    # ------------------------------------------------------------------
-    # Styling & Layout
-    # ------------------------------------------------------------------
-    def _setup_ttk_styles(self) -> None:
-        style = ttk.Style(self)
+    def _load_initial_data(self) -> None:
         try:
-            style.theme_use("clam")
-        except Exception:
-            pass
-        style.configure(
-            "Geo.TCombobox",
-            fieldbackground=C["input"],
-            background=C["elev"],
-            foreground=C["text"],
-            arrowcolor=C["muted"],
-            bordercolor=C["border"],
-            lightcolor=C["border"],
-            darkcolor=C["border"],
-            padding=5,
-        )
-        style.map(
-            "Geo.TCombobox",
-            fieldbackground=[("readonly", C["input"])],
-            foreground=[("readonly", C["text"])],
-            selectbackground=[("readonly", C["input"])],
-            selectforeground=[("readonly", C["text"])],
-        )
-        style.configure(
-            "Geo.Treeview",
-            background=C["input"],
-            fieldbackground=C["input"],
-            foreground=C["text"],
-            rowheight=30,
-            borderwidth=0,
-            font=("Helvetica", 11),
-        )
-        style.configure(
-            "Geo.Treeview.Heading",
-            background=C["panel"],
-            foreground=C["muted"],
-            relief="flat",
-            font=("Helvetica", 10, "bold"),
-        )
-        style.map("Geo.Treeview", background=[("selected", C["elev_hover"])])
+            st = self.api.get_state()
+            settings = st.get("settings", {})
+            self.region = settings.get("region", "ALL")
+            self.session_mode = settings.get("sessionMode", "srs")
+            self.input_mode = settings.get("inputMode", "choice")
+            self.all_countries = self.api.get_countries("ALL", "")
+        except Exception as ex:
+            QMessageBox.critical(self, "Ошибка подключения", f"Не удалось связаться с C++ бэкендом:\n{ex}")
 
-    def _btn(
-        self,
-        parent: tk.Widget,
-        text: str,
-        command: Any,
-        primary: bool = False,
-        danger: bool = False,
-        padx: int = 14,
-        pady: int = 6,
-        font_size: int = 11,
-    ) -> tk.Button:
-        if primary:
-            bg, fg, active_bg = C["primary"], C["primary_text"], "#8ef242"
-            weight = "bold"
-        elif danger:
-            bg, fg, active_bg = C["bad_bg"], "#fecdd3", "#5c1f3b"
-            weight = "bold"
-        else:
-            bg, fg, active_bg = C["elev"], C["text"], C["elev_hover"]
-            weight = "bold"
-        return tk.Button(
-            parent,
-            text=text,
-            command=command,
-            bg=bg,
-            fg=fg,
-            activebackground=active_bg,
-            activeforeground=fg,
-            relief="flat",
-            bd=0,
-            highlightthickness=1,
-            highlightbackground=C["primary_dark"] if primary else C["border"],
-            padx=padx,
-            pady=pady,
-            cursor="hand2",
-            font=("Helvetica", font_size, weight),
-        )
+    def _build_ui(self) -> None:
+        central = QWidget()
+        self.setCentralWidget(central)
+        main_lay = QVBoxLayout(central)
+        main_lay.setContentsMargins(0, 0, 0, 0)
+        main_lay.setSpacing(0)
 
-    def _build_layout(self) -> None:
-        # ---- Top Header ----
-        topbar = tk.Frame(self, bg=C["topbar"], height=60, highlightbackground=C["border"], highlightthickness=1)
-        topbar.pack(fill="x", side="top")
+        # ── 1. HEADER BAR ────────────────────────────────────────────────────
+        header = QFrame()
+        header.setObjectName("HeaderBar")
+        h_lay = QHBoxLayout(header)
+        h_lay.setContentsMargins(18, 10, 18, 10)
+        h_lay.setSpacing(14)
 
-        brand = tk.Frame(topbar, bg=C["topbar"])
-        brand.pack(side="left", padx=16, pady=10)
-        tk.Label(
-            brand, text="ГеоМастер", bg=C["topbar"], fg=C["text"], font=("Helvetica", 17, "bold italic")
-        ).pack(side="left")
-        tk.Label(
-            brand,
-            text="195 стран · SRS",
-            bg=C["elev"],
-            fg=C["muted"],
-            font=("Helvetica", 9, "bold"),
-            padx=8,
-            pady=2,
-        ).pack(side="left", padx=(8, 0))
+        brand_box = QVBoxLayout()
+        brand_box.setSpacing(0)
+        lbl_logo = QLabel("🌍 ГеоМастер")
+        lbl_logo.setStyleSheet("font-size: 18px; font-weight: 800;")
+        lbl_sub = QLabel("195 стран · SM-2 · C++17")
+        lbl_sub.setStyleSheet("font-size: 11px; color: #64748b;")
+        brand_box.addWidget(lbl_logo)
+        brand_box.addWidget(lbl_sub)
+        h_lay.addLayout(brand_box)
 
-        # Nav capsule
-        nav = tk.Frame(topbar, bg=C["input"], padx=4, pady=4, highlightbackground=C["border"], highlightthickness=1)
-        nav.pack(side="left", padx=16, pady=8)
-        self.nav_buttons: Dict[str, tk.Button] = {}
-        for tab_id, label in [
+        h_lay.addStretch(1)
+
+        nav_frame = QFrame()
+        nav_frame.setObjectName("NavPillContainer")
+        nav_lay = QHBoxLayout(nav_frame)
+        nav_lay.setContentsMargins(4, 4, 4, 4)
+        nav_lay.setSpacing(4)
+        self.nav_buttons: Dict[str, QPushButton] = {}
+        for key, label in [
             ("capital", "Столицы"),
             ("flag", "Флаги"),
             ("map", "Карта"),
-            ("stats", "Прогресс и SRS"),
-            ("ref", "Справочник"),
+            ("srs", "Прогресс"),
+            ("atlas", "Справочник"),
         ]:
-            b = tk.Button(
-                nav,
-                text=label,
-                command=lambda t=tab_id: self.switch_tab(t),
-                relief="flat",
-                bd=0,
-                padx=12,
-                pady=5,
-                cursor="hand2",
-                font=("Helvetica", 11, "bold"),
-            )
-            b.pack(side="left", padx=2)
-            self.nav_buttons[tab_id] = b
+            btn = QPushButton(label)
+            btn.setObjectName("NavTab")
+            btn.clicked.connect(lambda checked=False, k=key: self._switch_tab(k))
+            nav_lay.addWidget(btn)
+            self.nav_buttons[key] = btn
+        h_lay.addWidget(nav_frame)
 
-        # Right actions
-        actions = tk.Frame(topbar, bg=C["topbar"])
-        actions.pack(side="right", padx=16, pady=8)
+        h_lay.addStretch(1)
 
-        self.sync_label = tk.Label(
-            actions,
-            text="● Локально",
-            bg=C["elev"],
-            fg=C["muted"],
-            font=("Helvetica", 10, "bold"),
-            padx=10,
-            pady=4,
-        )
-        self.sync_label.pack(side="left", padx=(0, 8))
+        self.btn_save_pill = QPushButton("💾 Сохранено")
+        self.btn_save_pill.setObjectName("SavePill")
+        self.btn_save_pill.clicked.connect(lambda: self._open_storage_modal(0))
+        h_lay.addWidget(self.btn_save_pill)
 
-        self.update_btn = self._btn(actions, "Обновления", self.open_updates_modal, padx=10, pady=5, font_size=10)
-        self.update_btn.pack(side="left", padx=(0, 8))
+        self.btn_sound = QPushButton("🔊")
+        self.btn_sound.setToolTip("Озвучка голосом (вкл/выкл)")
+        self.btn_sound.setFixedWidth(40)
+        self.btn_sound.clicked.connect(self._toggle_sound)
+        h_lay.addWidget(self.btn_sound)
 
-        self.account_btn = self._btn(actions, "Кабинет", self.open_account_modal, padx=12, pady=5, font_size=10)
-        self.account_btn.pack(side="left", padx=(0, 8))
+        self.btn_theme = QPushButton("☀️")
+        self.btn_theme.setToolTip("Светлая / тёмная тема")
+        self.btn_theme.setFixedWidth(40)
+        self.btn_theme.clicked.connect(self._toggle_theme)
+        h_lay.addWidget(self.btn_theme)
 
-        self.storage_btn = self._btn(actions, "Память", self.open_storage_modal, primary=True, padx=12, pady=5, font_size=10)
-        self.storage_btn.pack(side="left")
+        self.btn_updates = QPushButton("Обновления")
+        self.btn_updates.setObjectName("UpdatePill")
+        self.btn_updates.clicked.connect(self._open_updates_modal)
+        h_lay.addWidget(self.btn_updates)
 
-        # ---- Main Container ----
-        self.main_wrap = tk.Frame(self, bg=C["bg"])
-        self.main_wrap.pack(fill="both", expand=True, padx=20, pady=14)
+        btn_cloud = QPushButton("☁️ Облако")
+        btn_cloud.clicked.connect(lambda: self._open_storage_modal(1))
+        h_lay.addWidget(btn_cloud)
 
-        # ---- Controls Bar ----
-        self.controls_bar = tk.Frame(
-            self.main_wrap, bg=C["panel"], padx=14, pady=10, highlightbackground=C["border"], highlightthickness=1
-        )
-        self.controls_bar.pack(fill="x", pady=(0, 14))
+        main_lay.addWidget(header)
 
-        left_ctrl = tk.Frame(self.controls_bar, bg=C["panel"])
-        left_ctrl.pack(side="left", fill="x")
+        # ── 2. FILTER & STATS STRIP ──────────────────────────────────────────
+        fbar = QFrame()
+        fbar.setObjectName("FilterBar")
+        f_lay = QHBoxLayout(fbar)
+        f_lay.setContentsMargins(18, 8, 18, 8)
+        f_lay.setSpacing(8)
 
-        # Session mode
-        self.session_mode_wrap = tk.Frame(left_ctrl, bg=C["panel"])
-        self.session_mode_wrap.pack(side="left", padx=(0, 12))
-        tk.Label(self.session_mode_wrap, text="Режим", bg=C["panel"], fg=C["muted"], font=("Helvetica", 10)).pack(side="left", padx=(0, 6))
-        self.mode_var = tk.StringVar(value=SESSION_MODES[0][1])
-        self.mode_combo = ttk.Combobox(
-            self.session_mode_wrap,
-            textvariable=self.mode_var,
-            values=[v for _, v in SESSION_MODES],
-            state="readonly",
-            width=21,
-            style="Geo.TCombobox",
-        )
-        self.mode_combo.pack(side="left")
-        self.mode_combo.bind("<<ComboboxSelected>>", self._on_mode_change)
+        self.region_buttons: Dict[str, QPushButton] = {}
+        for rkey, rlabel in REGIONS:
+            btn = QPushButton(rlabel)
+            btn.setObjectName("FilterPill")
+            btn.clicked.connect(lambda checked=False, rk=rkey: self._set_region(rk))
+            f_lay.addWidget(btn)
+            self.region_buttons[rkey] = btn
 
-        # Region
-        reg_wrap = tk.Frame(left_ctrl, bg=C["panel"])
-        reg_wrap.pack(side="left", padx=(0, 12))
-        tk.Label(reg_wrap, text="Регион", bg=C["panel"], fg=C["muted"], font=("Helvetica", 10)).pack(side="left", padx=(0, 6))
-        self.region_var = tk.StringVar(value=REGIONS[0][1])
-        self.region_combo = ttk.Combobox(
-            reg_wrap,
-            textvariable=self.region_var,
-            values=[v for _, v in REGIONS],
-            state="readonly",
-            width=16,
-            style="Geo.TCombobox",
-        )
-        self.region_combo.pack(side="left")
-        self.region_combo.bind("<<ComboboxSelected>>", self._on_region_change)
+        f_lay.addStretch(1)
 
-        # Input mode
-        self.input_mode_wrap = tk.Frame(left_ctrl, bg=C["panel"])
-        self.input_mode_wrap.pack(side="left", padx=(0, 12))
-        tk.Label(self.input_mode_wrap, text="Ответ", bg=C["panel"], fg=C["muted"], font=("Helvetica", 10)).pack(side="left", padx=(0, 6))
-        self.input_var = tk.StringVar(value=INPUT_MODES[0][1])
-        self.input_combo = ttk.Combobox(
-            self.input_mode_wrap,
-            textvariable=self.input_var,
-            values=[v for _, v in INPUT_MODES],
-            state="readonly",
-            width=16,
-            style="Geo.TCombobox",
-        )
-        self.input_combo.pack(side="left")
-        self.input_combo.bind("<<ComboboxSelected>>", self._on_input_mode_change)
+        sess_frame = QFrame()
+        sess_frame.setObjectName("ToggleContainer")
+        sess_lay = QHBoxLayout(sess_frame)
+        sess_lay.setContentsMargins(3, 3, 3, 3)
+        sess_lay.setSpacing(3)
+        self.btn_sess_srs = QPushButton("SRS")
+        self.btn_sess_srs.setObjectName("NavTab")
+        self.btn_sess_srs.clicked.connect(lambda: self._set_session_mode("srs"))
+        self.btn_sess_free = QPushButton("Свободный")
+        self.btn_sess_free.setObjectName("NavTab")
+        self.btn_sess_free.clicked.connect(lambda: self._set_session_mode("free"))
+        sess_lay.addWidget(self.btn_sess_srs)
+        sess_lay.addWidget(self.btn_sess_free)
+        f_lay.addWidget(sess_frame)
 
-        # Daily new limit
-        self.limit_wrap = tk.Frame(left_ctrl, bg=C["panel"])
-        self.limit_wrap.pack(side="left", padx=(0, 10))
-        tk.Label(self.limit_wrap, text="Новых/день", bg=C["panel"], fg=C["muted"], font=("Helvetica", 10)).pack(side="left", padx=(0, 6))
-        self.limit_var = tk.StringVar(value="20")
-        self.limit_entry = tk.Entry(
-            self.limit_wrap,
-            textvariable=self.limit_var,
-            width=5,
-            justify="center",
-            bg=C["input"],
-            fg=C["text"],
-            insertbackground=C["text"],
-            relief="flat",
-            highlightthickness=1,
-            highlightbackground=C["border"],
-            font=("Helvetica", 11, "bold"),
-        )
-        self.limit_entry.pack(side="left", ipady=4)
-        self.limit_entry.bind("<Return>", self._on_limit_commit)
-        self.limit_entry.bind("<FocusOut>", self._on_limit_commit)
+        self.lbl_stats_strip = QLabel("Освоено: 0 · На повторении: 0 · Серия: 0")
+        self.lbl_stats_strip.setStyleSheet("font-size: 12px; font-weight: 600; color: #64748b;")
+        f_lay.addWidget(self.lbl_stats_strip)
 
-        self.inf_btn = self._btn(self.limit_wrap, "∞", self._on_unlimited_click, padx=8, pady=3, font_size=11)
-        self.inf_btn.pack(side="left", padx=(4, 0))
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setFixedWidth(120)
+        self.progress_bar.setTextVisible(False)
+        f_lay.addWidget(self.progress_bar)
 
-        # Right side of controls bar: voice + streak
-        right_ctrl = tk.Frame(self.controls_bar, bg=C["panel"])
-        right_ctrl.pack(side="right")
+        main_lay.addWidget(fbar)
 
-        self.voice_btn = self._btn(right_ctrl, "Озвучка: ВЫКЛ", self._on_toggle_voice, padx=11, pady=4, font_size=10)
-        self.voice_btn.pack(side="left", padx=(0, 10))
+        # ── 3. MAIN STACKED VIEWS ────────────────────────────────────────────
+        self.stack = QStackedWidget()
+        self.stack.addWidget(self._build_quiz_view())   # 0: capital / flag
+        self.stack.addWidget(self._build_map_view())    # 1: map
+        self.stack.addWidget(self._build_srs_view())    # 2: srs dashboard
+        self.stack.addWidget(self._build_atlas_view())  # 3: atlas
+        main_lay.addWidget(self.stack, 1)
 
-        self.streak_lbl = tk.Label(
-            right_ctrl,
-            text="Серия: 0",
-            bg=C["gold_bg"],
-            fg=C["gold"],
-            font=("Helvetica", 11, "bold"),
-            padx=12,
-            pady=4,
-            highlightbackground=C["gold"],
-            highlightthickness=1,
-        )
-        self.streak_lbl.pack(side="left")
+        self._sync_filter_buttons()
 
-        # ---- View Frames ----
-        self.view_quiz = tk.Frame(self.main_wrap, bg=C["panel"], padx=24, pady=20, highlightbackground=C["border"], highlightthickness=1)
-        self.view_map = tk.Frame(self.main_wrap, bg=C["panel"], padx=16, pady=14, highlightbackground=C["border"], highlightthickness=1)
-        self.view_stats = tk.Frame(self.main_wrap, bg=C["panel"], padx=24, pady=20, highlightbackground=C["border"], highlightthickness=1)
-        self.view_ref = tk.Frame(self.main_wrap, bg=C["panel"], padx=24, pady=20, highlightbackground=C["border"], highlightthickness=1)
+    # ── QUIZ VIEW (CAPITALS & FLAGS) ─────────────────────────────────────────
+    def _build_quiz_view(self) -> QWidget:
+        page = QWidget()
+        outer = QVBoxLayout(page)
+        outer.setContentsMargins(24, 22, 24, 22)
+        outer.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
 
-        self._build_quiz_view()
-        self._build_map_view()
-        self._build_stats_view()
-        self._build_ref_view()
+        container = QWidget()
+        container.setMaximumWidth(780)
+        lay = QVBoxLayout(container)
+        lay.setSpacing(14)
 
-        # Toast bar at bottom
-        self.toast_label = tk.Label(
-            self,
-            text="",
-            bg=C["panel"],
-            fg=C["text"],
-            font=("Helvetica", 11, "bold"),
-            padx=16,
-            pady=8,
-            highlightbackground=C["primary"],
-            highlightthickness=1,
-        )
+        top_row = QHBoxLayout()
+        self.lbl_quiz_title = QLabel("Столицы мира")
+        self.lbl_quiz_title.setStyleSheet("font-size: 22px; font-weight: 800;")
+        top_row.addWidget(self.lbl_quiz_title)
+        top_row.addStretch()
 
-    def _build_quiz_view(self) -> None:
-        hdr = tk.Frame(self.view_quiz, bg=C["panel"])
-        hdr.pack(fill="x", pady=(0, 12))
-        self.quiz_badges_frame = tk.Frame(hdr, bg=C["panel"])
-        self.quiz_badges_frame.pack(side="left")
-        self.quiz_meta_lbl = tk.Label(
-            hdr, text="", bg=C["input"], fg=C["muted"], font=("Helvetica", 10), padx=10, pady=4
-        )
-        self.quiz_meta_lbl.pack(side="right")
+        mode_frame = QFrame()
+        mode_frame.setObjectName("ToggleContainer")
+        m_lay = QHBoxLayout(mode_frame)
+        m_lay.setContentsMargins(3, 3, 3, 3)
+        m_lay.setSpacing(3)
+        self.btn_mode_choice = QPushButton("4 варианта")
+        self.btn_mode_choice.setObjectName("NavTab")
+        self.btn_mode_choice.clicked.connect(lambda: self._set_input_mode("choice"))
+        self.btn_mode_typing = QPushButton("Ввод текста")
+        self.btn_mode_typing.setObjectName("NavTab")
+        self.btn_mode_typing.clicked.connect(lambda: self._set_input_mode("typing"))
+        m_lay.addWidget(self.btn_mode_choice)
+        m_lay.addWidget(self.btn_mode_typing)
+        top_row.addWidget(mode_frame)
+        lay.addLayout(top_row)
 
-        self.quiz_prompt_frame = tk.Frame(self.view_quiz, bg=C["panel"])
-        self.quiz_prompt_frame.pack(fill="x", pady=(10, 18))
+        # Question card
+        card = QFrame()
+        card.setObjectName("Card")
+        c_lay = QVBoxLayout(card)
+        c_lay.setContentsMargins(24, 22, 24, 22)
+        c_lay.setSpacing(14)
 
-        self.quiz_answer_frame = tk.Frame(self.view_quiz, bg=C["panel"])
-        self.quiz_answer_frame.pack(fill="x", pady=(0, 12))
+        meta_row = QHBoxLayout()
+        self.lbl_q_region = QLabel("Европа")
+        self.lbl_q_region.setStyleSheet("font-size: 12px; font-weight: 700; color: #38bdf8;")
+        self.lbl_q_srs_badge = QLabel("Новая карточка")
+        self.lbl_q_srs_badge.setStyleSheet("font-size: 12px; font-weight: 600; color: #94a3b8;")
+        meta_row.addWidget(self.lbl_q_region)
+        meta_row.addStretch()
+        meta_row.addWidget(self.lbl_q_srs_badge)
+        c_lay.addLayout(meta_row)
 
-        self.quiz_feedback_frame = tk.Frame(self.view_quiz, bg=C["panel"])
-        self.quiz_feedback_frame.pack(fill="x", pady=(6, 0))
+        self.lbl_flag_img = QLabel()
+        self.lbl_flag_img.setAlignment(Qt.AlignCenter)
+        self.lbl_flag_img.setMinimumHeight(120)
+        c_lay.addWidget(self.lbl_flag_img)
 
-    def _build_map_view(self) -> None:
-        hdr = tk.Frame(self.view_map, bg=C["panel"])
-        hdr.pack(fill="x", pady=(0, 10))
-        self.map_badges_frame = tk.Frame(hdr, bg=C["panel"])
-        self.map_badges_frame.pack(side="left")
-        self.map_meta_lbl = tk.Label(
-            hdr, text="", bg=C["input"], fg=C["muted"], font=("Helvetica", 10), padx=10, pady=4
-        )
-        self.map_meta_lbl.pack(side="right")
+        prompt_row = QHBoxLayout()
+        prompt_row.setAlignment(Qt.AlignCenter)
+        self.lbl_q_prompt = QLabel("—")
+        self.lbl_q_prompt.setStyleSheet("font-size: 28px; font-weight: 800;")
+        self.lbl_q_prompt.setAlignment(Qt.AlignCenter)
+        self.btn_q_speak = QPushButton("🔊")
+        self.btn_q_speak.setFixedSize(38, 38)
+        self.btn_q_speak.clicked.connect(self._speak_current_question)
+        prompt_row.addWidget(self.lbl_q_prompt)
+        prompt_row.addWidget(self.btn_q_speak)
+        c_lay.addLayout(prompt_row)
 
-        banner = tk.Frame(self.view_map, bg=C["input"], padx=14, pady=10, highlightbackground=C["border"], highlightthickness=1)
-        banner.pack(fill="x", pady=(0, 10))
+        # 4 choices grid
+        self.choices_widget = QWidget()
+        grid = QGridLayout(self.choices_widget)
+        grid.setSpacing(10)
+        self.choice_buttons: List[QPushButton] = []
+        for i in range(4):
+            btn = QPushButton(f"{i+1}. —")
+            btn.setObjectName("ChoiceBtn")
+            btn.clicked.connect(lambda checked=False, idx=i: self._submit_choice(idx))
+            grid.addWidget(btn, i // 2, i % 2)
+            self.choice_buttons.append(btn)
+        c_lay.addWidget(self.choices_widget)
 
-        left_b = tk.Frame(banner, bg=C["input"])
-        left_b.pack(side="left")
-        tk.Label(left_b, text="Найдите на карте страну:", bg=C["input"], fg=C["muted"], font=("Helvetica", 10)).pack(anchor="w")
-        self.map_target_lbl = tk.Label(
-            left_b, text="—", bg=C["input"], fg=C["text"], font=("Helvetica", 20, "bold italic")
-        )
-        self.map_target_lbl.pack(anchor="w")
+        # Typing input row
+        self.typing_widget = QWidget()
+        t_lay = QHBoxLayout(self.typing_widget)
+        t_lay.setContentsMargins(0, 0, 0, 0)
+        self.inp_typing = QLineEdit()
+        self.inp_typing.setPlaceholderText("Введите ответ и нажмите Enter...")
+        self.inp_typing.returnPressed.connect(self._submit_typing)
+        self.btn_typing_check = QPushButton("Проверить")
+        self.btn_typing_check.setObjectName("PrimaryBtn")
+        self.btn_typing_check.clicked.connect(self._submit_typing)
+        t_lay.addWidget(self.inp_typing, 1)
+        t_lay.addWidget(self.btn_typing_check)
+        c_lay.addWidget(self.typing_widget)
 
-        right_b = tk.Frame(banner, bg=C["input"])
-        right_b.pack(side="right")
-        self._btn(right_b, "Озвучить", self._on_map_speak, padx=10, pady=5, font_size=10).pack(side="left", padx=3)
-        self._btn(right_b, "Подсказка", self._on_map_hint, padx=10, pady=5, font_size=10).pack(side="left", padx=3)
-        self._btn(right_b, "Показать ответ", self._on_map_give_up, padx=10, pady=5, font_size=10).pack(side="left", padx=3)
-        self._btn(right_b, "+", lambda: self._zoom_map(1.4), padx=8, pady=5, font_size=10).pack(side="left", padx=(10, 2))
-        self._btn(right_b, "-", lambda: self._zoom_map(0.72), padx=8, pady=5, font_size=10).pack(side="left", padx=2)
-        self._btn(right_b, "Сброс", self._reset_map_view, padx=8, pady=5, font_size=10).pack(side="left", padx=2)
+        # Feedback + SM-2 panel
+        self.quiz_feedback_box = QFrame()
+        self.quiz_feedback_box.setObjectName("Card")
+        fb_lay = QVBoxLayout(self.quiz_feedback_box)
+        fb_lay.setContentsMargins(16, 14, 16, 14)
+        fb_lay.setSpacing(10)
 
-        self.map_canvas = tk.Canvas(
-            self.view_map,
-            bg=C["bg_deep"],
-            highlightthickness=1,
-            highlightbackground=C["border"],
-            height=410,
-            cursor="hand2",
-        )
-        self.map_canvas.pack(fill="both", expand=True)
-        self.map_canvas.bind("<Configure>", lambda _e: self._draw_map())
-        self.map_canvas.bind("<ButtonPress-1>", self._on_map_press)
-        self.map_canvas.bind("<B1-Motion>", self._on_map_drag)
-        self.map_canvas.bind("<ButtonRelease-1>", self._on_map_release)
-        self.map_canvas.bind("<Motion>", self._on_map_hover)
-        self.map_canvas.bind("<MouseWheel>", self._on_map_wheel)
-        self.map_canvas.bind("<Button-4>", lambda _e: self._zoom_map(1.2))
-        self.map_canvas.bind("<Button-5>", lambda _e: self._zoom_map(0.82))
+        fb_top = QHBoxLayout()
+        fb_text_col = QVBoxLayout()
+        self.lbl_fb_title = QLabel("")
+        self.lbl_fb_title.setStyleSheet("font-size: 16px; font-weight: 800;")
+        self.lbl_fb_detail = QLabel("")
+        self.lbl_fb_detail.setStyleSheet("font-size: 13px; color: #94a3b8;")
+        fb_text_col.addWidget(self.lbl_fb_title)
+        fb_text_col.addWidget(self.lbl_fb_detail)
+        fb_top.addLayout(fb_text_col, 1)
 
-        self.map_feedback_frame = tk.Frame(self.view_map, bg=C["panel"])
-        self.map_feedback_frame.pack(fill="x", pady=(10, 0))
+        self.btn_quiz_next = QPushButton("Дальше →")
+        self.btn_quiz_next.setObjectName("PrimaryBtn")
+        self.btn_quiz_next.clicked.connect(self._load_next_quiz_question)
+        fb_top.addWidget(self.btn_quiz_next)
+        fb_lay.addLayout(fb_top)
 
-    def _build_stats_view(self) -> None:
-        tk.Label(
-            self.view_stats,
-            text="Прогресс и интервальное повторение (SM-2)",
-            bg=C["panel"],
-            fg=C["text"],
-            font=("Helvetica", 18, "bold italic"),
-        ).pack(anchor="w", pady=(0, 14))
+        self.quiz_srs_row = QWidget()
+        srs_lay = QHBoxLayout(self.quiz_srs_row)
+        srs_lay.setContentsMargins(0, 4, 0, 0)
+        srs_lay.setSpacing(8)
+        self.quiz_srs_btns: List[QPushButton] = []
+        for q_idx, (q_val, label) in enumerate([(1, "1 · Снова"), (2, "2 · Трудно"), (3, "3 · Хорошо"), (4, "4 · Легко")]):
+            b = QPushButton(label)
+            b.setObjectName(f"SrsBtn{q_idx+1}")
+            b.clicked.connect(lambda checked=False, qv=q_val: self._rate_quiz(qv))
+            srs_lay.addWidget(b)
+            self.quiz_srs_btns.append(b)
+        fb_lay.addWidget(self.quiz_srs_row)
 
-        self.stats_tiles_frame = tk.Frame(self.view_stats, bg=C["panel"])
-        self.stats_tiles_frame.pack(fill="x", pady=(0, 16))
+        self.quiz_feedback_box.hide()
+        c_lay.addWidget(self.quiz_feedback_box)
 
-        tk.Label(
-            self.view_stats,
-            text="Прогноз повторений на 7 дней",
-            bg=C["panel"],
-            fg=C["text"],
-            font=("Helvetica", 12, "bold"),
-        ).pack(anchor="w", pady=(0, 6))
+        lay.addWidget(card)
+        outer.addWidget(container)
+        return page
 
-        self.forecast_canvas = tk.Canvas(
-            self.view_stats,
-            bg=C["input"],
-            height=155,
-            highlightthickness=1,
-            highlightbackground=C["border"],
-        )
-        self.forecast_canvas.pack(fill="x", pady=(0, 16))
+    # ── MAP VIEW ─────────────────────────────────────────────────────────────
+    def _build_map_view(self) -> QWidget:
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(18, 14, 18, 14)
+        lay.setSpacing(10)
 
-        tk.Label(
-            self.view_stats,
-            text="Разбивка по колодам",
-            bg=C["panel"],
-            fg=C["text"],
-            font=("Helvetica", 12, "bold"),
-        ).pack(anchor="w", pady=(0, 6))
+        top_card = QFrame()
+        top_card.setObjectName("Card")
+        t_lay = QHBoxLayout(top_card)
+        t_lay.setContentsMargins(16, 12, 16, 12)
+        t_lay.setSpacing(10)
 
-        cols = ("deck", "new", "learning", "due", "mastered")
-        self.deck_tree = ttk.Treeview(self.view_stats, columns=cols, show="headings", height=4, style="Geo.Treeview")
-        for col, title, w in [
-            ("deck", "Колода", 180),
-            ("new", "Новые", 120),
-            ("learning", "Изучаемые", 130),
-            ("due", "К повтору сегодня", 170),
-            ("mastered", "Освоено (≥ 21 дн.)", 170),
+        lbl_find = QLabel("Найдите на карте:")
+        lbl_find.setStyleSheet("font-size: 14px; color: #94a3b8; font-weight: 600;")
+        self.lbl_map_target = QLabel("—")
+        self.lbl_map_target.setStyleSheet("font-size: 22px; font-weight: 800; color: #38bdf8;")
+        btn_map_speak = QPushButton("🔊")
+        btn_map_speak.setFixedSize(36, 36)
+        btn_map_speak.clicked.connect(self._speak_map_target)
+
+        t_lay.addWidget(lbl_find)
+        t_lay.addWidget(self.lbl_map_target)
+        t_lay.addWidget(btn_map_speak)
+        t_lay.addStretch()
+
+        self.btn_map_hint = QPushButton("💡 Подсказка")
+        self.btn_map_hint.setObjectName("HintBtn")
+        self.btn_map_hint.clicked.connect(self._map_hint)
+        self.btn_map_skip = QPushButton("Показать ответ")
+        self.btn_map_skip.clicked.connect(self._map_reveal)
+        self.btn_map_next = QPushButton("Дальше →")
+        self.btn_map_next.setObjectName("PrimaryBtn")
+        self.btn_map_next.clicked.connect(self._load_next_map_question)
+        self.btn_map_next.hide()
+
+        t_lay.addWidget(self.btn_map_hint)
+        t_lay.addWidget(self.btn_map_skip)
+        t_lay.addWidget(self.btn_map_next)
+        lay.addWidget(top_card)
+
+        # Map feedback bar
+        self.map_fb_box = QFrame()
+        self.map_fb_box.setObjectName("Card")
+        mfb_lay = QVBoxLayout(self.map_fb_box)
+        mfb_lay.setContentsMargins(14, 10, 14, 10)
+        mfb_lay.setSpacing(8)
+        self.lbl_map_fb = QLabel("")
+        self.lbl_map_fb.setStyleSheet("font-size: 14px; font-weight: 700;")
+        mfb_lay.addWidget(self.lbl_map_fb)
+
+        self.map_srs_row = QWidget()
+        msrs_lay = QHBoxLayout(self.map_srs_row)
+        msrs_lay.setContentsMargins(0, 0, 0, 0)
+        msrs_lay.setSpacing(8)
+        self.map_srs_btns: List[QPushButton] = []
+        for q_idx, (q_val, label) in enumerate([(1, "1 · Снова"), (2, "2 · Трудно"), (3, "3 · Хорошо"), (4, "4 · Легко")]):
+            b = QPushButton(label)
+            b.setObjectName(f"SrsBtn{q_idx+1}")
+            b.clicked.connect(lambda checked=False, qv=q_val: self._rate_map(qv))
+            msrs_lay.addWidget(b)
+            self.map_srs_btns.append(b)
+        mfb_lay.addWidget(self.map_srs_row)
+        self.map_fb_box.hide()
+        lay.addWidget(self.map_fb_box)
+
+        # Interactive World Map
+        self.map_widget = WorldMapWidget(WORLD_TOPO_PATH, self.all_countries)
+        self.map_widget.countryClicked.connect(self._on_map_country_clicked)
+        lay.addWidget(self.map_widget, 1)
+        return page
+
+    # ── SRS PROGRESS DASHBOARD ───────────────────────────────────────────────
+    def _build_srs_view(self) -> QWidget:
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        inner = QWidget()
+        lay = QVBoxLayout(inner)
+        lay.setContentsMargins(24, 20, 24, 20)
+        lay.setSpacing(16)
+
+        hdr = QHBoxLayout()
+        title = QLabel("Прогресс и интервальное повторение (SM-2)")
+        title.setStyleSheet("font-size: 22px; font-weight: 800;")
+        hdr.addWidget(title)
+        hdr.addStretch()
+        btn_anki = QPushButton("Экспорт в Anki (CSV)")
+        btn_anki.setObjectName("PrimaryBtn")
+        btn_anki.clicked.connect(lambda: self._open_storage_modal(2))
+        hdr.addWidget(btn_anki)
+        lay.addLayout(hdr)
+
+        # 4 KPI Cards
+        kpi_row = QHBoxLayout()
+        kpi_row.setSpacing(12)
+        self.kpi_labels: Dict[str, QLabel] = {}
+        for key, label, color in [
+            ("new", "Новые карточки", "#38bdf8"),
+            ("learning", "Изучаются", "#fbbf24"),
+            ("due", "На повторении", "#34d399"),
+            ("mastered", "Освоены", "#a78bfa"),
         ]:
-            self.deck_tree.heading(col, text=title)
-            self.deck_tree.column(col, width=w, anchor="w" if col == "deck" else "center")
-        self.deck_tree.pack(fill="x")
+            card = QFrame()
+            card.setObjectName("Card")
+            cl = QVBoxLayout(card)
+            cl.setContentsMargins(16, 14, 16, 14)
+            lbl_t = QLabel(label)
+            lbl_t.setStyleSheet("font-size: 12px; font-weight: 600; color: #94a3b8;")
+            lbl_v = QLabel("0")
+            lbl_v.setStyleSheet(f"font-size: 30px; font-weight: 800; color: {color};")
+            cl.addWidget(lbl_t)
+            cl.addWidget(lbl_v)
+            kpi_row.addWidget(card)
+            self.kpi_labels[key] = lbl_v
+        lay.addLayout(kpi_row)
 
-    def _build_ref_view(self) -> None:
-        top = tk.Frame(self.view_ref, bg=C["panel"])
-        top.pack(fill="x", pady=(0, 12))
-        tk.Label(
-            top,
-            text="Справочник (195 стран мира)",
-            bg=C["panel"],
-            fg=C["text"],
-            font=("Helvetica", 18, "bold italic"),
-        ).pack(side="left")
+        # Region breakdown card
+        reg_card = QFrame()
+        reg_card.setObjectName("Card")
+        self.reg_breakdown_lay = QVBoxLayout(reg_card)
+        self.reg_breakdown_lay.setContentsMargins(18, 16, 18, 16)
+        self.reg_breakdown_lay.setSpacing(10)
+        reg_hdr = QLabel("Прогресс по регионам")
+        reg_hdr.setStyleSheet("font-size: 16px; font-weight: 700;")
+        self.reg_breakdown_lay.addWidget(reg_hdr)
+        self.region_bars: Dict[str, tuple] = {}
+        for rkey, rlabel in REGIONS[1:]:
+            row = QHBoxLayout()
+            l1 = QLabel(rlabel)
+            l1.setFixedWidth(120)
+            pb = QProgressBar()
+            pb.setTextVisible(False)
+            l2 = QLabel("0%")
+            l2.setFixedWidth(60)
+            l2.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            row.addWidget(l1)
+            row.addWidget(pb, 1)
+            row.addWidget(l2)
+            self.reg_breakdown_lay.addLayout(row)
+            self.region_bars[rkey] = (pb, l2)
+        lay.addWidget(reg_card)
 
-        filters = tk.Frame(top, bg=C["panel"])
-        filters.pack(side="right")
-        self.ref_search_var = tk.StringVar()
-        self.ref_search_var.trace_add("write", lambda *_: self._refresh_ref())
-        tk.Entry(
-            filters,
-            textvariable=self.ref_search_var,
-            width=26,
-            bg=C["input"],
-            fg=C["text"],
-            insertbackground=C["text"],
-            relief="flat",
-            highlightthickness=1,
-            highlightbackground=C["border"],
-            font=("Helvetica", 11),
-        ).pack(side="left", padx=(0, 8), ipady=4)
+        lay.addStretch()
+        scroll.setWidget(inner)
+        return scroll
 
-        self.ref_region_var = tk.StringVar(value=REGIONS[0][1])
-        ref_combo = ttk.Combobox(
-            filters,
-            textvariable=self.ref_region_var,
-            values=[v for _, v in REGIONS],
-            state="readonly",
-            width=18,
-            style="Geo.TCombobox",
-        )
-        ref_combo.pack(side="left")
-        ref_combo.bind("<<ComboboxSelected>>", lambda _e: self._refresh_ref())
+    # ── ATLAS / REFERENCE VIEW ───────────────────────────────────────────────
+    def _build_atlas_view(self) -> QWidget:
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(20, 16, 20, 16)
+        lay.setSpacing(12)
 
-        table_wrap = tk.Frame(self.view_ref, bg=C["panel"])
-        table_wrap.pack(fill="both", expand=True)
+        top = QHBoxLayout()
+        lbl = QLabel("Справочник стран мира (195)")
+        lbl.setStyleSheet("font-size: 20px; font-weight: 800;")
+        top.addWidget(lbl)
+        top.addStretch()
+        self.inp_atlas_search = QLineEdit()
+        self.inp_atlas_search.setPlaceholderText("Поиск по стране или столице...")
+        self.inp_atlas_search.setFixedWidth(280)
+        self.inp_atlas_search.textChanged.connect(self._refresh_atlas)
+        top.addWidget(self.inp_atlas_search)
+        lay.addLayout(top)
 
-        cols = ("code", "name", "capital", "region", "srs")
-        self.ref_tree = ttk.Treeview(table_wrap, columns=cols, show="headings", style="Geo.Treeview")
-        for col, title, w in [
-            ("code", "Код", 65),
-            ("name", "Страна", 240),
-            ("capital", "Столица", 220),
-            ("region", "Регион", 160),
-            ("srs", "SRS (Стол / Флаг / Карта)", 240),
-        ]:
-            self.ref_tree.heading(col, text=title)
-            self.ref_tree.column(col, width=w, anchor="center" if col == "code" else "w")
-        sb = ttk.Scrollbar(table_wrap, orient="vertical", command=self.ref_tree.yview)
-        self.ref_tree.configure(yscrollcommand=sb.set)
-        self.ref_tree.pack(side="left", fill="both", expand=True)
-        sb.pack(side="right", fill="y")
+        self.atlas_table = QTableWidget(0, 5)
+        self.atlas_table.setHorizontalHeaderLabels(["Страна", "Столица", "Регион", "Код", "Озвучка"])
+        self.atlas_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.atlas_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.atlas_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.atlas_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        self.atlas_table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        self.atlas_table.setAlternatingRowColors(True)
+        self.atlas_table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.atlas_table.verticalHeader().setVisible(False)
+        lay.addWidget(self.atlas_table, 1)
+        return page
 
-    # ------------------------------------------------------------------
-    # Boot & Sync
-    # ------------------------------------------------------------------
-    def _boot(self) -> None:
-        try:
-            self.api.health()
-            st = self.api.get_state()
-            self.settings = st.get("settings", self.settings)
-            self.streak = st.get("streak", 0)
-            self.all_countries = self.api.get_countries("ALL", "")
-            self._apply_settings_to_ui()
-            self.switch_tab("capital")
-            if os.environ.get("GEOMASTER_SKIP_GUI_CHECK") != "1":
-                self.after(1200, lambda: self._check_updates_bg(silent=True))
-        except Exception as e:
-            messagebox.showerror(
-                "Нет связи с C++ сервером",
-                f"Не удалось подключиться к бэкенду ({self.api.base_url}).\n"
-                f"Сначала запустите C++ сервер (или python3 run.py).\n\nОшибка: {e}",
-            )
+    # ── NAVIGATION & SETTINGS ────────────────────────────────────────────────
+    def _setup_shortcuts(self) -> None:
+        for i in range(4):
+            sc = QShortcut(QKeySequence(str(i + 1)), self)
+            sc.activated.connect(lambda idx=i: self._on_number_key(idx))
+        sc_space = QShortcut(QKeySequence(Qt.Key_Space), self)
+        sc_space.activated.connect(self._on_space_key)
 
-    def _apply_settings_to_ui(self) -> None:
-        mode_map = dict(SESSION_MODES)
-        reg_map = dict(REGIONS)
-        inp_map = dict(INPUT_MODES)
-        self.mode_var.set(mode_map.get(self.settings.get("sessionMode", "srs"), SESSION_MODES[0][1]))
-        self.region_var.set(reg_map.get(self.settings.get("region", "ALL"), REGIONS[0][1]))
-        self.input_var.set(inp_map.get(self.settings.get("inputMode", "choice"), INPUT_MODES[0][1]))
-        lim = int(self.settings.get("dailyNewLimit", 20))
-        self.limit_var.set(str(lim))
-        self._update_inf_btn(lim >= 195)
-        self.voice_btn.configure(text="Озвучка: ВКЛ" if self.settings.get("voice") else "Озвучка: ВЫКЛ")
-        self.streak_lbl.configure(text=f"Серия: {self.streak}")
+    def _on_number_key(self, idx: int) -> None:
+        if self.current_tab in ("capital", "flag"):
+            if not self.answered and self.input_mode == "choice":
+                self._submit_choice(idx)
+            elif self.answered and self.session_mode == "srs":
+                self._rate_quiz(idx + 1)
+        elif self.current_tab == "map" and self.map_answered and self.session_mode == "srs":
+            self._rate_map(idx + 1)
 
-    def _update_inf_btn(self, is_all: bool) -> None:
-        if is_all:
-            self.inf_btn.configure(bg=C["primary"], fg=C["primary_text"])
-        else:
-            self.inf_btn.configure(bg=C["elev"], fg=C["text"])
+    def _on_space_key(self) -> None:
+        if self.current_tab in ("capital", "flag") and self.answered:
+            self._load_next_quiz_question()
+        elif self.current_tab == "map" and self.map_answered:
+            self._load_next_map_question()
 
-    def show_toast(self, text: str) -> None:
-        self.toast_label.configure(text=text)
-        self.toast_label.place(relx=0.98, rely=0.97, anchor="se")
-        if self._toast_after_id:
-            self.after_cancel(self._toast_after_id)
-        self._toast_after_id = self.after(2500, self.toast_label.place_forget)
+    def _switch_tab(self, tab: str) -> None:
+        self.current_tab = tab
+        for k, btn in self.nav_buttons.items():
+            btn.setProperty("active", "true" if k == tab else "false")
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
 
-    def _schedule_cloud_push(self, immediate: bool = False) -> None:
-        if not self.cloud.is_logged_in:
-            return
-        if self._sync_after_id:
-            self.after_cancel(self._sync_after_id)
-            self._sync_after_id = None
-        if immediate:
-            self._push_to_cloud_bg()
-        else:
-            self._sync_after_id = self.after(450, self._push_to_cloud_bg)
-
-    def _push_to_cloud_bg(self) -> None:
-        if not self.cloud.is_logged_in:
-            return
-        self._set_sync_badge("syncing", "● Синхронизация...")
-
-        def _work() -> None:
-            try:
-                raw_state = json.loads(self.api.export_geomaster().decode("utf-8"))
-                self.cloud.push_state(raw_state)
-                self.after(0, lambda: self._set_sync_badge("online", "● Облако ✓"))
-            except Exception:
-                self.after(0, lambda: self._set_sync_badge("offline", "● Офлайн"))
-
-        threading.Thread(target=_work, daemon=True).start()
-
-    def _set_sync_badge(self, mode: str, text: str) -> None:
-        if mode == "online":
-            self.sync_label.configure(text=text, bg=C["ok_bg"], fg=C["ok"])
-        elif mode == "syncing":
-            self.sync_label.configure(text=text, bg=C["warn_bg"], fg=C["warn"])
-        elif mode == "error":
-            self.sync_label.configure(text=text, bg=C["bad_bg"], fg=C["bad"])
-        else:
-            self.sync_label.configure(text=text, bg=C["elev"], fg=C["muted"])
-
-    # ------------------------------------------------------------------
-    # Navigation & Settings Handlers
-    # ------------------------------------------------------------------
-    def switch_tab(self, tab: str) -> None:
-        self.active_tab = tab
-        for tid, btn in self.nav_buttons.items():
-            if tid == tab:
-                btn.configure(bg=C["primary"], fg=C["primary_text"])
-            else:
-                btn.configure(bg=C["input"], fg=C["muted"])
-
-        is_quiz = tab in ("capital", "flag")
-        is_train = is_quiz or tab == "map"
-
-        if is_train:
-            self.controls_bar.pack(fill="x", pady=(0, 14), before=self.view_quiz if self.view_quiz.winfo_ismapped() else None)
-            if is_quiz:
-                self.input_mode_wrap.pack(side="left", padx=(0, 12))
-            else:
-                self.input_mode_wrap.pack_forget()
-        else:
-            self.controls_bar.pack_forget()
-
-        for frame in (self.view_quiz, self.view_map, self.view_stats, self.view_ref):
-            frame.pack_forget()
-
-        if is_quiz:
-            self.view_quiz.pack(fill="both", expand=True)
-            self._load_question()
+        if tab in ("capital", "flag"):
+            self.stack.setCurrentIndex(0)
+            self.lbl_quiz_title.setText("Столицы мира" if tab == "capital" else "Флаги мира")
+            self._load_next_quiz_question()
         elif tab == "map":
-            self.view_map.pack(fill="both", expand=True)
-            self._load_question()
-        elif tab == "stats":
-            self.view_stats.pack(fill="both", expand=True)
-            self._refresh_stats()
-        elif tab == "ref":
-            self.view_ref.pack(fill="both", expand=True)
-            self._refresh_ref()
+            self.stack.setCurrentIndex(1)
+            self._load_next_map_question()
+        elif tab == "srs":
+            self.stack.setCurrentIndex(2)
+            self._refresh_srs_dashboard()
+        elif tab == "atlas":
+            self.stack.setCurrentIndex(3)
+            self._refresh_atlas()
 
-    def _save_settings_patch(self, **patch: Any) -> None:
-        res = self.api.update_settings(**patch)
-        self.settings = res.get("settings", self.settings)
-        self._apply_settings_to_ui()
-        self._schedule_cloud_push()
-        if self.active_tab in ("capital", "flag", "map"):
-            self._load_question()
+    def _sync_filter_buttons(self) -> None:
+        for rk, btn in self.region_buttons.items():
+            btn.setProperty("active", "true" if rk == self.region else "false")
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+        for btn, active in [
+            (self.btn_sess_srs, self.session_mode == "srs"),
+            (self.btn_sess_free, self.session_mode == "free"),
+            (self.btn_mode_choice, self.input_mode == "choice"),
+            (self.btn_mode_typing, self.input_mode == "typing"),
+        ]:
+            btn.setProperty("active", "true" if active else "false")
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+        self.choices_widget.setVisible(self.input_mode == "choice")
+        self.typing_widget.setVisible(self.input_mode == "typing")
 
-    def _on_mode_change(self, _e: Any = None) -> None:
-        rev = {v: k for k, v in SESSION_MODES}
-        self._save_settings_patch(sessionMode=rev.get(self.mode_var.get(), "srs"))
-
-    def _on_region_change(self, _e: Any = None) -> None:
-        rev = {v: k for k, v in REGIONS}
-        self._save_settings_patch(region=rev.get(self.region_var.get(), "ALL"))
-
-    def _on_input_mode_change(self, _e: Any = None) -> None:
-        rev = {v: k for k, v in INPUT_MODES}
-        self._save_settings_patch(inputMode=rev.get(self.input_var.get(), "choice"))
-
-    def _on_limit_commit(self, _e: Any = None) -> None:
+    def _set_region(self, region: str) -> None:
+        self.region = region
         try:
-            val = int(self.limit_var.get().strip())
-        except ValueError:
-            val = 20
-        val = max(0, min(999, val))
-        self.limit_var.set(str(val))
-        self._save_settings_patch(dailyNewLimit=val)
-        self.show_toast(f"Новых карточек в день: {'без лимита (195)' if val >= 195 else f'{val} шт.'}")
+            self.api.update_settings(region=region)
+        except Exception:
+            pass
+        self._sync_filter_buttons()
+        self._refresh_stats_strip()
+        if self.current_tab in ("capital", "flag"):
+            self._load_next_quiz_question()
+        elif self.current_tab == "map":
+            self._load_next_map_question()
+        elif self.current_tab == "atlas":
+            self._refresh_atlas()
 
-    def _on_unlimited_click(self) -> None:
-        cur = int(self.settings.get("dailyNewLimit", 20))
-        nxt = 20 if cur >= 195 else 195
-        self.limit_var.set(str(nxt))
-        self._save_settings_patch(dailyNewLimit=nxt)
-        self.show_toast(f"Новых карточек в день: {'без лимита (195)' if nxt >= 195 else '20 шт.'}")
+    def _set_session_mode(self, mode: str) -> None:
+        self.session_mode = mode
+        try:
+            self.api.update_settings(sessionMode=mode)
+        except Exception:
+            pass
+        self._sync_filter_buttons()
+        if self.current_tab in ("capital", "flag"):
+            self._load_next_quiz_question()
+        elif self.current_tab == "map":
+            self._load_next_map_question()
 
-    def _on_toggle_voice(self) -> None:
-        nxt = not bool(self.settings.get("voice", False))
-        res = self.api.update_settings(voice=nxt)
-        self.settings = res.get("settings", self.settings)
-        self._apply_settings_to_ui()
-        self._schedule_cloud_push()
+    def _set_input_mode(self, mode: str) -> None:
+        self.input_mode = mode
+        try:
+            self.api.update_settings(inputMode=mode)
+        except Exception:
+            pass
+        self._sync_filter_buttons()
 
-    # ------------------------------------------------------------------
-    # Badges helper
-    # ------------------------------------------------------------------
-    def _render_badges(self, frame: tk.Frame, counts: Dict[str, int]) -> None:
-        for w in frame.winfo_children():
-            w.destroy()
-        for label, bg, fg in [
-            (f"Новые: {counts.get('newAvail', 0)}", C["cyan_bg"], C["cyan"]),
-            (f"Изучаемые: {counts.get('learn', 0)}", C["warn_bg"], C["warn"]),
-            (f"Повтор: {counts.get('due', 0)}", C["ok_bg"], C["ok"]),
-        ]:
-            tk.Label(
-                frame, text=label, bg=bg, fg=fg, font=("Helvetica", 10, "bold"), padx=10, pady=4
-            ).pack(side="left", padx=(0, 6))
+    def _toggle_sound(self) -> None:
+        self.sound_enabled = not self.sound_enabled
+        self.btn_sound.setText("🔊" if self.sound_enabled else "🔇")
 
-    # ------------------------------------------------------------------
-    # Quiz Flow (Capitals & Flags)
-    # ------------------------------------------------------------------
-    def _load_question(self) -> None:
+    def _toggle_theme(self) -> None:
+        self.dark_theme = not self.dark_theme
+        self.apply_theme(self.dark_theme)
+
+    def apply_theme(self, dark: bool) -> None:
+        self.setStyleSheet(build_qss(dark))
+        self.btn_theme.setText("☀️" if dark else "🌙")
+        if hasattr(self, "map_widget"):
+            self.map_widget.apply_theme(dark)
+
+    # ── QUIZ LOGIC ───────────────────────────────────────────────────────────
+    def _load_next_quiz_question(self) -> None:
         self.answered = False
-        self.last_correct = False
-        self.map_used_hint = False
+        self.quiz_feedback_box.hide()
+        self.inp_typing.clear()
+        self.inp_typing.setEnabled(True)
+        self.btn_typing_check.setEnabled(True)
 
-        q = self.api.get_question(self.active_tab)
+        try:
+            q = self.api.get_question(self.current_tab)
+        except Exception as ex:
+            QMessageBox.warning(self, "Ошибка", str(ex))
+            return
+
         self.current_question = q
-        self.streak = q.get("streak", self.streak)
-        self.streak_lbl.configure(text=f"Серия: {self.streak}")
+        country = q.get("country", {})
+        code = country.get("code", "")
+        self.lbl_q_region.setText(country.get("region", ""))
+        card_info = q.get("card", {})
+        reps = int(card_info.get("reps", 0))
+        self.lbl_q_srs_badge.setText("Новая карточка" if reps == 0 else f"Повторений: {reps}")
 
-        if self.active_tab == "map":
-            self._render_map_question(q)
-            return
-
-        self._render_badges(self.quiz_badges_frame, q.get("counts", {}))
-        for frame in (self.quiz_prompt_frame, self.quiz_answer_frame, self.quiz_feedback_frame):
-            for w in frame.winfo_children():
-                w.destroy()
-
-        if q.get("done") or not q.get("country"):
-            self.quiz_meta_lbl.configure(text="")
-            tk.Label(
-                self.quiz_prompt_frame,
-                text="На сегодня колода пройдена!",
-                bg=C["panel"],
-                fg=C["primary"],
-                font=("Helvetica", 24, "bold italic"),
-            ).pack(pady=(20, 8))
-            tk.Label(
-                self.quiz_prompt_frame,
-                text="Все запланированные карточки повторены. Можно увеличить лимит новых карточек или переключиться на свободную тренировку.",
-                bg=C["panel"],
-                fg=C["muted"],
-                font=("Helvetica", 11),
-                wraplength=540,
-            ).pack(pady=(0, 16))
-            self._btn(
-                self.quiz_prompt_frame,
-                "Перейти в свободную тренировку",
-                lambda: self._save_settings_patch(sessionMode="free"),
-                primary=True,
-            ).pack()
-            return
-
-        country = q["country"]
-        card = q["card"]
-        other = q.get("otherDecks", [])
-        other_txt = f" · Уже пройдено: {', '.join(other)}" if other else ""
-        self.quiz_meta_lbl.configure(
-            text=f"{country['region']} · Интервал: {card['interval']} дн · Ease: {card['ease']}{other_txt}"
-        )
-
-        if self.active_tab == "capital":
-            tk.Label(
-                self.quiz_prompt_frame,
-                text="Назовите столицу страны",
-                bg=C["panel"],
-                fg=C["muted"],
-                font=("Helvetica", 12),
-            ).pack()
-            tk.Label(
-                self.quiz_prompt_frame,
-                text=country["name"],
-                bg=C["panel"],
-                fg=C["text"],
-                font=("Helvetica", 30, "bold italic"),
-            ).pack(pady=(6, 10))
-            self._btn(
-                self.quiz_prompt_frame,
-                "Произнести",
-                lambda n=country["name"]: speak_ru_async(n),
-                padx=12,
-                pady=4,
-                font_size=10,
-            ).pack()
-            if self.settings.get("voice"):
-                speak_ru_async(country["name"])
+        if self.current_tab == "capital":
+            self.lbl_q_prompt.setText(country.get("name", "—"))
+            self._set_flag_image(code)
+            if self.sound_enabled:
+                speak_russian(country.get("name", ""))
         else:
-            tk.Label(
-                self.quiz_prompt_frame,
-                text="Какой стране принадлежит этот флаг?",
-                bg=C["panel"],
-                fg=C["muted"],
-                font=("Helvetica", 12),
-            ).pack(pady=(0, 10))
-            flag_box = tk.Frame(
-                self.quiz_prompt_frame,
-                bg=C["input"],
-                padx=20,
-                pady=16,
-                highlightbackground=C["border"],
-                highlightthickness=1,
-            )
-            flag_box.pack()
-            self.flag_img_label = tk.Label(
-                flag_box,
-                text=f"Загрузка флага ({country['code'].upper()})...",
-                bg=C["input"],
-                fg=C["muted"],
-                font=("Helvetica", 13, "bold"),
-                width=26,
-                height=7,
-            )
-            self.flag_img_label.pack()
-            self._load_flag_image_async(country["code"])
+            self.lbl_q_prompt.setText("Чей это флаг?")
+            self._set_flag_image(code)
 
-        # Answer area
-        if self.settings.get("inputMode") == "choice":
-            grid = tk.Frame(self.quiz_answer_frame, bg=C["panel"])
-            grid.pack()
-            self.choice_buttons: List[Tuple[str, tk.Button]] = []
-            for idx, ch in enumerate(q.get("choices", [])):
-                r, c = divmod(idx, 2)
-                btn = tk.Button(
-                    grid,
-                    text=f"  {idx + 1}   {ch['label']}",
-                    command=lambda code=ch["code"]: self._submit_choice(code),
-                    bg=C["elev"],
-                    fg=C["text"],
-                    activebackground=C["elev_hover"],
-                    activeforeground=C["text"],
-                    relief="flat",
-                    bd=0,
-                    anchor="w",
-                    width=28,
-                    padx=14,
-                    pady=12,
-                    cursor="hand2",
-                    highlightthickness=1,
-                    highlightbackground=C["border"],
-                    font=("Helvetica", 12, "bold"),
-                )
-                btn.grid(row=r, column=c, padx=7, pady=6, sticky="ew")
-                self.choice_buttons.append((ch["code"], btn))
-        else:
-            form = tk.Frame(self.quiz_answer_frame, bg=C["panel"])
-            form.pack(pady=6)
-            self.type_var = tk.StringVar()
-            self.type_entry = tk.Entry(
-                form,
-                textvariable=self.type_var,
-                width=32,
-                bg=C["input"],
-                fg=C["text"],
-                insertbackground=C["text"],
-                relief="flat",
-                highlightthickness=1,
-                highlightbackground=C["border"],
-                font=("Helvetica", 13),
-            )
-            self.type_entry.pack(side="left", padx=(0, 8), ipady=8)
-            self.type_entry.bind("<Return>", lambda _e: self._submit_typed())
-            self._btn(form, "Проверить", self._submit_typed, primary=True, padx=18, pady=8, font_size=12).pack(side="left")
-            self.type_entry.focus_set()
-
-    def _load_flag_image_async(self, code: str) -> None:
-        if code in self.flag_cache:
-            self._apply_flag_photo(code, self.flag_cache[code])
-            return
-
-        def _worker() -> None:
-            cache_path = os.path.join(self.flag_cache_dir, f"{code.lower()}.png")
-            data: Optional[bytes] = None
-            if os.path.exists(cache_path):
-                try:
-                    with open(cache_path, "rb") as f:
-                        data = f.read()
-                except Exception:
-                    data = None
-            if data is None:
-                try:
-                    url = f"https://flagcdn.com/w320/{code.lower()}.png"
-                    req = urllib.request.Request(url, headers={"User-Agent": "GeoMaster/2.0"})
-                    with urllib.request.urlopen(req, timeout=6.0) as resp:
-                        data = resp.read()
-                    with open(cache_path, "wb") as f:
-                        f.write(data)
-                except Exception:
-                    data = None
-
-            def _ui_update() -> None:
-                if not data:
-                    if hasattr(self, "flag_img_label") and self.flag_img_label.winfo_exists():
-                        self.flag_img_label.configure(text=f"ФЛАГ [{code.upper()}]\n(нет сети)")
-                    return
-                try:
-                    if HAS_PIL:
-                        from io import BytesIO
-                        im = Image.open(BytesIO(data))
-                        im.thumbnail((260, 165))
-                        photo = ImageTk.PhotoImage(im)
-                    else:
-                        photo = tk.PhotoImage(data=data)
-                        if photo.width() > 280:
-                            photo = photo.subsample(max(1, photo.width() // 260))
-                    self.flag_cache[code] = photo
-                    self._apply_flag_photo(code, photo)
-                except Exception:
-                    if hasattr(self, "flag_img_label") and self.flag_img_label.winfo_exists():
-                        self.flag_img_label.configure(text=f"ФЛАГ [{code.upper()}]")
-
-            self.after(0, _ui_update)
-
-        threading.Thread(target=_worker, daemon=True).start()
-
-    def _apply_flag_photo(self, code: str, photo: Any) -> None:
-        if (
-            self.current_question
-            and self.current_question.get("country", {}).get("code") == code
-            and hasattr(self, "flag_img_label")
-            and self.flag_img_label.winfo_exists()
-        ):
-            self.flag_img_label.configure(image=photo, text="", width=0, height=0)
-            self.flag_img_label.image = photo
-
-    def _submit_choice(self, clicked_code: str) -> None:
-        if self.answered or not self.current_question or not self.current_question.get("country"):
-            return
-        target = self.current_question["country"]
-        res = self.api.submit_answer(self.active_tab, target["code"], clicked_code=clicked_code)
-        is_ok = bool(res.get("isOk"))
-        for code, btn in self.choice_buttons:
-            btn.configure(state="disabled")
-            if code == target["code"]:
-                btn.configure(bg=C["ok_bg"], disabledforeground="#ffffff", highlightbackground=C["ok"])
-            elif code == clicked_code and not is_ok:
-                btn.configure(bg=C["bad_bg"], disabledforeground="#ffe4e6", highlightbackground=C["bad"])
-        self._show_quiz_feedback(res)
-
-    def _submit_typed(self) -> None:
-        if self.answered or not self.current_question or not self.current_question.get("country"):
-            return
-        target = self.current_question["country"]
-        txt = self.type_var.get()
-        self.type_entry.configure(state="disabled")
-        res = self.api.submit_answer(self.active_tab, target["code"], typed_text=txt)
-        self._show_quiz_feedback(res)
-
-    def _show_quiz_feedback(self, res: Dict[str, Any]) -> None:
-        self.answered = True
-        self.last_correct = bool(res.get("isOk"))
-        self.streak = res.get("streak", self.streak)
-        self.streak_lbl.configure(text=f"Серия: {self.streak}")
-
-        c = res["country"]
-        is_ok = self.last_correct
-        bg = C["ok_bg"] if is_ok else C["bad_bg"]
-        fg = C["ok"] if is_ok else C["bad"]
-
-        banner = tk.Frame(self.quiz_feedback_frame, bg=bg, padx=16, pady=12, highlightbackground=fg, highlightthickness=1)
-        banner.pack(fill="x", padx=40)
-        tk.Label(banner, text="Верно!" if is_ok else "Неверно", bg=bg, fg=fg, font=("Helvetica", 14, "bold")).pack()
-        tk.Label(
-            banner,
-            text=f"{c['name']} — столица: {c['capital']} ({c['region']})",
-            bg=bg,
-            fg=C["text"],
-            font=("Helvetica", 11),
-        ).pack(pady=(3, 0))
-
-        previews = res.get("previews", {})
-        rec = res.get("recommendedQuality", 3 if is_ok else 1)
-        srs_row = tk.Frame(self.quiz_feedback_frame, bg=C["panel"])
-        srs_row.pack(pady=(10, 0))
-        for q_num, label, color in [
-            (1, "1 · Снова", C["bad"]),
-            (2, "2 · Трудно", C["warn"]),
-            (3, "3 · Хорошо", C["ok"]),
-            (4, "4 · Легко", C["cyan"]),
-        ]:
-            interval_txt = previews.get(str(q_num), "")
-            b = tk.Button(
-                srs_row,
-                text=f"{label}\n{interval_txt}",
-                command=lambda qn=q_num: self._rate_current(qn),
-                bg=C["elev"],
-                fg=C["text"],
-                activebackground=C["elev_hover"],
-                activeforeground=C["text"],
-                relief="flat",
-                width=14,
-                pady=8,
-                cursor="hand2",
-                highlightthickness=2 if q_num == rec else 1,
-                highlightbackground=C["primary"] if q_num == rec else color,
-                font=("Helvetica", 11, "bold"),
-            )
-            b.pack(side="left", padx=5)
-
-    def _rate_current(self, quality: int) -> None:
-        if not self.current_question or not self.current_question.get("country"):
-            return
-        code = self.current_question["country"]["code"]
-        self.api.rate_card(self.active_tab, code, quality)
-        self._schedule_cloud_push()
-        self._load_question()
-
-    # ------------------------------------------------------------------
-    # Interactive World Map (Auto-SRS without 4 manual rating buttons)
-    # ------------------------------------------------------------------
-    def _lonlat_to_xy(self, lon: float, lat: float, w: float, h: float) -> Tuple[float, float]:
-        base_x = (lon + 180.0) / 360.0 * w
-        base_y = (90.0 - lat) / 180.0 * h
-        x = (base_x - w / 2.0) * self.map_zoom + w / 2.0 + self.map_pan_x
-        y = (base_y - h / 2.0) * self.map_zoom + h / 2.0 + self.map_pan_y
-        return x, y
-
-    def _draw_map(self) -> None:
-        cv = self.map_canvas
-        cv.delete("all")
-        w = max(400, cv.winfo_width())
-        h = max(300, cv.winfo_height())
-
-        # Subtle graticule grid
-        for lon in range(-150, 180, 30):
-            x1, y1 = self._lonlat_to_xy(lon, 85, w, h)
-            x2, y2 = self._lonlat_to_xy(lon, -85, w, h)
-            cv.create_line(x1, y1, x2, y2, fill="#1a1240", width=1)
-        for lat in range(-60, 90, 30):
-            x1, y1 = self._lonlat_to_xy(-180, lat, w, h)
-            x2, y2 = self._lonlat_to_xy(180, lat, w, h)
-            cv.create_line(x1, y1, x2, y2, fill="#1a1240", width=1, dash=(3, 4) if lat == 0 else ())
-
-        # Continent silhouettes
-        for poly in CONTINENT_POLYGONS:
-            pts: List[float] = []
-            for lon, lat in poly:
-                px, py = self._lonlat_to_xy(lon, lat, w, h)
-                pts.extend([px, py])
-            cv.create_polygon(pts, fill=C["map_land"], outline=C["map_land_border"], width=1.2, smooth=False)
-
-        # Plot all 195 country markers
-        reg_filter = self.settings.get("region", "ALL")
-        r_base = max(4.2, min(9.5, 4.8 * math.sqrt(self.map_zoom)))
-        for c in self.all_countries:
-            code = c["code"]
-            px, py = self._lonlat_to_xy(c["lon"], c["lat"], w, h)
-            if px < -20 or px > w + 20 or py < -20 or py > h + 20:
-                continue
-            hl = self.map_highlights.get(code)
-            in_region = (reg_filter == "ALL" or c["region"] == reg_filter)
-            if hl == "ok":
-                fill, outline, r = C["ok"], "#ffffff", r_base + 3.0
-            elif hl == "wrong":
-                fill, outline, r = C["bad"], "#ffffff", r_base + 2.5
-            elif hl == "hint":
-                fill, outline, r = C["gold"], "#ffffff", r_base + 3.0
-            elif code == self.map_hover_code:
-                fill, outline, r = "#c084fc", "#ffffff", r_base + 2.0
+        options = q.get("options", [])
+        for i, btn in enumerate(self.choice_buttons):
+            btn.setProperty("state", "")
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+            btn.setEnabled(True)
+            if i < len(options):
+                opt = options[i]
+                text = opt.get("capital", "") if self.current_tab == "capital" else opt.get("name", "")
+                btn.setText(f"{i+1}.  {text}")
+                btn.show()
             else:
-                fill = (C["map_dot_small"] if c.get("small") else C["map_dot"]) if in_region else "#32285c"
-                outline = C["bg_deep"]
-                r = r_base * (0.85 if c.get("small") else 1.0)
-            cv.create_oval(px - r, py - r, px + r, py + r, fill=fill, outline=outline, width=1.2)
-            if hl in ("ok", "wrong", "hint"):
-                cv.create_text(px, py - r - 10, text=c["name"], fill="#ffffff", font=("Helvetica", 10, "bold"))
+                btn.hide()
 
-    def _nearest_country(self, x: float, y: float) -> Optional[Dict[str, Any]]:
-        w = max(400, self.map_canvas.winfo_width())
-        h = max(300, self.map_canvas.winfo_height())
-        best = None
-        best_dist = 18.0
-        for c in self.all_countries:
-            px, py = self._lonlat_to_xy(c["lon"], c["lat"], w, h)
-            d = math.hypot(px - x, py - y)
-            if d < best_dist:
-                best_dist = d
-                best = c
-        return best
+        self._sync_filter_buttons()
+        if self.input_mode == "typing":
+            self.inp_typing.setFocus()
 
-    def _zoom_map(self, factor: float) -> None:
-        self.map_zoom = max(1.0, min(10.0, self.map_zoom * factor))
-        if self.map_zoom <= 1.01:
-            self.map_pan_x = 0.0
-            self.map_pan_y = 0.0
-        self._draw_map()
-
-    def _reset_map_view(self) -> None:
-        self.map_zoom = 1.0
-        self.map_pan_x = 0.0
-        self.map_pan_y = 0.0
-        self._draw_map()
-
-    def _focus_map_country(self, country: Dict[str, Any]) -> None:
-        w = max(400, self.map_canvas.winfo_width())
-        h = max(300, self.map_canvas.winfo_height())
-        self.map_zoom = 4.2 if country.get("small") else 2.8
-        bx = (country["lon"] + 180.0) / 360.0 * w
-        by = (90.0 - country["lat"]) / 180.0 * h
-        self.map_pan_x = -(bx - w / 2.0) * self.map_zoom
-        self.map_pan_y = -(by - h / 2.0) * self.map_zoom
-        self._draw_map()
-
-    def _on_map_wheel(self, event: Any) -> None:
-        self._zoom_map(1.18 if event.delta > 0 else 0.85)
-
-    def _on_map_press(self, event: Any) -> None:
-        self._drag_last = (event.x, event.y)
-        self._drag_moved = False
-
-    def _on_map_drag(self, event: Any) -> None:
-        if not self._drag_last:
+    def _set_flag_image(self, code: str) -> None:
+        if not code:
+            self.lbl_flag_img.clear()
             return
-        dx = event.x - self._drag_last[0]
-        dy = event.y - self._drag_last[1]
-        if abs(dx) > 3 or abs(dy) > 3:
-            self._drag_moved = True
-        self._drag_last = (event.x, event.y)
-        self.map_pan_x += dx
-        self.map_pan_y += dy
-        self._draw_map()
+        local_path = os.path.join(FLAG_CACHE_DIR, f"{code.lower()}.png")
+        if os.path.isfile(local_path):
+            pix = QPixmap(local_path)
+            if not pix.isNull():
+                self.lbl_flag_img.setPixmap(pix.scaledToHeight(115, Qt.SmoothTransformation))
+                return
+        self.lbl_flag_img.setText(f"[{code.upper()}]")
 
-    def _on_map_hover(self, event: Any) -> None:
-        hit = self._nearest_country(event.x, event.y)
-        new_code = hit["code"] if hit else None
-        if new_code != self.map_hover_code:
-            self.map_hover_code = new_code
-            self._draw_map()
+        def _fetch() -> None:
+            try:
+                url = f"https://flagcdn.com/w320/{code.lower()}.png"
+                req = urllib.request.Request(url, headers={"User-Agent": "GeoMaster/1.0"})
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    data = resp.read()
+                with open(local_path, "wb") as f:
+                    f.write(data)
+                self.flagReady.emit(code, local_path)
+            except Exception:
+                pass
 
-    def _on_map_release(self, event: Any) -> None:
-        self._drag_last = None
-        if self._drag_moved or self.answered:
+        threading.Thread(target=_fetch, daemon=True).start()
+
+    def _on_flag_downloaded(self, code: str, path: str) -> None:
+        if self.current_question and self.current_question.get("country", {}).get("code") == code:
+            pix = QPixmap(path)
+            if not pix.isNull():
+                self.lbl_flag_img.setPixmap(pix.scaledToHeight(115, Qt.SmoothTransformation))
+
+    def _speak_current_question(self) -> None:
+        if not self.current_question:
             return
-        if not self.current_question or not self.current_question.get("country"):
+        c = self.current_question.get("country", {})
+        speak_russian(c.get("name", ""))
+
+    def _submit_choice(self, idx: int) -> None:
+        if self.answered or not self.current_question:
             return
-        hit = self._nearest_country(event.x, event.y)
-        if not hit:
+        options = self.current_question.get("options", [])
+        if idx >= len(options):
             return
-        target = self.current_question["country"]
-        res = self.api.submit_answer(
-            "map",
-            target["code"],
-            clicked_code=hit["code"],
-            used_hint=self.map_used_hint,
-        )
-        is_ok = bool(res.get("isOk"))
-        if is_ok:
-            self.map_highlights[target["code"]] = "ok"
-        else:
-            self.map_highlights[hit["code"]] = "wrong"
-            self.map_highlights[target["code"]] = "ok"
-            self._focus_map_country(target)
-            self.show_toast(f"Вы нажали: {hit['name']}")
-        self._draw_map()
-        self._show_map_feedback(res)
+        clicked_code = options[idx].get("code", "")
+        target_code = self.current_question.get("country", {}).get("code", "")
+        self._process_quiz_answer(clicked_code=clicked_code, clicked_idx=idx, target_code=target_code)
 
-    def _render_map_question(self, q: Dict[str, Any]) -> None:
-        self.map_highlights.clear()
-        self._reset_map_view()
-        self._render_badges(self.map_badges_frame, q.get("counts", {}))
-        for w in self.map_feedback_frame.winfo_children():
-            w.destroy()
-
-        if q.get("done") or not q.get("country"):
-            self.map_target_lbl.configure(text="На сегодня пройдено!")
-            self.map_meta_lbl.configure(text="")
-            self._btn(
-                self.map_feedback_frame,
-                "Перейти в свободную тренировку",
-                lambda: self._save_settings_patch(sessionMode="free"),
-                primary=True,
-            ).pack()
+    def _submit_typing(self) -> None:
+        if self.answered or not self.current_question:
             return
+        txt = self.inp_typing.text().strip()
+        if not txt:
+            return
+        target_code = self.current_question.get("country", {}).get("code", "")
+        self._process_quiz_answer(typed_text=txt, target_code=target_code)
 
-        c = q["country"]
-        card = q["card"]
-        other = q.get("otherDecks", [])
-        other_txt = f" · Уже пройдено: {', '.join(other)}" if other else ""
-        self.map_target_lbl.configure(text=c["name"])
-        self.map_meta_lbl.configure(text=f"{c['region']} · Интервал: {card['interval']} дн · Ease: {card['ease']}{other_txt}")
-        if self.settings.get("voice"):
-            speak_ru_async(c["name"])
-        self._draw_map()
-
-    def _show_map_feedback(self, res: Dict[str, Any]) -> None:
+    def _process_quiz_answer(
+        self,
+        target_code: str,
+        clicked_code: str = "",
+        typed_text: str = "",
+        clicked_idx: int = -1,
+    ) -> None:
         self.answered = True
-        self.last_correct = bool(res.get("isOk"))
-        self.streak = res.get("streak", self.streak)
-        self.streak_lbl.configure(text=f"Серия: {self.streak}")
-        self._render_badges(self.map_badges_frame, res.get("counts", {}))
-        self._schedule_cloud_push()
+        try:
+            res = self.api.submit_answer(
+                deck=self.current_tab,
+                country_code=target_code,
+                clicked_code=clicked_code,
+                typed_text=typed_text,
+            )
+        except Exception as ex:
+            QMessageBox.warning(self, "Ошибка", str(ex))
+            return
 
-        for w in self.map_feedback_frame.winfo_children():
-            w.destroy()
+        correct = bool(res.get("correct", False))
+        country = self.current_question.get("country", {})
+        options = self.current_question.get("options", [])
 
-        c = res["country"]
-        is_ok = self.last_correct
-        bg = C["ok_bg"] if is_ok else C["bad_bg"]
-        fg = C["ok"] if is_ok else C["bad"]
-        headline = ("Верно (с подсказкой)" if res.get("usedHint") else "Верно!") if is_ok else "Неверно"
-        nxt = res.get("nextLabel", "")
+        for i, btn in enumerate(self.choice_buttons):
+            btn.setEnabled(False)
+            if i < len(options):
+                oc = options[i].get("code", "")
+                if oc == target_code:
+                    btn.setProperty("state", "correct")
+                elif i == clicked_idx and not correct:
+                    btn.setProperty("state", "wrong")
+                btn.style().unpolish(btn)
+                btn.style().polish(btn)
 
-        bar = tk.Frame(self.map_feedback_frame, bg=bg, padx=14, pady=10, highlightbackground=fg, highlightthickness=1)
-        bar.pack(fill="x")
-        left = tk.Frame(bar, bg=bg)
-        left.pack(side="left")
-        tk.Label(left, text=f"{headline} · Повтор через: {nxt}", bg=bg, fg=fg, font=("Helvetica", 12, "bold")).pack(anchor="w")
-        tk.Label(
-            left,
-            text=f"{c['name']} — столица: {c['capital']} ({c['region']})",
-            bg=bg,
-            fg=C["text"],
-            font=("Helvetica", 10),
-        ).pack(anchor="w")
+        self.inp_typing.setEnabled(False)
+        self.btn_typing_check.setEnabled(False)
 
-        self._btn(bar, "Следующая страна →", self._load_question, primary=True, padx=16, pady=7, font_size=11).pack(side="right")
+        self.lbl_fb_title.setText("✅ Верно!" if correct else "❌ Ошибка")
+        self.lbl_fb_detail.setText(f"{country.get('name', '')} — столица {country.get('capital', '')} ({country.get('region', '')})")
+        self.quiz_srs_row.setVisible(self.session_mode == "srs")
+        self.quiz_feedback_box.show()
+        self._refresh_stats_strip()
 
-    def _on_map_speak(self) -> None:
-        if self.current_question and self.current_question.get("country"):
-            speak_ru_async(self.current_question["country"]["name"])
+    def _rate_quiz(self, quality: int) -> None:
+        if not self.current_question:
+            return
+        code = self.current_question.get("country", {}).get("code", "")
+        try:
+            self.api.rate_card(self.current_tab, code, quality)
+        except Exception:
+            pass
+        self._refresh_stats_strip()
+        self._load_next_quiz_question()
 
-    def _on_map_hint(self) -> None:
-        if self.answered or not self.current_question or not self.current_question.get("country"):
+    # ── MAP LOGIC ────────────────────────────────────────────────────────────
+    def _load_next_map_question(self) -> None:
+        self.map_answered = False
+        self.map_used_hint = False
+        self.map_fb_box.hide()
+        self.btn_map_next.hide()
+        self.btn_map_hint.setEnabled(True)
+        self.btn_map_skip.setEnabled(True)
+        self.map_widget.clear_states()
+
+        try:
+            q = self.api.get_question("map")
+        except Exception as ex:
+            QMessageBox.warning(self, "Ошибка", str(ex))
+            return
+        self.map_question = q
+        c = q.get("country", {})
+        self.lbl_map_target.setText(c.get("name", "—"))
+        if self.sound_enabled:
+            speak_russian(c.get("name", ""))
+
+    def _speak_map_target(self) -> None:
+        if self.map_question:
+            speak_russian(self.map_question.get("country", {}).get("name", ""))
+
+    def _map_hint(self) -> None:
+        if not self.map_question or self.map_answered:
             return
         self.map_used_hint = True
-        c = self.current_question["country"]
-        self.map_highlights[c["code"]] = "hint"
-        self._focus_map_country(c)
-        self.show_toast(f"Подсказка: регион — {c['region']}")
+        code = self.map_question.get("country", {}).get("code", "")
+        self.map_widget.set_country_state(code, "hint")
+        self.map_widget.fly_to_country(code)
 
-    def _on_map_give_up(self) -> None:
-        if self.answered or not self.current_question or not self.current_question.get("country"):
+    def _map_reveal(self) -> None:
+        if not self.map_question or self.map_answered:
             return
-        c = self.current_question["country"]
-        res = self.api.submit_answer("map", c["code"], give_up=True)
-        self.map_highlights[c["code"]] = "ok"
-        self._focus_map_country(c)
-        self._show_map_feedback(res)
+        self._finish_map_answer(give_up=True)
 
-    # ------------------------------------------------------------------
-    # Stats & Reference
-    # ------------------------------------------------------------------
-    def _refresh_stats(self) -> None:
-        st = self.api.get_stats()
-        for w in self.stats_tiles_frame.winfo_children():
-            w.destroy()
-
-        tiles = [
-            ("Всего карточек (SRS)", str(st["totalCards"]), C["text"]),
-            ("Освоено (≥ 21 дн.)", str(st["mastered"]), C["ok"]),
-            ("К повтору сегодня", str(st["dueToday"]), C["warn"]),
-            ("Новые", str(st["newCards"]), C["cyan"]),
-            ("Точность", f"{st['accuracy']}%", C["primary"]),
-            ("Текущая серия", str(st["streak"]), C["gold"]),
-        ]
-        for idx, (lbl, val, col) in enumerate(tiles):
-            r, c = divmod(idx, 3)
-            card = tk.Frame(
-                self.stats_tiles_frame, bg=C["elev"], padx=14, pady=12, highlightbackground=C["border"], highlightthickness=1
-            )
-            card.grid(row=r, column=c, padx=6, pady=6, sticky="nsew")
-            self.stats_tiles_frame.grid_columnconfigure(c, weight=1)
-            tk.Label(card, text=lbl, bg=C["elev"], fg=C["muted"], font=("Helvetica", 10)).pack(anchor="w")
-            tk.Label(card, text=val, bg=C["elev"], fg=col, font=("Helvetica", 22, "bold")).pack(anchor="w", pady=(4, 0))
-
-        # 7-day bar chart
-        self.update_idletasks()
-        cv = self.forecast_canvas
-        cv.delete("all")
-        w = max(500, cv.winfo_width())
-        h = max(145, cv.winfo_height())
-        forecast = st.get("forecast", [])
-        max_c = max([1] + [d["count"] for d in forecast])
-        slot_w = w / max(1, len(forecast))
-        for i, d in enumerate(forecast):
-            cx = slot_w * i + slot_w / 2.0
-            bar_h = max(6, int((d["count"] / max_c) * (h - 56)))
-            bw = min(44, slot_w * 0.45)
-            y1 = h - 28
-            y0 = y1 - bar_h
-            cv.create_rectangle(cx - bw / 2, y0, cx + bw / 2, y1, fill=C["primary"], outline=C["primary_dark"], width=1)
-            cv.create_text(cx, y0 - 10, text=str(d["count"]), fill=C["text"], font=("Helvetica", 10, "bold"))
-            cv.create_text(cx, h - 12, text=d["label"], fill=C["muted"], font=("Helvetica", 10))
-
-        # Breakdown table
-        for item in self.deck_tree.get_children():
-            self.deck_tree.delete(item)
-        for row in st.get("breakdown", []):
-            self.deck_tree.insert("", "end", values=(row["name"], row["new"], row["learning"], row["due"], row["mastered"]))
-
-    def _refresh_ref(self) -> None:
-        rev = {v: k for k, v in REGIONS}
-        reg = rev.get(self.ref_region_var.get(), "ALL")
-        q = self.ref_search_var.get().strip()
-        rows = self.api.get_countries(region=reg, q=q)
-        for item in self.ref_tree.get_children():
-            self.ref_tree.delete(item)
-        for c in rows:
-            srs = c.get("srs", {})
-            s_cap = srs.get("capital", {}).get("interval", 0)
-            s_flg = srs.get("flag", {}).get("interval", 0)
-            s_map = srs.get("map", {}).get("interval", 0)
-            self.ref_tree.insert(
-                "",
-                "end",
-                values=(c["code"].upper(), c["name"], c["capital"], c["region"], f"{s_cap}д / {s_flg}д / {s_map}д"),
-            )
-
-    # ------------------------------------------------------------------
-    # Keyboard Shortcuts
-    # ------------------------------------------------------------------
-    def _bind_shortcuts(self) -> None:
-        self.bind("<Key>", self._on_key)
-
-    def _on_key(self, event: Any) -> None:
-        if isinstance(self.focus_get(), (tk.Entry, ttk.Combobox)):
+    def _on_map_country_clicked(self, clicked_code: str) -> None:
+        if not self.map_question or self.map_answered:
             return
-        if self.active_tab in ("capital", "flag"):
-            if not self.answered and self.settings.get("inputMode") == "choice":
-                if event.char in ("1", "2", "3", "4"):
-                    idx = int(event.char) - 1
-                    if 0 <= idx < len(self.choice_buttons):
-                        self._submit_choice(self.choice_buttons[idx][0])
-            elif self.answered:
-                if event.char in ("1", "2", "3", "4"):
-                    self._rate_current(int(event.char))
-                elif event.keysym == "Return":
-                    self._rate_current(3 if self.last_correct else 1)
-        elif self.active_tab == "map" and self.answered:
-            if event.keysym in ("Return", "space"):
-                self._load_question()
+        self._finish_map_answer(clicked_code=clicked_code)
 
-    # ------------------------------------------------------------------
-    # Modals: Storage & Firebase Account
-    # ------------------------------------------------------------------
-    def open_storage_modal(self) -> None:
-        win = tk.Toplevel(self)
-        win.title("Память (.geomaster) и Приложение")
-        win.configure(bg=C["panel"])
-        win.geometry("540x360")
-        win.transient(self)
+    def _finish_map_answer(self, clicked_code: str = "", give_up: bool = False) -> None:
+        self.map_answered = True
+        target_code = self.map_question.get("country", {}).get("code", "")
+        c = self.map_question.get("country", {})
+        try:
+            res = self.api.submit_answer(
+                deck="map",
+                country_code=target_code,
+                clicked_code=clicked_code,
+                give_up=give_up,
+                used_hint=self.map_used_hint,
+            )
+        except Exception:
+            res = {"correct": clicked_code == target_code and not give_up}
 
-        st = self.api.get_state()
-        tk.Label(win, text="Память (.geomaster) и экспорт", bg=C["panel"], fg=C["text"], font=("Helvetica", 15, "bold")).pack(anchor="w", padx=18, pady=(16, 6))
-        tk.Label(
-            win,
-            text=f"Файл памяти C++ сервера: {st.get('savePath', 'progress.geomaster')}\nПрогресс сохраняется автоматически после каждого ответа.",
-            bg=C["panel"],
-            fg=C["muted"],
-            justify="left",
-            wraplength=500,
-            font=("Helvetica", 10),
-        ).pack(anchor="w", padx=18, pady=(0, 14))
+        correct = bool(res.get("correct", False))
+        self.map_widget.set_country_state(target_code, "correct")
+        if not correct and clicked_code and clicked_code != target_code:
+            self.map_widget.set_country_state(clicked_code, "wrong")
+        if give_up:
+            self.map_widget.fly_to_country(target_code)
 
-        def do_export_gm() -> None:
-            path = filedialog.asksaveasfilename(defaultextension=".geomaster", initialfile="progress.geomaster")
-            if not path:
-                return
-            with open(path, "wb") as f:
-                f.write(self.api.export_geomaster())
-            self.show_toast("Файл progress.geomaster сохранён")
+        self.btn_map_hint.setEnabled(False)
+        self.btn_map_skip.setEnabled(False)
+        self.btn_map_next.show()
+        self.lbl_map_fb.setText(
+            f"✅ Верно! {c.get('name', '')} — столица {c.get('capital', '')}"
+            if correct
+            else f"❌ Это {c.get('name', '')} (столица: {c.get('capital', '')}, {c.get('region', '')})"
+        )
+        self.map_srs_row.setVisible(self.session_mode == "srs")
+        self.map_fb_box.show()
+        self._refresh_stats_strip()
 
-        def do_import_gm() -> None:
-            path = filedialog.askopenfilename(filetypes=[("GeoMaster", "*.geomaster *.json")])
-            if not path:
-                return
-            try:
-                with open(path, "r", encoding="utf-8") as f:
-                    obj = json.load(f)
-                self.api.import_geomaster(obj, uid=self.cloud.uid or "")
-                self._schedule_cloud_push(immediate=True)
-                self._boot()
-                self.show_toast("Прогресс загружен!")
-                win.destroy()
-            except Exception as ex:
-                messagebox.showerror("Ошибка импорта", str(ex))
-
-        def do_export_anki() -> None:
-            path = filedialog.asksaveasfilename(defaultextension=".csv", initialfile="GeoMaster_Anki_AllCountries.csv")
-            if not path:
-                return
-            with open(path, "wb") as f:
-                f.write(self.api.export_anki_csv())
-            self.show_toast("Anki CSV сохранён (2 поля: Front, Back)")
-
-        def do_reset() -> None:
-            if not messagebox.askyesno("Сброс прогресса", "Точно сбросить весь прогресс и интервалы повторения?"):
-                return
-            self.api.reset_progress(uid=self.cloud.uid or "")
-            self._schedule_cloud_push(immediate=True)
-            self._boot()
-            self.show_toast("Прогресс сброшен")
-            win.destroy()
-
-        row1 = tk.Frame(win, bg=C["panel"])
-        row1.pack(fill="x", padx=18, pady=6)
-        self._btn(row1, "Скачать progress.geomaster", do_export_gm, primary=True).pack(side="left", padx=(0, 8))
-        self._btn(row1, "Загрузить progress.geomaster", do_import_gm).pack(side="left")
-
-        row2 = tk.Frame(win, bg=C["panel"])
-        row2.pack(fill="x", padx=18, pady=6)
-        self._btn(row2, "Экспорт в Anki (.csv)", do_export_anki).pack(side="left", padx=(0, 8))
-        self._btn(row2, "Сбросить весь прогресс", do_reset, danger=True).pack(side="left")
-
-    def open_account_modal(self) -> None:
-        win = tk.Toplevel(self)
-        win.title("Личный кабинет и синхронизация (Firebase)")
-        win.configure(bg=C["panel"])
-        win.geometry("480x360")
-        win.transient(self)
-
-        tk.Label(win, text="Личный кабинет (geomaster-f790d)", bg=C["panel"], fg=C["text"], font=("Helvetica", 15, "bold")).pack(anchor="w", padx=18, pady=(16, 8))
-
-        msg_lbl = tk.Label(win, text="", bg=C["panel"], fg=C["cyan"], font=("Helvetica", 10), wraplength=440, justify="left")
-
-        if self.cloud.is_logged_in:
-            tk.Label(
-                win,
-                text=f"Вы вошли как: {self.cloud.email}\nСинхронизация с Cloud Firestore активна и совместима с веб- и Android-версией.",
-                bg=C["panel"],
-                fg=C["muted"],
-                justify="left",
-                wraplength=440,
-                font=("Helvetica", 10),
-            ).pack(anchor="w", padx=18, pady=(0, 14))
-
-            def do_sync_now() -> None:
-                msg_lbl.configure(text="Синхронизация...", fg=C["cyan"])
-
-                def _w() -> None:
-                    try:
-                        remote = self.cloud.pull_remote_state()
-                        merged = self.api.sync_merge(remote, self.cloud.uid or "")
-                        self.cloud.push_state(merged)
-                        self.after(0, lambda: (
-                            self._set_sync_badge("online", "● Облако ✓"),
-                            self._boot(),
-                            msg_lbl.configure(text="Готово! Прогресс объединён и синхронизирован.", fg=C["ok"]),
-                        ))
-                    except Exception as ex:
-                        self.after(0, lambda: msg_lbl.configure(text=f"Ошибка: {ex}", fg=C["bad"]))
-
-                threading.Thread(target=_w, daemon=True).start()
-
-            def do_sign_out() -> None:
-                self.cloud.sign_out()
-                self.account_btn.configure(text="Кабинет")
-                self._set_sync_badge("offline", "● Локально")
-                self.show_toast("Вы вышли из аккаунта")
-                win.destroy()
-
-            btns = tk.Frame(win, bg=C["panel"])
-            btns.pack(fill="x", padx=18, pady=6)
-            self._btn(btns, "Синхронизировать сейчас", do_sync_now, primary=True).pack(side="left", padx=(0, 8))
-            self._btn(btns, "Выйти", do_sign_out, danger=True).pack(side="left")
-            msg_lbl.pack(anchor="w", padx=18, pady=(10, 0))
+    def _rate_map(self, quality: int) -> None:
+        if not self.map_question:
             return
+        code = self.map_question.get("country", {}).get("code", "")
+        try:
+            self.api.rate_card("map", code, quality)
+        except Exception:
+            pass
+        self._refresh_stats_strip()
+        self._load_next_map_question()
 
-        tk.Label(win, text="Email", bg=C["panel"], fg=C["muted"], font=("Helvetica", 10)).pack(anchor="w", padx=18)
-        email_var = tk.StringVar()
-        tk.Entry(win, textvariable=email_var, bg=C["input"], fg=C["text"], insertbackground=C["text"], relief="flat", highlightthickness=1, highlightbackground=C["border"], font=("Helvetica", 11)).pack(fill="x", padx=18, pady=(2, 10), ipady=5)
+    # ── STATS & ATLAS ────────────────────────────────────────────────────────
+    def _refresh_stats_strip(self) -> None:
+        try:
+            st = self.api.get_stats()
+            mastered = int(st.get("mastered", 0))
+            due = int(st.get("due", 0))
+            streak = int(st.get("streak", 0))
+            total = max(1, int(st.get("totalCards", 585)))
+            pct = int(round(mastered * 100 / total))
+            self.lbl_stats_strip.setText(f"Освоено: {mastered} · Повтор: {due} · Серия: {streak}")
+            self.progress_bar.setValue(pct)
+        except Exception:
+            pass
 
-        tk.Label(win, text="Пароль (от 6 символов)", bg=C["panel"], fg=C["muted"], font=("Helvetica", 10)).pack(anchor="w", padx=18)
-        pass_var = tk.StringVar()
-        tk.Entry(win, textvariable=pass_var, show="•", bg=C["input"], fg=C["text"], insertbackground=C["text"], relief="flat", highlightthickness=1, highlightbackground=C["border"], font=("Helvetica", 11)).pack(fill="x", padx=18, pady=(2, 14), ipady=5)
+    def _refresh_srs_dashboard(self) -> None:
+        try:
+            st = self.api.get_stats()
+            self.kpi_labels["new"].setText(str(st.get("newCards", 0)))
+            self.kpi_labels["learning"].setText(str(st.get("learning", 0)))
+            self.kpi_labels["due"].setText(str(st.get("due", 0)))
+            self.kpi_labels["mastered"].setText(str(st.get("mastered", 0)))
 
-        def run_auth(action: str) -> None:
-            em = email_var.get().strip()
-            pw = pass_var.get()
-            if not em or (action != "reset" and len(pw) < 6):
-                msg_lbl.configure(text="Введите email и пароль (от 6 символов).", fg=C["bad"])
-                return
-            msg_lbl.configure(text="Подключение к Firebase...", fg=C["cyan"])
+            reg_stats = st.get("regions", {})
+            for rkey, (pb, lbl) in self.region_bars.items():
+                info = reg_stats.get(rkey, {})
+                total = max(1, int(info.get("total", 1)))
+                mastered = int(info.get("mastered", 0))
+                pct = int(round(mastered * 100 / total))
+                pb.setValue(pct)
+                lbl.setText(f"{pct}%")
+        except Exception:
+            pass
 
-            def _w() -> None:
-                try:
-                    if action == "signin":
-                        self.cloud.sign_in(em, pw)
-                    elif action == "signup":
-                        self.cloud.sign_up(em, pw)
-                    else:
-                        self.cloud.reset_password(em)
-                        self.after(0, lambda: msg_lbl.configure(text=f"Письмо для сброса отправлено на {em}", fg=C["ok"]))
-                        return
+    def _refresh_atlas(self) -> None:
+        q = self.inp_atlas_search.text().strip()
+        try:
+            rows = self.api.get_countries(self.region, q)
+        except Exception:
+            rows = []
+        self.atlas_table.setRowCount(len(rows))
+        for i, c in enumerate(rows):
+            self.atlas_table.setItem(i, 0, QTableWidgetItem(c.get("name", "")))
+            self.atlas_table.setItem(i, 1, QTableWidgetItem(c.get("capital", "")))
+            self.atlas_table.setItem(i, 2, QTableWidgetItem(c.get("region", "")))
+            self.atlas_table.setItem(i, 3, QTableWidgetItem(c.get("code", "").upper()))
+            btn = QPushButton("🔊")
+            btn.setFixedWidth(44)
+            btn.clicked.connect(lambda checked=False, name=c.get("name", ""): speak_russian(name))
+            self.atlas_table.setCellWidget(i, 4, btn)
 
-                    remote = self.cloud.pull_remote_state()
-                    merged = self.api.sync_merge(remote, self.cloud.uid or "")
-                    self.cloud.push_state(merged)
+    # ── MODALS ───────────────────────────────────────────────────────────────
+    def _open_storage_modal(self, tab_idx: int) -> None:
+        dlg = StorageCloudDialog(self.api, self.cloud, self._on_data_mutated, initial_tab=tab_idx, parent=self)
+        dlg.exec()
 
-                    short_name = em.split("@")[0][:12]
-                    self.after(0, lambda: (
-                        self.account_btn.configure(text=short_name),
-                        self._set_sync_badge("online", "● Облако ✓"),
-                        self._boot(),
-                        self.show_toast("Вход выполнен и данные синхронизированы"),
-                        win.destroy(),
-                    ))
-                except Exception as ex:
-                    self.after(0, lambda err=str(ex): msg_lbl.configure(text=err, fg=C["bad"]))
+    def _open_updates_modal(self) -> None:
+        dlg = UpdatesDialog(self._request_exit, parent=self)
+        dlg.exec()
 
-            threading.Thread(target=_w, daemon=True).start()
+    def _on_data_mutated(self) -> None:
+        self._refresh_stats_strip()
+        if self.current_tab == "srs":
+            self._refresh_srs_dashboard()
+        elif self.current_tab == "atlas":
+            self._refresh_atlas()
 
-        btns = tk.Frame(win, bg=C["panel"])
-        btns.pack(fill="x", padx=18, pady=4)
-        self._btn(btns, "Войти", lambda: run_auth("signin"), primary=True).pack(side="left", padx=(0, 6))
-        self._btn(btns, "Создать аккаунт", lambda: run_auth("signup")).pack(side="left", padx=(0, 6))
-        self._btn(btns, "Сброс пароля", lambda: run_auth("reset")).pack(side="left")
-        msg_lbl.pack(anchor="w", padx=18, pady=(10, 0))
-
-
-    # ------------------------------------------------------------------
-    # Updates & C++ Rebuild Modal
-    # ------------------------------------------------------------------
-    def _refresh_update_btn(self, info: Dict[str, Any]) -> None:
-        self.update_info = info
-        if info.get("updateAvailable"):
-            cnt = info.get("behindCount", 1)
-            self.update_btn.configure(
-                text=f"Обновление (+{cnt})",
-                bg=C["gold_bg"],
-                fg=C["gold"],
-                highlightbackground=C["gold"],
-            )
-        else:
-            self.update_btn.configure(
-                text="Обновления",
-                bg=C["elev"],
-                fg=C["text"],
-                highlightbackground=C["border"],
-            )
-
-    def _check_updates_bg(self, silent: bool = True, callback: Any = None) -> None:
-        def _worker() -> None:
-            info = updater.check_for_updates(ROOT_DIR, fetch=True)
-
-            def _done() -> None:
-                self._refresh_update_btn(info)
-                if info.get("updateAvailable"):
-                    self.show_toast(f"Доступно обновление (+{info.get('behindCount', 1)} комм.)")
-                elif not silent:
-                    self.show_toast(info.get("message") or "Проверка обновлений завершена")
-                if callback:
-                    callback(info)
-
-            self.after(0, _done)
-
-        threading.Thread(target=_worker, daemon=True).start()
-
-    def _trigger_managed_restart(self, code: int) -> None:
+    def _request_exit(self, code: int) -> None:
         self.exit_code = code
-        self.destroy()
-
-    def open_updates_modal(self) -> None:
-        win = tk.Toplevel(self)
-        win.title("Обновления и сборка (Git + C++)")
-        win.configure(bg=C["panel"])
-        win.geometry("580x470")
-        win.transient(self)
-
-        managed = os.environ.get("GEOMASTER_MANAGED") == "1"
-
-        tk.Label(
-            win,
-            text="Обновления с GitHub и пересборка C++",
-            bg=C["panel"],
-            fg=C["text"],
-            font=("Helvetica", 15, "bold"),
-        ).pack(anchor="w", padx=18, pady=(16, 10))
-
-        # Git box
-        git_box = tk.Frame(win, bg=C["input"], padx=14, pady=12, highlightbackground=C["border"], highlightthickness=1)
-        git_box.pack(fill="x", padx=18, pady=(0, 10))
-        tk.Label(git_box, text="Репозиторий Git", bg=C["input"], fg=C["text"], font=("Helvetica", 11, "bold")).pack(anchor="w")
-        git_status_lbl = tk.Label(
-            git_box,
-            text="Нажмите «Проверить обновления» или дождитесь автопроверки...",
-            bg=C["input"],
-            fg=C["muted"],
-            justify="left",
-            wraplength=510,
-            font=("Helvetica", 10),
-        )
-        git_status_lbl.pack(anchor="w", pady=(4, 6))
-
-        commits_lbl = tk.Label(
-            git_box,
-            text="",
-            bg=C["input"],
-            fg=C["gold"],
-            justify="left",
-            wraplength=510,
-            font=("Helvetica", 10),
-        )
-        commits_lbl.pack(anchor="w")
-
-        # C++ backend box
-        cpp_box = tk.Frame(win, bg=C["input"], padx=14, pady=12, highlightbackground=C["border"], highlightthickness=1)
-        cpp_box.pack(fill="x", padx=18, pady=(0, 10))
-        tk.Label(cpp_box, text="C++17 Back-end", bg=C["input"], fg=C["text"], font=("Helvetica", 11, "bold")).pack(anchor="w")
-        cpp_status_lbl = tk.Label(
-            cpp_box,
-            text="",
-            bg=C["input"],
-            fg=C["muted"],
-            justify="left",
-            wraplength=510,
-            font=("Helvetica", 10),
-        )
-        cpp_status_lbl.pack(anchor="w", pady=(4, 0))
-
-        action_msg = tk.Label(
-            win,
-            text="",
-            bg=C["panel"],
-            fg=C["cyan"],
-            justify="left",
-            wraplength=540,
-            font=("Helvetica", 10, "bold"),
-        )
-        action_msg.pack(anchor="w", padx=18, pady=(4, 8))
-
-        def render_statuses(info: Optional[Dict[str, Any]] = None) -> None:
-            if not win.winfo_exists():
-                return
-            bstat = updater.get_backend_status(ROOT_DIR)
-            cpp_text = (
-                f"Компилятор: {bstat['compiler']}  ·  Хэш исходников: {bstat['sourceHash']}\n"
-                f"Состояние: {'Требуется пересборка (' + bstat['reason'] + ')' if bstat['needsRebuild'] else bstat['reason']}"
-            )
-            cpp_status_lbl.configure(text=cpp_text, fg=C["warn"] if bstat["needsRebuild"] else C["ok"])
-
-            if info is None:
-                info = self.update_info
-            if info is None:
-                git_status_lbl.configure(text="Проверяем обновления...", fg=C["cyan"])
-                commits_lbl.configure(text="")
-                return
-
-            if info.get("error"):
-                git_status_lbl.configure(text=info["error"], fg=C["warn"])
-                commits_lbl.configure(text="")
-                return
-
-            branch = info.get("branch", "main")
-            loc = info.get("localCommit", "—")
-            rem = info.get("remoteCommit", "—")
-            if info.get("updateAvailable"):
-                git_status_lbl.configure(
-                    text=f"Ветка: {branch}  ·  Локально: {loc} → Удалённо: {rem}\n{info['message']}",
-                    fg=C["ok"],
-                )
-                commits = info.get("commits", [])
-                commits_lbl.configure(text="Новые коммиты:\n" + "\n".join(f"• {c}" for c in commits[:6]))
-            else:
-                git_status_lbl.configure(
-                    text=f"Ветка: {branch}  ·  Коммит: {loc}\n{info['message']}",
-                    fg=C["text"],
-                )
-                commits_lbl.configure(text="")
-
-        def on_check_click() -> None:
-            action_msg.configure(text="Связываемся с GitHub (git fetch)...", fg=C["cyan"])
-            self._check_updates_bg(
-                silent=False,
-                callback=lambda inf: (
-                    render_statuses(inf),
-                    action_msg.configure(
-                        text=inf.get("message", ""),
-                        fg=C["ok"] if inf.get("updateAvailable") else (C["warn"] if inf.get("error") else C["muted"]),
-                    ) if win.winfo_exists() else None,
-                ),
-            )
-
-        def on_update_click() -> None:
-            if managed:
-                if self.update_info and self.update_info.get("hasLocalChanges"):
-                    messagebox.showwarning(
-                        "Локальные изменения",
-                        "В отслеживаемых файлах Git есть незакоммиченные правки.\n"
-                        "Выполните `git stash` или откатите их перед автообновлением.",
-                        parent=win,
-                    )
-                    return
-                win.destroy()
-                self._trigger_managed_restart(updater.EXIT_UPDATE_AND_RESTART)
-                return
-
-            action_msg.configure(text="Скачиваем обновления (git pull)...", fg=C["cyan"])
-
-            def _w() -> None:
-                res = updater.apply_git_update(ROOT_DIR)
-                if res["ok"] and res["updated"] and res["backendChanged"]:
-                    ok_b, b_msg = updater.build_backend(ROOT_DIR, force=True)
-                    final_msg = f"{res['message']}\n{b_msg}\nПерезапустите приложение."
-                    color = C["ok"] if ok_b else C["bad"]
-                else:
-                    final_msg = res["message"] + ("\nПерезапустите приложение." if res.get("updated") else "")
-                    color = C["ok"] if res["ok"] else C["bad"]
-
-                def _ui() -> None:
-                    if win.winfo_exists():
-                        action_msg.configure(text=final_msg, fg=color)
-                        render_statuses(updater.check_for_updates(ROOT_DIR, fetch=False))
-
-                self.after(0, _ui)
-
-            threading.Thread(target=_w, daemon=True).start()
-
-        def on_rebuild_click() -> None:
-            if managed:
-                win.destroy()
-                self._trigger_managed_restart(updater.EXIT_REBUILD_AND_RESTART)
-                return
-
-            action_msg.configure(text="Пересобираем C++17 бэкенд...", fg=C["cyan"])
-
-            def _w() -> None:
-                ok_b, b_msg = updater.build_backend(ROOT_DIR, force=True)
-                self.after(
-                    0,
-                    lambda: (
-                        action_msg.configure(text=b_msg, fg=C["ok"] if ok_b else C["bad"]),
-                        render_statuses(),
-                    ) if win.winfo_exists() else None,
-                )
-
-            threading.Thread(target=_w, daemon=True).start()
-
-        btn_row = tk.Frame(win, bg=C["panel"])
-        btn_row.pack(fill="x", padx=18, pady=(6, 12))
-        self._btn(btn_row, "Проверить обновления", on_check_click, padx=12, pady=6, font_size=10).pack(side="left", padx=(0, 6))
-        self._btn(
-            btn_row,
-            "Обновить и перезапустить" if managed else "Скачать обновление",
-            on_update_click,
-            primary=True,
-            padx=12,
-            pady=6,
-            font_size=10,
-        ).pack(side="left", padx=(0, 6))
-        self._btn(btn_row, "Пересобрать C++", on_rebuild_click, padx=12, pady=6, font_size=10).pack(side="left")
-
-        render_statuses()
-        if self.update_info is None:
-            on_check_click()
+        self.close()
 
 
 def main() -> None:
     api_url = os.environ.get("GEOMASTER_API_URL", "http://127.0.0.1:8080")
-    app = GeoMasterApp(api_url=api_url)
-    app.mainloop()
-    sys.exit(app.exit_code)
+    app = QApplication(sys.argv)
+    win = GeoMasterWindow(api_url)
+    win.show()
+    rc = app.exec()
+    sys.exit(win.exit_code if win.exit_code else rc)
 
 
 if __name__ == "__main__":
