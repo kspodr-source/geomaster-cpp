@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from theme import DARK_PALETTE, LIGHT_PALETTE
+from theme import DARK_PALETTE, get_palette
 
 MAP_W = 1000.0
 MAP_H = 500.0
@@ -299,7 +299,7 @@ class WorldMapWidget(QWidget):
         self._ctrl_bar.adjustSize()
 
         self._build_map()
-        self.apply_theme(True)
+        self.apply_theme("geopulse")
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -350,9 +350,8 @@ class WorldMapWidget(QWidget):
         if not code.startswith("_unmapped_"):
             self.countryClicked.emit(code)
 
-    def apply_theme(self, dark: bool) -> None:
-        self._dark = dark
-        p = DARK_PALETTE if dark else LIGHT_PALETTE
+    def apply_theme(self, theme_key: str) -> None:
+        p = get_palette(theme_key)
         grad = QLinearGradient(0, 0, 0, MAP_H)
         grad.setColorAt(0.0, QColor(p["ocean_top"]))
         grad.setColorAt(1.0, QColor(p["ocean_bottom"]))

@@ -1,80 +1,129 @@
 """
-GeoPulse Arena + Sharp Vector theme for GeoMaster PySide6 UI.
-Signature dark palette: #0d0924 (bg), #1b1342 (surface), #7be82e (neon lime), #fbbf24 (gold).
-Also includes a crisp Light theme. Zero emojis.
+Multi-theme design system for GeoMaster PySide6 UI (zero emojis):
+1. geopulse  — GeoPulse Arena Pro (#09061a, #1b1342, #7be82e, #fbbf24)
+2. nordic    — Nordic Cartographer (macOS / Linear minimalist dark: #0b0f19, #111827, #38bdf8)
+3. editorial — Editorial Atlas (warm alabaster & maritime navy: #f7f5f0, #ffffff, #14213d, #d97706)
 """
 
 from __future__ import annotations
 
-LIGHT_PALETTE = {
-    "bg": "#f8fafc",
-    "surface": "#ffffff",
-    "surface_alt": "#f1f5f9",
-    "surface_hover": "#e2e8f0",
-    "border": "#e2e8f0",
-    "border_strong": "#cbd5e1",
-    "text": "#0f172a",
-    "text_muted": "#64748b",
-    "primary": "#0284c7",
-    "primary_hover": "#0369a1",
-    "primary_text": "#ffffff",
-    "primary_soft": "#e0f2fe",
-    "emerald": "#059669",
-    "emerald_soft": "#ecfdf5",
-    "emerald_border": "#a7f3d0",
-    "amber": "#d97706",
-    "amber_soft": "#fffbeb",
-    "amber_border": "#fde68a",
-    "rose": "#e11d48",
-    "rose_soft": "#fff1f2",
-    "rose_border": "#fecdd3",
-    "violet": "#7c3aed",
-    "ocean_top": "#dbeafe",
-    "ocean_bottom": "#bfdbfe",
-    "land": "#e2e8f0",
-    "land_border": "#94a3b8",
-    "land_hover": "#bae6fd",
-    "land_correct": "#10b981",
-    "land_wrong": "#f43f5e",
-    "land_hint": "#f59e0b",
+from typing import Dict
+
+THEMES: Dict[str, Dict[str, str]] = {
+    "geopulse": {
+        "label": "GeoPulse Pro",
+        "bg": "#09061a",
+        "surface": "#161036",
+        "surface_alt": "#221952",
+        "surface_hover": "#2f236e",
+        "border": "#2d2266",
+        "border_strong": "#4c3b9e",
+        "text": "#f8fafc",
+        "text_muted": "#a5b4fc",
+        "primary": "#7be82e",
+        "primary_hover": "#65cc20",
+        "primary_text": "#09061a",
+        "primary_soft": "#19331a",
+        "emerald": "#7be82e",
+        "emerald_soft": "#19331a",
+        "emerald_border": "#3f7a24",
+        "amber": "#fbbf24",
+        "amber_soft": "#3b2a0a",
+        "amber_border": "#78530e",
+        "rose": "#fb7185",
+        "rose_soft": "#451226",
+        "rose_border": "#881337",
+        "violet": "#c084fc",
+        "ocean_top": "#070414",
+        "ocean_bottom": "#120c2e",
+        "land": "#241a54",
+        "land_border": "#4c3b9e",
+        "land_hover": "#3e2e8a",
+        "land_correct": "#7be82e",
+        "land_wrong": "#fb7185",
+        "land_hint": "#fbbf24",
+    },
+    "nordic": {
+        "label": "Nordic Dark",
+        "bg": "#0b0f19",
+        "surface": "#111827",
+        "surface_alt": "#1f2937",
+        "surface_hover": "#374151",
+        "border": "#1f2937",
+        "border_strong": "#374151",
+        "text": "#f9fafb",
+        "text_muted": "#9ca3af",
+        "primary": "#38bdf8",
+        "primary_hover": "#0ea5e9",
+        "primary_text": "#0b0f19",
+        "primary_soft": "#0c4a6e",
+        "emerald": "#34d399",
+        "emerald_soft": "#064e3b",
+        "emerald_border": "#065f46",
+        "amber": "#fbbf24",
+        "amber_soft": "#451a03",
+        "amber_border": "#78350f",
+        "rose": "#fb7185",
+        "rose_soft": "#4c0519",
+        "rose_border": "#881337",
+        "violet": "#a78bfa",
+        "ocean_top": "#070b14",
+        "ocean_bottom": "#0f172a",
+        "land": "#1e293b",
+        "land_border": "#475569",
+        "land_hover": "#0369a1",
+        "land_correct": "#10b981",
+        "land_wrong": "#f43f5e",
+        "land_hint": "#f59e0b",
+    },
+    "editorial": {
+        "label": "Editorial Atlas",
+        "bg": "#f7f5f0",
+        "surface": "#ffffff",
+        "surface_alt": "#efeae0",
+        "surface_hover": "#e5dec9",
+        "border": "#e2dac8",
+        "border_strong": "#c9bda3",
+        "text": "#14213d",
+        "text_muted": "#64748b",
+        "primary": "#14213d",
+        "primary_hover": "#1e3a5f",
+        "primary_text": "#ffffff",
+        "primary_soft": "#e8eef7",
+        "emerald": "#059669",
+        "emerald_soft": "#ecfdf5",
+        "emerald_border": "#a7f3d0",
+        "amber": "#b45309",
+        "amber_soft": "#fffbeb",
+        "amber_border": "#fde68a",
+        "rose": "#be123c",
+        "rose_soft": "#fff1f2",
+        "rose_border": "#fecdd3",
+        "violet": "#6d28d9",
+        "ocean_top": "#e0ecf8",
+        "ocean_bottom": "#cde0f5",
+        "land": "#f3efe6",
+        "land_border": "#94a3b8",
+        "land_hover": "#fde68a",
+        "land_correct": "#059669",
+        "land_wrong": "#e11d48",
+        "land_hint": "#d97706",
+    },
 }
 
-DARK_PALETTE = {
-    "bg": "#0d0924",
-    "surface": "#1b1342",
-    "surface_alt": "#261c59",
-    "surface_hover": "#332673",
-    "border": "#332673",
-    "border_strong": "#4c3b9e",
-    "text": "#f8fafc",
-    "text_muted": "#a5b4fc",
-    "primary": "#7be82e",
-    "primary_hover": "#65cc20",
-    "primary_text": "#0d0924",
-    "primary_soft": "#1f3a1d",
-    "emerald": "#7be82e",
-    "emerald_soft": "#19331a",
-    "emerald_border": "#3f7a24",
-    "amber": "#fbbf24",
-    "amber_soft": "#3b2a0a",
-    "amber_border": "#78530e",
-    "rose": "#fb7185",
-    "rose_soft": "#451226",
-    "rose_border": "#881337",
-    "violet": "#c084fc",
-    "ocean_top": "#09061a",
-    "ocean_bottom": "#130d33",
-    "land": "#261c59",
-    "land_border": "#4c3b9e",
-    "land_hover": "#433391",
-    "land_correct": "#7be82e",
-    "land_wrong": "#fb7185",
-    "land_hint": "#fbbf24",
-}
+THEME_ORDER = ["geopulse", "nordic", "editorial"]
+
+# Backward-compat aliases
+DARK_PALETTE = THEMES["geopulse"]
+LIGHT_PALETTE = THEMES["editorial"]
 
 
-def build_qss(dark: bool) -> str:
-    p = DARK_PALETTE if dark else LIGHT_PALETTE
+def get_palette(theme_key: str) -> Dict[str, str]:
+    return THEMES.get(theme_key, THEMES["geopulse"])
+
+
+def build_qss(theme_key: str) -> str:
+    p = get_palette(theme_key)
     return f"""
     QMainWindow, QDialog {{
         background-color: {p['bg']};
@@ -168,7 +217,7 @@ def build_qss(dark: bool) -> str:
         color: {p['text']};
         border: 2px solid {p['border']};
         border-radius: 12px;
-        padding: 14px 16px;
+        padding: 15px 18px;
         font-size: 15px;
         font-weight: 600;
         text-align: left;
@@ -261,7 +310,7 @@ def build_qss(dark: bool) -> str:
     }}
     QProgressBar::chunk {{
         background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-            stop:0 #7be82e, stop:1 #fbbf24);
+            stop:0 {p['primary']}, stop:1 {p['amber']});
         border-radius: 4px;
     }}
     QTableWidget {{

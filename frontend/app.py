@@ -45,7 +45,7 @@ from PySide6.QtWidgets import (
 from api_client import FirebaseCloudClient, GeoMasterApiClient
 from dialogs import StorageCloudDialog, UpdatesDialog
 from map_widget import WorldMapWidget
-from theme import DARK_PALETTE, LIGHT_PALETTE, build_qss
+from theme import THEME_ORDER, THEMES, build_qss
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FLAG_CACHE_DIR = os.path.join(ROOT_DIR, "data", "flag_cache")
@@ -72,7 +72,7 @@ class GeoMasterWindow(QMainWindow):
         self.cloud = FirebaseCloudClient()
         self.exit_code = 0
 
-        self.dark_theme = True
+        self.theme_key = "geopulse"
         self.current_tab = "capital"  # capital | flag | map | srs | atlas
         self.session_mode = "srs"  # srs | free
         self.input_mode = "choice"  # choice | typing
@@ -94,7 +94,7 @@ class GeoMasterWindow(QMainWindow):
         self._load_initial_data()
         self._build_ui()
         self._setup_shortcuts()
-        self.apply_theme(self.dark_theme)
+        self.apply_theme(self.theme_key)
         self._switch_tab("capital")
         self._refresh_stats_strip()
 
@@ -622,14 +622,16 @@ class GeoMasterWindow(QMainWindow):
         self._sync_filter_buttons()
 
     def _toggle_theme(self) -> None:
-        self.dark_theme = not self.dark_theme
-        self.apply_theme(self.dark_theme)
+        idx = THEME_ORDER.index(self.theme_key) if self.theme_key in THEME_ORDER else 0
+        self.theme_key = THEME_ORDER[(idx + 1) % len(THEME_ORDER)]
+        self.apply_theme(self.theme_key)
 
-    def apply_theme(self, dark: bool) -> None:
-        self.setStyleSheet(build_qss(dark))
-        self.btn_theme.setText("Светлая" if dark else "Тёмная")
+    def apply_theme(self, theme_key: str) -> None:
+        self.setStyleSheet(build_qss(theme_key))
+        label = THEMES.get(theme_key, THEMES["geopulse"])["label"]
+        self.btn_theme.setText(f"Тема: {label}")
         if hasattr(self, "map_widget"):
-            self.map_widget.apply_theme(dark)
+            self.map_widget.apply_theme(theme_key)
 
     # ── QUIZ LOGIC ───────────────────────────────────────────────────────────
     def _load_next_quiz_question(self) -> None:
