@@ -1862,30 +1862,35 @@ function toggleAtlasUnlearned() {
 function closeAtlasModal() {
   document.getElementById("atlas-modal").classList.remove("open");
 }
+let modalGlobeFeatures = null;
 function renderModalMiniGlobe(c) {
   const wrap = document.getElementById("am-globe-wrap");
   wrap.style.display = "block";
   const svg = d3.select("#am-mini-globe");
   svg.selectAll("*").remove();
-  if (!allTopoFeatures) getCountryFeature(c);
-  if (!allTopoFeatures) return;
+  if (!modalGlobeFeatures && window.WORLD_TOPO && typeof topojson !== "undefined") {
+    modalGlobeFeatures = topojson.feature(window.WORLD_TOPO, window.WORLD_TOPO.objects.countries).features;
+  }
+  if (!modalGlobeFeatures) return;
 
   let mLon = c.lon || 0, mLat = Math.max(-85, Math.min(85, c.lat || 0));
   const mScale = c.small ? 420 : 185;
-  const proj = d3.geoOrthographic().translate([184, 102]).scale(mScale).clipAngle(90).rotate([-mLon, -mLat]);
+  const proj = d3.geoOrthographic().translate([184, 102]).scale(mScale).clipAngle(90).precision(0.6).rotate([-mLon, -mLat]);
   const pg = d3.geoPath(proj);
   const targetNum = String(c.num || "").padStart(3, "0");
 
   const sphere = svg.append("path").attr("fill", "var(--ocean-2)").attr("stroke", "var(--border-strong)").attr("stroke-width", "1.1");
   const paths = svg.selectAll("path.mg-c")
-    .data(allTopoFeatures)
+    .data(modalGlobeFeatures)
     .enter()
     .append("path")
     .attr("fill", d => String(d.id || "").padStart(3, "0") === targetNum ? "var(--emerald)" : "var(--land)")
     .attr("stroke", "var(--land-stroke)")
     .attr("stroke-width", "0.75");
 
+  let rafPending = false;
   const redraw = () => {
+    rafPending = false;
     proj.rotate([-mLon, -mLat]);
     sphere.attr("d", pg({ type: "Sphere" }));
     paths.attr("d", pg);
@@ -1902,7 +1907,7 @@ function renderModalMiniGlobe(c) {
     mLon = ((mLon - (e.clientX - sx) * 0.45 + 540) % 360) - 180;
     mLat = Math.max(-85, Math.min(85, mLat + (e.clientY - sy) * 0.45));
     sx = e.clientX; sy = e.clientY;
-    redraw();
+    if (!rafPending) { rafPending = true; requestAnimationFrame(redraw); }
   };
 }
 
