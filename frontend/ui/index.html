@@ -172,7 +172,19 @@
     box-shadow: inset 0 -1px 0 var(--border), 0 6px 24px rgba(0,0,0,0.06);
     flex-shrink: 0;
   }
-  .header-spacer { }
+  .header-brand-mini {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .header-logo-box {
+    width: 36px; height: 36px; border-radius: 11px;
+    background: linear-gradient(145deg, var(--surface-2), var(--bg));
+    border: 1px solid var(--border-strong);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+  }
   .header-actions { justify-self: end; display: flex; align-items: center; gap: 6px; position: relative; }
 
   /* Launch Splash Screen */
@@ -733,7 +745,17 @@
 </div>
 
 <header>
-  <div class="header-spacer"></div>
+  <div class="header-brand-mini">
+    <div class="header-logo-box">
+      <svg width="26" height="26" viewBox="0 0 120 120" fill="none">
+        <circle cx="60" cy="60" r="42" stroke="url(#orbGrad)" stroke-width="2" stroke-opacity="0.45" stroke-dasharray="180 40" />
+        <circle cx="88" cy="91" r="4.5" fill="url(#orbGrad)" />
+        <circle cx="60" cy="60" r="24" stroke="url(#orbGrad)" stroke-width="5.5" />
+        <ellipse cx="60" cy="60" rx="46" ry="13.5" transform="rotate(-24 60 60)" stroke="url(#orbGrad)" stroke-width="6.5" />
+        <path d="M24 22 L25.6 26.4 L30 28 L25.6 29.6 L24 34 L22.4 29.6 L18 28 L22.4 26.4 Z" fill="url(#orbGrad)" />
+      </svg>
+    </div>
+  </div>
   <nav class="nav-pills">
     <button class="nav-btn active" data-tab="capital">Столицы</button>
     <button class="nav-btn" data-tab="flag">Флаги</button>
@@ -1419,7 +1441,7 @@ window.addEventListener("keydown", (e) => {
   setTimeout(() => {
     const sp = document.getElementById("splash-screen");
     if (sp) sp.classList.add("hide");
-  }, 850);
+  }, 2100);
 })();
 </script>
 </body>
