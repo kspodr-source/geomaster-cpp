@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="nordic">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ГеоМастер — 195 стран · SM-2</title>
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<style>
+  :root, [data-theme="nordic"] {
+    --bg: #0b0f19;
+    --surface: #111827;
+    --surface-2: #1a2335;
+    --surface-hover: #243047;
+    --border: rgba(255,255,255,0.08);
+    --border-strong: rgba(255,255,255,0.16);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #38bdf8;
+    --primary-hover: #0ea5e9;
+    --primary-text: #08121e;
+    --emerald: #34d399;
+    --emerald-bg: rgba(16,185,129,0.14);
+    --emerald-bd: rgba(52,211,153,0.45);
+    --amber: #fbbf24;
+    --amber-bg: rgba(245,158,11,0.14);
+    --amber-bd: rgba(251,191,36,0.45);
+    --rose: #fb7185;
+    --rose-bg: rgba(244,63,94,0.14);
+    --rose-bd: rgba(251,113,133,0.45);
+    --violet: #a78bfa;
+    --ocean-1: #070b14;
+    --ocean-2: #0f172a;
+    --land: #1e293b;
+    --land-stroke: #475569;
+    --land-hover: #0369a1;
+    --shadow: 0 18px 45px rgba(0,0,0,0.42);
+  }
+  [data-theme="geopulse"] {
+    --bg: #09061a;
+    --surface: #161036;
+    --surface-2: #221952;
+    --surface-hover: #2f236e;
+    --border: rgba(165,180,252,0.14);
+    --border-strong: rgba(165,180,252,0.28);
+    --text: #f8fafc;
+    --muted: #a5b4fc;
+    --primary: #7be82e;
+    --primary-hover: #65cc20;
+    --primary-text: #09061a;
+    --emerald: #7be82e;
+    --emerald-bg: rgba(123,232,46,0.14);
+    --emerald-bd: rgba(123,232,46,0.5);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251,191,36,0.14);
+    --amber-bd: rgba(251,191,36,0.5);
+    --rose: #fb7185;
+    --rose-bg: rgba(251,113,133,0.14);
+    --rose-bd: rgba(251,113,133,0.5);
+    --violet: #c084fc;
+    --ocean-1: #070414;
+    --ocean-2: #120c2e;
+    --land: #241a54;
+    --land-stroke: #4c3b9e;
+    --land-hover: #433391;
+    --shadow: 0 18px 45px rgba(5,2,18,0.55);
+  }
+  [data-theme="editorial"] {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --surface-2: #f1ece2;
+    --surface-hover: #e6dfd0;
+    --border: rgba(20,33,61,0.10);
+    --border-strong: rgba(20,33,61,0.22);
+    --text: #14213d;
+    --muted: #64748b;
+    --primary: #14213d;
+    --primary-hover: #1e3a5f;
+    --primary-text: #ffffff;
+    --emerald: #059669;
+    --emerald-bg: rgba(5,150,105,0.10);
+    --emerald-bd: rgba(5,150,105,0.40);
+    --amber: #b45309;
+    --amber-bg: rgba(217,119,6,0.12);
+    --amber-bd: rgba(217,119,6,0.42);
+    --rose: #be123c;
+    --rose-bg: rgba(225,29,72,0.10);
+    --rose-bd: rgba(225,29,72,0.40);
+    --violet: #6d28d9;
+    --ocean-1: #e0ecf8;
+    --ocean-2: #cde0f5;
+    --land: #f3efe6;
+    --land-stroke: #94a3b8;
+    --land-hover: #fde68a;
+    --shadow: 0 14px 36px rgba(20,33,61,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 22px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand { display: flex; flex-direction: column; min-width: 140px; }
+  .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.08em; color: var(--primary); }
+  .brand-sub { font-size: 11px; color: var(--muted); font-weight: 500; margin-top: 1px; }
+
+  .nav-pills {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.16s ease;
+  }
+  .nav-btn:hover { color: var(--text); background: var(--surface-2); }
+  .nav-btn.active { background: var(--primary); color: var(--primary-text); font-weight: 700; }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 13px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.16s ease;
+  }
+  .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .btn-primary {
+    background: var(--primary);
+    color: var(--primary-text);
+    border-color: transparent;
+    font-weight: 700;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-save {
+    background: var(--emerald-bg);
+    color: var(--emerald);
+    border-color: var(--emerald-bd);
+  }
+  .btn-hint {
+    background: var(--amber-bg);
+    color: var(--amber);
+    border-color: var(--amber-bd);
+  }
+
+  /* Filter strip */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 22px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .region-pills { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .pill {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .pill:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill.active { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+
+  .filter-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .seg-toggle {
+    display: flex;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg-btn.active { background: var(--primary); color: var(--primary-text); font-weight: 700; }
+
+  /* Main content */
+  main { flex: 1; overflow-y: auto; padding: 24px 28px; display: flex; flex-direction: column; }
+  .view { display: none; width: 100%; max-width: 1180px; margin: 0 auto; flex: 1; }
+  .view.active { display: flex; flex-direction: column; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  /* Quiz 2-column Nordic layout */
+  .quiz-grid {
+    display: grid;
+    grid-template-columns: 1fr 290px;
+    gap: 22px;
+    align-items: start;
+  }
+  .quiz-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .quiz-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+
+  .quiz-card { padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+  .quiz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; }
+  .badge-region {
+    color: var(--primary);
+    background: var(--surface-2);
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .badge-srs { color: var(--muted); }
+
+  .flag-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 132px;
+  }
+  .flag-img {
+    height: 126px;
+    max-width: 240px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.32);
+  }
+  .quiz-prompt {
+    text-align: center;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .choices-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .choice-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 18px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .choice-btn:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: var(--surface-hover);
+    transform: translateY(-1px);
+  }
+  .choice-btn .kbd {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .choice-btn.correct { background: var(--emerald-bg); border-color: var(--emerald-bd); color: var(--emerald); }
+  .choice-btn.wrong { background: var(--rose-bg); border-color: var(--rose-bd); color: var(--rose); }
+
+  .typing-row { display: none; gap: 10px; }
+  .typing-row.show { display: flex; }
+  .text-input {
+    flex: 1;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+  }
+  .text-input:focus { border-color: var(--primary); }
+
+  .feedback-box {
+    display: none;
+    padding: 16px 18px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    flex-direction: column;
+    gap: 12px;
+  }
+  .feedback-box.show { display: flex; }
+  .feedback-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .fb-title { font-size: 16px; font-weight: 800; }
+  .fb-title.ok { color: var(--emerald); }
+  .fb-title.err { color: var(--rose); }
+  .fb-detail { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  .srs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .srs-btn {
+    padding: 10px 8px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    transition: transform 0.12s ease;
+  }
+  .srs-btn:hover { transform: translateY(-1px); }
+  .srs-1 { background: var(--rose-bg); color: var(--rose); border-color: var(--rose-bd); }
+  .srs-2 { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+  .srs-3 { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+  .srs-4 { background: var(--emerald-bg); color: var(--emerald); border-color: var(--emerald-bd); }
+
+  /* Right sidebar */
+  .side-card { padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .side-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .ring-wrap { position: relative; width: 148px; height: 148px; display: flex; align-items: center; justify-content: center; }
+  .ring-wrap svg { transform: rotate(-90deg); width: 148px; height: 148px; }
+  .ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 11; }
+  .ring-fg { fill: none; stroke: var(--primary); stroke-width: 11; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease; }
+  .ring-val { position: absolute; font-size: 28px; font-weight: 800; }
+  .stat-list { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+  .stat-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .stat-row span:first-child { color: var(--muted); }
+  .stat-row span:last-child { font-weight: 700; }
+
+  /* Map view */
+  .map-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; margin-bottom: 12px;
+  }
+  .map-target-wrap { display: flex; align-items: baseline; gap: 10px; }
+  .map-target-lbl { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .map-target-name { font-size: 22px; font-weight: 800; color: var(--primary); }
+  .map-stage {
+    position: relative;
+    flex: 1;
+    min-height: 460px;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, var(--ocean-1), var(--ocean-2));
+    box-shadow: var(--shadow);
+  }
+  #world-svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #world-svg:active { cursor: grabbing; }
+  .country-path {
+    fill: var(--land);
+    stroke: var(--land-stroke);
+    stroke-width: 0.6;
+    vector-effect: non-scaling-stroke;
+    cursor: pointer;
+    transition: fill 0.14s ease;
+  }
+  .country-path:hover { fill: var(--land-hover); }
+  .country-path.correct { fill: var(--emerald); }
+  .country-path.wrong { fill: var(--rose); }
+  .country-path.hint { fill: var(--amber); }
+  .micro-pin {
+    fill: var(--primary);
+    stroke: var(--bg);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    cursor: pointer;
+  }
+  .micro-pin.correct { fill: var(--emerald); }
+  .micro-pin.wrong { fill: var(--rose); }
+  .micro-pin.hint { fill: var(--amber); }
+  .map-controls {
+    position: absolute; right: 16px; bottom: 16px;
+    display: flex; gap: 6px;
+  }
+  .map-fb {
+    display: none;
+    padding: 12px 18px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .map-fb.show { display: block; }
+
+  /* Progress view */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .kpi-card { padding: 20px; }
+  .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .kpi-val { font-size: 32px; font-weight: 800; margin-top: 6px; }
+  .reg-card { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .reg-row { display: grid; grid-template-columns: 140px 1fr 56px; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; }
+  .bar-track { height: 9px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), var(--emerald)); transition: width 0.4s ease; }
+
+  /* Atlas view */
+  .atlas-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; }
+  .atlas-table-wrap { flex: 1; overflow-y: auto; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th {
+    position: sticky; top: 0; background: var(--surface-2); color: var(--muted);
+    text-align: left; padding: 11px 16px; font-size: 12px; font-weight: 700;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  tr:hover td { background: var(--surface-2); }
+  .mini-flag { width: 28px; height: 19px; object-fit: cover; border-radius: 3px; vertical-align: middle; margin-right: 10px; border: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-title">ГЕОМАСТЕР</div>
+    <div class="brand-sub">195 стран · SM-2 · C++17</div>
+  </div>
+  <nav class="nav-pills">
+    <button class="nav-btn active" data-tab="capital">Столицы</button>
+    <button class="nav-btn" data-tab="flag">Флаги</button>
+    <button class="nav-btn" data-tab="map">Карта</button>
+    <button class="nav-btn" data-tab="srs">Прогресс</button>
+    <button class="nav-btn" data-tab="atlas">Справочник</button>
+  </nav>
+  <div class="header-actions">
+    <button class="btn btn-save" onclick="openStorage(0)">Память</button>
+    <button class="btn" id="btn-theme" onclick="cycleTheme()">Тема: Nordic Dark</button>
+    <button class="btn" onclick="openUpdates()">Обновления</button>
+    <button class="btn" onclick="openStorage(1)">Кабинет</button>
+  </div>
+</header>
+
+<div class="filter-bar">
+  <div class="region-pills" id="region-pills"></div>
+  <div class="filter-right">
+    <div class="seg-toggle">
+      <button class="seg-btn active" id="sess-srs" onclick="setSessionMode('srs')">SRS</button>
+      <button class="seg-btn" id="sess-free" onclick="setSessionMode('free')">Свободный</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- QUIZ VIEW -->
+  <section class="view active" id="view-quiz">
+    <div class="quiz-grid">
+      <div>
+        <div class="quiz-head">
+          <div class="quiz-title" id="quiz-title">Столицы мира</div>
+          <div class="seg-toggle">
+            <button class="seg-btn active" id="mode-choice" onclick="setInputMode('choice')">4 варианта</button>
+            <button class="seg-btn" id="mode-typing" onclick="setInputMode('typing')">Ввод текста</button>
+          </div>
+        </div>
+        <div class="card quiz-card">
+          <div class="quiz-meta">
+            <span class="badge-region" id="q-region">—</span>
+            <span class="badge-srs" id="q-srs">Новая карточка</span>
+          </div>
+          <div class="flag-wrap"><img id="q-flag" class="flag-img" alt="" /></div>
+          <div class="quiz-prompt" id="q-prompt">—</div>
+          <div class="choices-grid" id="choices-grid"></div>
+          <div class="typing-row" id="typing-row">
+            <input id="typing-input" class="text-input" placeholder="Введите ответ и нажмите Enter..." />
+            <button class="btn btn-primary" onclick="submitTyping()">Проверить</button>
+          </div>
+          <div class="feedback-box" id="quiz-fb">
+            <div class="feedback-top">
+              <div>
+                <div class="fb-title" id="fb-title"></div>
+                <div class="fb-detail" id="fb-detail"></div>
+              </div>
+              <button class="btn btn-primary" onclick="loadQuizQuestion()">Дальше</button>
+            </div>
+            <div class="srs-grid" id="quiz-srs-grid">
+              <button class="srs-btn srs-1" onclick="rateQuiz(1)">1 · Снова</button>
+              <button class="srs-btn srs-2" onclick="rateQuiz(2)">2 · Трудно</button>
+              <button class="srs-btn srs-3" onclick="rateQuiz(3)">3 · Хорошо</button>
+              <button class="srs-btn srs-4" onclick="rateQuiz(4)">4 · Легко</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card side-card">
+        <div class="side-title">Прогресс освоения</div>
+        <div class="ring-wrap">
+          <svg viewBox="0 0 148 148">
+            <circle class="ring-bg" cx="74" cy="74" r="60"></circle>
+            <circle class="ring-fg" id="ring-fg" cx="74" cy="74" r="60" stroke-dasharray="376.99" stroke-dashoffset="376.99"></circle>
+          </svg>
+          <div class="ring-val" id="ring-val">0%</div>
+        </div>
+        <div class="stat-list">
+          <div class="stat-row"><span>Освоено</span><span id="st-mastered">0 / 585</span></div>
+          <div class="stat-row"><span>На повторении</span><span id="st-due">0</span></div>
+          <div class="stat-row"><span>Текущая серия</span><span id="st-streak">0</span></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- MAP VIEW -->
+  <section class="view" id="view-map">
+    <div class="card map-top">
+      <div class="map-target-wrap">
+        <span class="map-target-lbl">Найдите на карте:</span>
+        <span class="map-target-name" id="map-target">—</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-hint" id="btn-map-hint" onclick="mapHint()">Подсказка</button>
+        <button class="btn" id="btn-map-skip" onclick="mapReveal()">Показать ответ</button>
+        <button class="btn btn-primary" id="btn-map-next" style="display:none" onclick="loadMapQuestion()">Дальше</button>
+      </div>
+    </div>
+    <div class="card map-fb" id="map-fb"></div>
+    <div class="map-stage">
+      <svg id="world-svg" viewBox="0 0 1000 500">
+        <g id="map-viewport"></g>
+      </svg>
+      <div class="map-controls">
+        <button class="btn" onclick="zoomMap(1.35)">+</button>
+        <button class="btn" onclick="zoomMap(1/1.35)">−</button>
+        <button class="btn" onclick="resetMapView()">Сброс</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROGRESS VIEW -->
+  <section class="view" id="view-srs">
+    <div class="quiz-head">
+      <div class="quiz-title">Прогресс и интервальное повторение (SM-2)</div>
+      <button class="btn btn-primary" onclick="openStorage(2)">Экспорт в Anki (CSV)</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="card kpi-card"><div class="kpi-label">Новые карточки</div><div class="kpi-val" style="color:var(--primary)" id="kpi-new">0</div></div>
+      <div class="card kpi-card"><div class="kpi-label">Изучаются</div><div class="kpi-val" style="color:var(--amber)" id="kpi-learning">0</div></div>
+      <div class="card kpi-card"><div class="kpi-label">На повторении</div><div class="kpi-val" style="color:var(--emerald)" id="kpi-due">0</div></div>
+      <div class="card kpi-card"><div class="kpi-label">Освоены</div><div class="kpi-val" style="color:var(--violet)" id="kpi-mastered">0</div></div>
+    </div>
+    <div class="card reg-card">
+      <div style="font-size:15px;font-weight:700;">Прогресс по регионам</div>
+      <div id="reg-bars"></div>
+    </div>
+  </section>
+
+  <!-- ATLAS VIEW -->
+  <section class="view" id="view-atlas">
+    <div class="atlas-top">
+      <div class="quiz-title">Справочник стран мира (195)</div>
+      <input id="atlas-search" class="text-input" style="max-width:300px" placeholder="Поиск по стране или столице..." oninput="loadAtlas()" />
+    </div>
+    <div class="atlas-table-wrap">
+      <table>
+        <thead><tr><th>Страна</th><th>Столица</th><th>Регион</th><th>Код</th></tr></thead>
+        <tbody id="atlas-body"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const API = window.GEOMASTER_API_URL || "http://127.0.0.1:8080";
+let qtBridge = null;
+if (typeof QWebChannel !== "undefined" && window.qt && window.qt.webChannelTransport) {
+  new QWebChannel(window.qt.webChannelTransport, (ch) => { qtBridge = ch.objects.bridge; });
+}
+function openStorage(tab) { if (qtBridge) qtBridge.openStorage(tab); }
+function openUpdates() { if (qtBridge) qtBridge.openUpdates(); }
+
+const THEMES = [
+  { key: "nordic", label: "Nordic Dark" },
+  { key: "geopulse", label: "GeoPulse Pro" },
+  { key: "editorial", label: "Editorial Atlas" },
+];
+let themeIdx = 0;
+function cycleTheme() {
+  themeIdx = (themeIdx + 1) % THEMES.length;
+  const t = THEMES[themeIdx];
+  document.documentElement.setAttribute("data-theme", t.key);
+  document.getElementById("btn-theme").textContent = "Тема: " + t.label;
+}
+
+const REGIONS = [
+  ["ALL", "Весь мир"], ["Европа", "Европа"], ["Азия", "Азия"],
+  ["Африка", "Африка"], ["Северная Америка", "С. Америка"],
+  ["Южная Америка", "Ю. Америка"], ["Океания", "Океания"]
+];
+let state = {
+  tab: "capital", region: "ALL", sessionMode: "srs", inputMode: "choice",
+  countries: [], quizQ: null, answered: false,
+  mapQ: null, mapAnswered: false, mapUsedHint: false, mapBuilt: false
+};
+
+async function apiGet(path) {
+  const r = await fetch(API + path);
+  return r.json();
+}
+async function apiPost(path, body) {
+  const r = await fetch(API + path, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {})
+  });
+  return r.json();
+}
+
+function renderRegions() {
+  const el = document.getElementById("region-pills");
+  el.innerHTML = REGIONS.map(([k, l]) =>
+    `<button class="pill ${state.region===k?'active':''}" onclick="setRegion('${k}')">${l}</button>`
+  ).join("");
+}
+
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.onclick = () => switchTab(btn.dataset.tab);
+});
+
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  if (tab === "capital" || tab === "flag") {
+    document.getElementById("view-quiz").classList.add("active");
+    document.getElementById("quiz-title").textContent = tab === "capital" ? "Столицы мира" : "Флаги мира";
+    loadQuizQuestion();
+  } else if (tab === "map") {
+    document.getElementById("view-map").classList.add("active");
+    if (!state.mapBuilt) buildWorldMap();
+    loadMapQuestion();
+  } else if (tab === "srs") {
+    document.getElementById("view-srs").classList.add("active");
+    loadStatsDashboard();
+  } else if (tab === "atlas") {
+    document.getElementById("view-atlas").classList.add("active");
+    loadAtlas();
+  }
+}
+
+async function setRegion(r) {
+  state.region = r;
+  renderRegions();
+  await apiPost("/api/settings", { region: r });
+  if (state.tab === "capital" || state.tab === "flag") loadQuizQuestion();
+  else if (state.tab === "map") loadMapQuestion();
+  else if (state.tab === "atlas") loadAtlas();
+  refreshTelemetry();
+}
+
+async function setSessionMode(m) {
+  state.sessionMode = m;
+  document.getElementById("sess-srs").classList.toggle("active", m === "srs");
+  document.getElementById("sess-free").classList.toggle("active", m === "free");
+  await apiPost("/api/settings", { sessionMode: m });
+  if (state.tab === "capital" || state.tab === "flag") loadQuizQuestion();
+  else if (state.tab === "map") loadMapQuestion();
+}
+
+async function setInputMode(m) {
+  state.inputMode = m;
+  document.getElementById("mode-choice").classList.toggle("active", m === "choice");
+  document.getElementById("mode-typing").classList.toggle("active", m === "typing");
+  await apiPost("/api/settings", { inputMode: m });
+  loadQuizQuestion();
+}
+
+async function loadQuizQuestion() {
+  state.answered = false;
+  document.getElementById("quiz-fb").classList.remove("show");
+  const inp = document.getElementById("typing-input");
+  inp.value = ""; inp.disabled = false;
+
+  const q = await apiGet("/api/question?deck=" + state.tab);
+  state.quizQ = q;
+  const c = q.country || {};
+  document.getElementById("q-region").textContent = c.region || "";
+  const reps = (q.card && q.card.reps) || 0;
+  document.getElementById("q-srs").textContent = reps === 0 ? "Новая карточка" : `Повторений: ${reps}`;
+  document.getElementById("q-flag").src = `https://flagcdn.com/w320/${(c.code||"").toLowerCase()}.png`;
+  document.getElementById("q-prompt").textContent = state.tab === "capital" ? (c.name || "—") : "Чей это флаг?";
+
+  const grid = document.getElementById("choices-grid");
+  const typing = document.getElementById("typing-row");
+  if (state.inputMode === "choice") {
+    grid.style.display = "grid";
+    typing.classList.remove("show");
+    const choices = q.choices || [];
+    grid.innerHTML = choices.map((ch, i) =>
+      `<button class="choice-btn" data-code="${ch.code}" onclick="submitChoice(${i})"><span class="kbd">${i+1}</span><span>${ch.label}</span></button>`
+    ).join("");
+  } else {
+    grid.style.display = "none";
+    typing.classList.add("show");
+    inp.focus();
+  }
+}
+
+async function submitChoice(idx) {
+  if (state.answered || !state.quizQ) return;
+  const choices = state.quizQ.choices || [];
+  if (!choices[idx]) return;
+  await finishQuizAnswer({ clickedCode: choices[idx].code }, idx);
+}
+
+async function submitTyping() {
+  if (state.answered || !state.quizQ) return;
+  const val = document.getElementById("typing-input").value.trim();
+  if (!val) return;
+  await finishQuizAnswer({ typedText: val }, -1);
+}
+
+async function finishQuizAnswer(extra, clickedIdx) {
+  state.answered = true;
+  const c = state.quizQ.country || {};
+  const res = await apiPost("/api/answer", { deck: state.tab, countryCode: c.code, ...extra });
+  const ok = !!res.correct;
+
+  document.querySelectorAll(".choice-btn").forEach((btn, i) => {
+    btn.disabled = true;
+    if (btn.dataset.code === c.code) btn.classList.add("correct");
+    else if (i === clickedIdx && !ok) btn.classList.add("wrong");
+  });
+  document.getElementById("typing-input").disabled = true;
+
+  const title = document.getElementById("fb-title");
+  title.textContent = ok ? "Верно" : "Ошибка";
+  title.className = "fb-title " + (ok ? "ok" : "err");
+  document.getElementById("fb-detail").textContent = `${c.name} — столица ${c.capital} (${c.region})`;
+  document.getElementById("quiz-srs-grid").style.display = state.sessionMode === "srs" ? "grid" : "none";
+  document.getElementById("quiz-fb").classList.add("show");
+  refreshTelemetry();
+}
+
+async function rateQuiz(qVal) {
+  if (!state.quizQ) return;
+  await apiPost("/api/rate", { deck: state.tab, countryCode: state.quizQ.country.code, quality: qVal });
+  refreshTelemetry();
+  loadQuizQuestion();
+}
+
+/* Interactive SVG World Map with macOS trackpad 2-finger pan + pinch-to-zoom */
+let mapTf = { x: 0, y: 0, k: 1 };
+function applyMapTf() {
+  document.getElementById("map-viewport").setAttribute("transform", `translate(${mapTf.x},${mapTf.y}) scale(${mapTf.k})`);
+}
+function zoomMap(factor, cx = 500, cy = 250) {
+  const nk = Math.max(0.85, Math.min(14, mapTf.k * factor));
+  const ratio = nk / mapTf.k;
+  mapTf.x = cx - (cx - mapTf.x) * ratio;
+  mapTf.y = cy - (cy - mapTf.y) * ratio;
+  mapTf.k = nk;
+  applyMapTf();
+}
+function resetMapView() { mapTf = { x: 0, y: 0, k: 1 }; applyMapTf(); }
+
+function buildWorldMap() {
+  state.mapBuilt = true;
+  const vp = document.getElementById("map-viewport");
+  const svg = document.getElementById("world-svg");
+  const topo = window.WORLD_TOPO;
+  const byNum = {};
+  state.countries.forEach(c => { if (c.num) byNum[String(c.num).padStart(3, "0")] = c; });
+  const rendered = new Set();
+
+  const proj = (lon, lat) => [(lon + 180) / 360 * 1000, (90 - lat) / 180 * 500];
+
+  if (topo && topo.arcs) {
+    const sc = topo.transform.scale, tr = topo.transform.translate;
+    const arcs = topo.arcs.map(arc => {
+      let x = 0, y = 0;
+      return arc.map(([dx, dy]) => { x += dx; y += dy; return [x * sc[0] + tr[0], y * sc[1] + tr[1]]; });
+    });
+    const stitch = (idxs) => {
+      let pts = [];
+      for (const idx of idxs) {
+        const a = idx < 0 ? [...arcs[~idx]].reverse() : arcs[idx];
+        pts = pts.length ? pts.concat(a.slice(1)) : pts.concat(a);
+      }
+      return pts;
+    };
+    const geoms = topo.objects.countries.geometries;
+    for (const g of geoms) {
+      const id = String(g.id || "").padStart(3, "0");
+      const c = byNum[id];
+      const rings = g.type === "Polygon" ? g.arcs.map(stitch)
+        : g.type === "MultiPolygon" ? g.arcs.flat().map(stitch) : [];
+      let d = "";
+      for (const ring of rings) {
+        if (ring.length < 2) continue;
+        let prevLon = ring[0][0];
+        const [x0, y0] = proj(ring[0][0], ring[0][1]);
+        d += `M${x0.toFixed(1)},${y0.toFixed(1)}`;
+        for (let i = 1; i < ring.length; i++) {
+          const [lon, lat] = ring[i];
+          const [x, y] = proj(lon, lat);
+          d += (Math.abs(lon - prevLon) > 180 ? "M" : "L") + `${x.toFixed(1)},${y.toFixed(1)}`;
+          prevLon = lon;
+        }
+        d += "Z";
+      }
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", d);
+      path.setAttribute("class", "country-path");
+      if (c) {
+        path.dataset.code = c.code;
+        path.onclick = () => onMapClick(c.code);
+        rendered.add(c.code);
+      }
+      vp.appendChild(path);
+    }
+  }
+
+  for (const c of state.countries) {
+    if (c.small || !rendered.has(c.code)) {
+      const [x, y] = proj(c.lon || 0, c.lat || 0);
+      const pin = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      pin.setAttribute("cx", x.toFixed(1));
+      pin.setAttribute("cy", y.toFixed(1));
+      pin.setAttribute("r", "3.2");
+      pin.setAttribute("class", "micro-pin");
+      pin.dataset.code = c.code;
+      pin.onclick = () => onMapClick(c.code);
+      vp.appendChild(pin);
+    }
+  }
+
+  // Trackpad 2-finger pan + pinch-to-zoom (ctrlKey on macOS)
+  svg.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    const cx = (e.clientX - rect.left) / rect.width * 1000;
+    const cy = (e.clientY - rect.top) / rect.height * 500;
+    if (e.ctrlKey) {
+      zoomMap(Math.exp(-e.deltaY * 0.01), cx, cy);
+    } else {
+      mapTf.x -= e.deltaX * (1000 / rect.width);
+      mapTf.y -= e.deltaY * (500 / rect.height);
+      applyMapTf();
+    }
+  }, { passive: false });
+
+  // Mouse drag pan
+  let dragging = false, sx = 0, sy = 0;
+  svg.addEventListener("mousedown", (e) => { dragging = true; sx = e.clientX; sy = e.clientY; });
+  window.addEventListener("mouseup", () => { dragging = false; });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    const rect = svg.getBoundingClientRect();
+    mapTf.x += (e.clientX - sx) * (1000 / rect.width);
+    mapTf.y += (e.clientY - sy) * (500 / rect.height);
+    sx = e.clientX; sy = e.clientY;
+    applyMapTf();
+  });
+}
+
+function clearMapClasses() {
+  document.querySelectorAll("#map-viewport [data-code]").forEach(el => {
+    el.classList.remove("correct", "wrong", "hint");
+  });
+}
+function markMap(code, cls) {
+  document.querySelectorAll(`#map-viewport [data-code="${code}"]`).forEach(el => el.classList.add(cls));
+}
+function flyToCountry(c) {
+  if (!c) return;
+  const x = (c.lon + 180) / 360 * 1000, y = (90 - c.lat) / 180 * 500;
+  mapTf.k = 3.2;
+  mapTf.x = 500 - x * mapTf.k;
+  mapTf.y = 250 - y * mapTf.k;
+  applyMapTf();
+}
+
+async function loadMapQuestion() {
+  state.mapAnswered = false; state.mapUsedHint = false;
+  clearMapClasses();
+  document.getElementById("map-fb").classList.remove("show");
+  document.getElementById("btn-map-next").style.display = "none";
+  document.getElementById("btn-map-hint").disabled = false;
+  document.getElementById("btn-map-skip").disabled = false;
+  const q = await apiGet("/api/question?deck=map");
+  state.mapQ = q;
+  document.getElementById("map-target").textContent = (q.country && q.country.name) || "—";
+}
+function mapHint() {
+  if (!state.mapQ || state.mapAnswered) return;
+  state.mapUsedHint = true;
+  markMap(state.mapQ.country.code, "hint");
+  flyToCountry(state.mapQ.country);
+}
+async function mapReveal() { if (!state.mapQ || state.mapAnswered) return; await finishMap("", true); }
+async function onMapClick(code) { if (!state.mapQ || state.mapAnswered) return; await finishMap(code, false); }
+async function finishMap(clickedCode, giveUp) {
+  state.mapAnswered = true;
+  const c = state.mapQ.country;
+  const res = await apiPost("/api/answer", {
+    deck: "map", countryCode: c.code, clickedCode, giveUp, usedHint: state.mapUsedHint
+  });
+  const ok = !!res.correct;
+  markMap(c.code, "correct");
+  if (!ok && clickedCode && clickedCode !== c.code) markMap(clickedCode, "wrong");
+  if (giveUp) flyToCountry(c);
+  document.getElementById("btn-map-hint").disabled = true;
+  document.getElementById("btn-map-skip").disabled = true;
+  document.getElementById("btn-map-next").style.display = "inline-block";
+  const fb = document.getElementById("map-fb");
+  fb.textContent = ok
+    ? `Верно: ${c.name} — столица ${c.capital}`
+    : `Ответ: ${c.name} (столица: ${c.capital}, ${c.region})`;
+  fb.style.color = ok ? "var(--emerald)" : "var(--rose)";
+  fb.classList.add("show");
+  refreshTelemetry();
+}
+
+async function refreshTelemetry() {
+  try {
+    const st = await apiGet("/api/stats");
+    const mastered = st.mastered || 0, due = st.due || 0, streak = st.streak || 0, total = Math.max(1, st.totalCards || 585);
+    const pct = Math.round(mastered * 100 / total);
+    document.getElementById("ring-val").textContent = pct + "%";
+    document.getElementById("ring-fg").style.strokeDashoffset = (376.99 * (1 - pct / 100)).toFixed(2);
+    document.getElementById("st-mastered").textContent = `${mastered} / ${total}`;
+    document.getElementById("st-due").textContent = due;
+    document.getElementById("st-streak").textContent = streak;
+  } catch (e) {}
+}
+
+async function loadStatsDashboard() {
+  const st = await apiGet("/api/stats");
+  document.getElementById("kpi-new").textContent = st.newCards || 0;
+  document.getElementById("kpi-learning").textContent = st.learning || 0;
+  document.getElementById("kpi-due").textContent = st.due || 0;
+  document.getElementById("kpi-mastered").textContent = st.mastered || 0;
+  const regs = st.regions || {};
+  document.getElementById("reg-bars").innerHTML = REGIONS.slice(1).map(([rk, rl]) => {
+    const info = regs[rk] || { total: 1, mastered: 0 };
+    const pct = Math.round((info.mastered || 0) * 100 / Math.max(1, info.total || 1));
+    return `<div class="reg-row"><span>${rl}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span style="text-align:right;color:var(--muted)">${pct}%</span></div>`;
+  }).join("");
+}
+
+async function loadAtlas() {
+  const q = encodeURIComponent(document.getElementById("atlas-search").value.trim());
+  const rows = await apiGet(`/api/countries?region=${encodeURIComponent(state.region)}&q=${q}`);
+  document.getElementById("atlas-body").innerHTML = rows.map(c =>
+    `<tr><td><img class="mini-flag" src="https://flagcdn.com/w40/${c.code.toLowerCase()}.png" alt="">${c.name}</td><td>${c.capital}</td><td>${c.region}</td><td style="color:var(--muted)">${c.code.toUpperCase()}</td></tr>`
+  ).join("");
+}
+
+document.getElementById("typing-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") submitTyping();
+});
+window.addEventListener("keydown", (e) => {
+  if (document.activeElement.tagName === "INPUT") return;
+  if (["1","2","3","4"].includes(e.key)) {
+    const idx = parseInt(e.key, 10) - 1;
+    if (state.tab === "capital" || state.tab === "flag") {
+      if (!state.answered && state.inputMode === "choice") submitChoice(idx);
+      else if (state.answered && state.sessionMode === "srs") rateQuiz(idx + 1);
+    }
+  } else if (e.key === " " || e.key === "Enter") {
+    if ((state.tab === "capital" || state.tab === "flag") && state.answered) { e.preventDefault(); loadQuizQuestion(); }
+    else if (state.tab === "map" && state.mapAnswered) { e.preventDefault(); loadMapQuestion(); }
+  }
+});
+
+(async function init() {
+  const st = await apiGet("/api/state");
+  const s = st.settings || {};
+  state.region = s.region || "ALL";
+  state.sessionMode = s.sessionMode || "srs";
+  state.inputMode = s.inputMode || "choice";
+  state.countries = await apiGet("/api/countries?region=ALL");
+  renderRegions();
+  document.getElementById("sess-srs").classList.toggle("active", state.sessionMode === "srs");
+  document.getElementById("sess-free").classList.toggle("active", state.sessionMode === "free");
+  document.getElementById("mode-choice").classList.toggle("active", state.inputMode === "choice");
+  document.getElementById("mode-typing").classList.toggle("active", state.inputMode === "typing");
+  refreshTelemetry();
+  loadQuizQuestion();
+})();
+</script>
+</body>
+</html>
