@@ -1326,21 +1326,24 @@ function revealSilhouetteContext(country, ok) {
   const svg = d3.select("#q-silhouette");
   const { feat, scale: s0, translate: t0 } = silProjState;
   const targetColor = ok ? "var(--emerald)" : "var(--rose)";
-  const s1 = Math.max(38, s0 * 0.38);
-  const cx = 130, cy = 77;
-  const t1 = [cx - (cx - t0[0]) * (s1 / s0), cy - (cy - t0[1]) * (s1 / s0)];
 
-  // Pre-filter nearby features within reasonable geographic distance for 60fps animation
-  const [cLon, cLat] = d3.geoCentroid(feat);
-  const nearby = allTopoFeatures.filter(f => {
-    if (f === feat) return false;
-    const [fl, fa] = d3.geoCentroid(f);
-    return Math.abs(fl - cLon) < 55 && Math.abs(fa - cLat) < 40;
-  });
+  // Show ONLY countries from the same continent/region (hide all other continents)
+  const regionNums = new Set(
+    state.countries.filter(c => c.region === country.region && c.num).map(c => String(c.num).padStart(3, "0"))
+  );
+  const continentFeats = allTopoFeatures.filter(f => regionNums.has(String(f.id || "").padStart(3, "0")));
+  const neighbors = continentFeats.filter(f => f !== feat);
+
+  const endProj = d3.geoMercator().fitExtent(
+    [[12, 10], [248, 144]],
+    { type: "FeatureCollection", features: continentFeats.length ? continentFeats : [feat] }
+  );
+  const s1 = endProj.scale();
+  const t1 = endProj.translate();
 
   const nbGroup = svg.select("g.sil-neighbors");
   const nbPaths = nbGroup.selectAll("path")
-    .data(nearby)
+    .data(neighbors)
     .enter()
     .append("path")
     .attr("fill", "var(--land)")
@@ -1349,7 +1352,7 @@ function revealSilhouetteContext(country, ok) {
 
   const targetPath = svg.select("path.sil-target").attr("fill", targetColor);
   const start = performance.now();
-  const dur = 580;
+  const dur = 680;
 
   function step(now) {
     const raw = Math.min(1, (now - start) / dur);
@@ -1361,7 +1364,7 @@ function revealSilhouetteContext(country, ok) {
     const pg = d3.geoPath(p);
     targetPath.attr("d", pg(feat));
     nbPaths.attr("d", pg);
-    nbGroup.attr("opacity", (ease * 0.92).toFixed(2));
+    nbGroup.attr("opacity", (ease * 0.95).toFixed(2));
     if (raw < 1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
