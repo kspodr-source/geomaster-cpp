@@ -288,6 +288,29 @@
   }
   .theme-opt:hover { border-color: var(--border-strong); }
   .theme-opt.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 18%, var(--surface-2)); color: var(--primary); }
+  .menu-item {
+    width: 100%;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 11px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.14s ease;
+  }
+  .menu-item:hover { background: var(--surface-hover); }
+  .menu-sep { height: 1px; background: var(--border); margin: 2px 0; }
+  .btn-dots {
+    width: 38px;
+    height: 36px;
+    padding: 0;
+    border-radius: 999px;
+    font-size: 18px;
+    letter-spacing: 1px;
+  }
   .slider-row { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; }
   .slider-head { display: flex; justify-content: space-between; color: var(--muted); }
   .slider-row input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
@@ -664,14 +687,17 @@
     <button class="nav-btn" data-tab="atlas">Справочник</button>
   </nav>
   <div class="header-actions">
-    <button class="btn" onclick="openStorage(0)">Память</button>
-    <button class="btn" id="btn-appear" onclick="toggleAppearPopover(event)">Вид</button>
-    <button class="btn" onclick="openUpdates()">Обновления</button>
-    <button class="btn" onclick="openStorage(1)">Кабинет</button>
+    <button class="btn btn-dots" id="btn-appear" onclick="toggleAppearPopover(event)" title="Меню и вид">•••</button>
   </div>
 </header>
 
 <div class="appear-popover" id="appear-popover" onclick="event.stopPropagation()">
+  <div style="display:flex; flex-direction:column; gap:2px;">
+    <button class="menu-item" onclick="closePop(); openStorage(0)">Память и файл</button>
+    <button class="menu-item" onclick="closePop(); openStorage(1)">Кабинет (Firebase)</button>
+    <button class="menu-item" onclick="closePop(); openUpdates()">Обновления и C++</button>
+  </div>
+  <div class="menu-sep"></div>
   <div class="pop-title">Тема оформления</div>
   <div class="theme-grid">
     <button class="theme-opt" data-t="lavender" onclick="setTheme('lavender')">Lavender Air</button>
@@ -837,14 +863,15 @@ if (typeof QWebChannel !== "undefined" && window.qt && window.qt.webChannelTrans
 function openStorage(tab) { if (qtBridge) qtBridge.openStorage(tab); }
 function openUpdates() { if (qtBridge) qtBridge.openUpdates(); }
 
+function closePop() {
+  const pop = document.getElementById("appear-popover");
+  if (pop) pop.classList.remove("open");
+}
 function toggleAppearPopover(e) {
   e.stopPropagation();
   document.getElementById("appear-popover").classList.toggle("open");
 }
-window.addEventListener("click", () => {
-  const pop = document.getElementById("appear-popover");
-  if (pop) pop.classList.remove("open");
-});
+window.addEventListener("click", closePop);
 
 function setTheme(key) {
   const valid = ["lavender", "nordic", "geopulse", "editorial"].includes(key) ? key : "lavender";
