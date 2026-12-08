@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ГеоМастер — 195 стран · SM-2</title>
 <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
 <style>
   :root, [data-theme="lavender"] {
     --bg: #eef0fb;
@@ -769,6 +771,7 @@ function setTheme(key) {
   const valid = ["lavender", "nordic", "geopulse", "editorial"].includes(key) ? key : "lavender";
   document.documentElement.setAttribute("data-theme", valid);
   document.querySelectorAll(".theme-opt").forEach(b => b.classList.toggle("active", b.dataset.t === valid));
+  if (qtBridge && qtBridge.syncTheme) qtBridge.syncTheme(valid);
   try { localStorage.setItem("geomaster_theme", valid); } catch (e) {}
 }
 function setGlassAlpha(v) {
@@ -952,56 +955,15 @@ async function rateQuiz(qVal) {
   loadQuizQuestion();
 }
 
-/* Interactive 3D Orthographic Globe with crisp 50m borders, zero dots, trackpad rotate & deep pinch-zoom */
-const DEG = Math.PI / 180;
-let globe = { lon: 20, lat: 25, scale: 225, features: [], states: {} };
+/* Interactive 3D Orthographic Globe using d3.geoOrthographic() with exact spherical horizon clipping */
+let globe = { lon: 20, lat: 25, scale: 225, proj: null, pathGen: null, countryPaths: null, sphereEl: null };
 const GLOBE_CX = 500, GLOBE_CY = 250;
 
-function orthoProject(lonDeg, latDeg) {
-  const lam = (lonDeg - globe.lon) * DEG;
-  const phi = latDeg * DEG;
-  const phi0 = globe.lat * DEG;
-  const cosPhi = Math.cos(phi), sinPhi = Math.sin(phi);
-  const cosPhi0 = Math.cos(phi0), sinPhi0 = Math.sin(phi0);
-  const cosLam = Math.cos(lam), sinLam = Math.sin(lam);
-  const cosC = sinPhi0 * sinPhi + cosPhi0 * cosPhi * cosLam;
-  const x = GLOBE_CX + globe.scale * cosPhi * sinLam;
-  const y = GLOBE_CY - globe.scale * (cosPhi0 * sinPhi - sinPhi0 * cosPhi * cosLam);
-  return [x, y, cosC >= -0.02];
-}
-
 function renderGlobe() {
-  const vp = document.getElementById("map-viewport");
-  let sphere = document.getElementById("globe-sphere");
-  if (!sphere) {
-    sphere = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    sphere.id = "globe-sphere";
-    sphere.setAttribute("cx", GLOBE_CX);
-    sphere.setAttribute("cy", GLOBE_CY);
-    sphere.setAttribute("fill", "url(#oceanGrad)");
-    sphere.setAttribute("stroke", "var(--border-strong)");
-    sphere.setAttribute("stroke-width", "1.4");
-    vp.insertBefore(sphere, vp.firstChild);
-  }
-  sphere.setAttribute("r", globe.scale.toFixed(1));
-
-  for (const f of globe.features) {
-    let d = "";
-    for (const ring of f.rings) {
-      let penDown = false;
-      for (let i = 0; i < ring.length; i++) {
-        const [x, y, vis] = orthoProject(ring[i][0], ring[i][1]);
-        if (vis) {
-          d += (penDown ? "L" : "M") + `${x.toFixed(1)},${y.toFixed(1)}`;
-          penDown = true;
-        } else {
-          penDown = false;
-        }
-      }
-      if (penDown) d += "Z";
-    }
-    f.el.setAttribute("d", d);
-  }
+  if (!globe.proj) return;
+  globe.proj.rotate([-globe.lon, -globe.lat]).scale(globe.scale);
+  if (globe.sphereEl) globe.sphereEl.attr("d", globe.pathGen({ type: "Sphere" }));
+  if (globe.countryPaths) globe.countryPaths.attr("d", globe.pathGen);
 }
 
 function zoomMap(factor) {
@@ -1015,57 +977,54 @@ function resetMapView() {
 
 function buildWorldMap() {
   state.mapBuilt = true;
-  const svg = document.getElementById("world-svg");
-  const vp = document.getElementById("map-viewport");
+  const svg = d3.select("#world-svg");
+  const vp = d3.select("#map-viewport");
+  vp.selectAll("*").remove();
 
-  // Ocean sphere radial gradient
-  const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
-  defs.innerHTML = `<radialGradient id="oceanGrad" cx="38%" cy="32%" r="70%">
-    <stop offset="0%" stop-color="var(--ocean-1)" />
-    <stop offset="100%" stop-color="var(--ocean-2)" />
-  </radialGradient>`;
-  svg.insertBefore(defs, vp);
+  svg.select("defs").remove();
+  const defs = svg.insert("defs", ":first-child");
+  const grad = defs.append("radialGradient").attr("id", "oceanGrad").attr("cx", "38%").attr("cy", "32%").attr("r", "70%");
+  grad.append("stop").attr("offset", "0%").attr("stop-color", "var(--ocean-1)");
+  grad.append("stop").attr("offset", "100%").attr("stop-color", "var(--ocean-2)");
+
+  globe.proj = d3.geoOrthographic()
+    .translate([GLOBE_CX, GLOBE_CY])
+    .scale(globe.scale)
+    .clipAngle(90)
+    .precision(0.4);
+  globe.pathGen = d3.geoPath(globe.proj);
+
+  globe.sphereEl = vp.append("path")
+    .attr("id", "globe-sphere")
+    .attr("fill", "url(#oceanGrad)")
+    .attr("stroke", "var(--border-strong)")
+    .attr("stroke-width", "1.4");
 
   const topo = window.WORLD_TOPO;
   const byNum = {};
   state.countries.forEach(c => { if (c.num) byNum[String(c.num).padStart(3, "0")] = c; });
 
-  if (topo && topo.arcs) {
-    const sc = topo.transform.scale, tr = topo.transform.translate;
-    const arcs = topo.arcs.map(arc => {
-      let x = 0, y = 0;
-      return arc.map(([dx, dy]) => { x += dx; y += dy; return [x * sc[0] + tr[0], y * sc[1] + tr[1]]; });
-    });
-    const stitch = (idxs) => {
-      let pts = [];
-      for (const idx of idxs) {
-        const a = idx < 0 ? [...arcs[~idx]].reverse() : arcs[idx];
-        pts = pts.length ? pts.concat(a.slice(1)) : pts.concat(a);
-      }
-      return pts;
-    };
-    const geoms = topo.objects.countries.geometries;
-    for (const g of geoms) {
-      const id = String(g.id || "").padStart(3, "0");
-      const c = byNum[id];
-      const rings = g.type === "Polygon" ? g.arcs.map(stitch)
-        : g.type === "MultiPolygon" ? g.arcs.flat().map(stitch) : [];
-      if (!rings.length) continue;
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("class", "country-path");
-      if (c) {
-        path.dataset.code = c.code;
-        path.onclick = () => onMapClick(c.code);
-      }
-      vp.appendChild(path);
-      globe.features.push({ code: c ? c.code : "", rings, el: path });
-    }
+  if (topo && typeof topojson !== "undefined") {
+    const fc = topojson.feature(topo, topo.objects.countries);
+    globe.countryPaths = vp.selectAll("path.country-path")
+      .data(fc.features)
+      .enter()
+      .append("path")
+      .attr("class", "country-path")
+      .attr("data-code", d => {
+        const c = byNum[String(d.id || "").padStart(3, "0")];
+        return c ? c.code : "";
+      })
+      .on("click", (ev, d) => {
+        const c = byNum[String(d.id || "").padStart(3, "0")];
+        if (c) onMapClick(c.code);
+      });
   }
 
   renderGlobe();
 
-  // Trackpad 2-finger rotate + pinch-to-zoom (ctrlKey on macOS)
-  svg.addEventListener("wheel", (e) => {
+  const svgNode = document.getElementById("world-svg");
+  svgNode.addEventListener("wheel", (e) => {
     e.preventDefault();
     if (e.ctrlKey) {
       zoomMap(Math.exp(-e.deltaY * 0.012));
@@ -1077,14 +1036,12 @@ function buildWorldMap() {
     }
   }, { passive: false });
 
-  // Mouse drag to rotate globe
-  let dragging = false, moved = false, sx = 0, sy = 0;
-  svg.addEventListener("mousedown", (e) => { dragging = true; moved = false; sx = e.clientX; sy = e.clientY; });
+  let dragging = false, sx = 0, sy = 0;
+  svgNode.addEventListener("mousedown", (e) => { dragging = true; sx = e.clientX; sy = e.clientY; });
   window.addEventListener("mouseup", () => { dragging = false; });
   window.addEventListener("mousemove", (e) => {
     if (!dragging) return;
     const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
     const sens = 65 / globe.scale;
     globe.lon = ((globe.lon - dx * sens + 540) % 360) - 180;
     globe.lat = Math.max(-85, Math.min(85, globe.lat + dy * sens));

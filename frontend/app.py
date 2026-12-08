@@ -44,6 +44,10 @@ class UiBridge(QObject):
     def setWindowOpacity(self, val: float) -> None:
         self._win.setWindowOpacity(max(0.65, min(1.0, float(val))))
 
+    @Slot(str)
+    def syncTheme(self, key: str) -> None:
+        self._win.setStyleSheet(build_qss(key))
+
 
 class GeoMasterWindow(QMainWindow):
     def __init__(self, api_url: str) -> None:
