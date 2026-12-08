@@ -1303,11 +1303,12 @@ function renderSilhouette(country) {
   svg.selectAll("*").remove();
   const feat = getCountryFeature(country);
   if (!feat) return false;
-  const cam = REGION_CAMERA[country.region] || { lon: country.lon || 0, lat: country.lat || 0 };
-  const proj = d3.geoAzimuthalEqualArea().rotate([-cam.lon, -cam.lat]).fitExtent([[28, 16], [372, 194]], feat);
+  const cLon = country.lon || 0, cLat = country.lat || 0;
+  const rot = [-cLon, -cLat];
+  const proj = d3.geoAzimuthalEqualArea().rotate(rot).fitExtent([[40, 18], [360, 192]], feat);
   silProjState = {
     feat,
-    rot: [-cam.lon, -cam.lat],
+    rot,
     scale: proj.scale(),
     translate: proj.translate(),
   };
@@ -1337,11 +1338,9 @@ function revealSilhouetteContext(country, ok) {
   const continentFeats = allTopoFeatures.filter(f => regionNums.has(String(f.id || "").padStart(3, "0")));
   const neighbors = continentFeats.filter(f => f !== feat);
 
-  const endProj = d3.geoAzimuthalEqualArea()
-    .rotate(rot)
-    .fitExtent([[14, 12], [386, 198]], { type: "FeatureCollection", features: continentFeats.length ? continentFeats : [feat] });
-  const s1 = endProj.scale();
-  const t1 = endProj.translate();
+  // Keep target country dead-center and clearly visible (never shrinks to a tiny dot)
+  const s1 = Math.max(240, Math.min(s0 * 0.42, 780));
+  const t1 = [200, 105];
 
   const nbGroup = svg.select("g.sil-neighbors");
   const nbPaths = nbGroup.selectAll("path")
@@ -1355,7 +1354,7 @@ function revealSilhouetteContext(country, ok) {
 
   const targetPath = svg.select("path.sil-target").attr("fill", targetColor);
   const start = performance.now();
-  const dur = 720;
+  const dur = 680;
 
   function step(now) {
     const raw = Math.min(1, (now - start) / dur);
