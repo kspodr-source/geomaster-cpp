@@ -46,6 +46,7 @@ class UiBridge(QObject):
 
     @Slot(str)
     def syncTheme(self, key: str) -> None:
+        self._win.current_theme = key
         self._win.setStyleSheet(build_qss(key))
 
 
@@ -60,7 +61,8 @@ class GeoMasterWindow(QMainWindow):
         self.setWindowTitle("ГеоМастер — 195 стран · SM-2")
         self.resize(1240, 820)
         self.setMinimumSize(980, 680)
-        self.setStyleSheet(build_qss("nordic"))
+        self.current_theme = "lavender"
+        self.setStyleSheet(build_qss(self.current_theme))
 
         self.web = QWebEngineView(self)
         s = self.web.settings()
@@ -95,10 +97,12 @@ class GeoMasterWindow(QMainWindow):
 
     def open_storage_modal(self, tab_idx: int) -> None:
         dlg = StorageCloudDialog(self.api, self.cloud, self._notify_mutated, initial_tab=tab_idx, parent=self)
+        dlg.setStyleSheet(build_qss(self.current_theme))
         dlg.exec()
 
     def open_updates_modal(self) -> None:
         dlg = UpdatesDialog(self._request_exit, parent=self)
+        dlg.setStyleSheet(build_qss(self.current_theme))
         dlg.exec()
 
     def _notify_mutated(self) -> None:

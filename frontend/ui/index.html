@@ -829,7 +829,12 @@
 const API = window.GEOMASTER_API_URL || "http://127.0.0.1:8080";
 let qtBridge = null;
 if (typeof QWebChannel !== "undefined" && window.qt && window.qt.webChannelTransport) {
-  new QWebChannel(window.qt.webChannelTransport, (ch) => { qtBridge = ch.objects.bridge; });
+  new QWebChannel(window.qt.webChannelTransport, (ch) => {
+    qtBridge = ch.objects.bridge;
+    if (qtBridge && qtBridge.syncTheme) {
+      qtBridge.syncTheme(document.documentElement.getAttribute("data-theme") || "lavender");
+    }
+  });
 }
 function openStorage(tab) { if (qtBridge) qtBridge.openStorage(tab); }
 function openUpdates() { if (qtBridge) qtBridge.openUpdates(); }
