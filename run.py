@@ -138,6 +138,11 @@ def main() -> None:
 
     force_rebuild = args.rebuild
     api_url = f"http://127.0.0.1:{args.port}"
+    os.environ.setdefault("NO_PROXY", "127.0.0.1,localhost")
+    os.environ.setdefault("no_proxy", "127.0.0.1,localhost")
+
+    venv_python = os.path.join(ROOT, ".venv", "bin", "python")
+    gui_python = venv_python if os.path.isfile(venv_python) and os.access(venv_python, os.X_OK) else sys.executable
 
     while True:
         ensure_backend_ready(force=force_rebuild)
@@ -157,7 +162,7 @@ def main() -> None:
             env = os.environ.copy()
             env["GEOMASTER_API_URL"] = api_url
             env["GEOMASTER_MANAGED"] = "1"
-            gui = subprocess.run([sys.executable, os.path.join(FRONTEND_DIR, "app.py")], env=env)
+            gui = subprocess.run([gui_python, os.path.join(FRONTEND_DIR, "app.py")], env=env)
             exit_code = gui.returncode
         finally:
             stop_server(proc)
