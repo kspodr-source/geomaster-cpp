@@ -470,8 +470,8 @@
   /* Quiz 2-column Nordic layout */
   .quiz-grid {
     display: grid;
-    grid-template-columns: 1fr 290px;
-    gap: 22px;
+    grid-template-columns: minmax(0, 1fr) 296px;
+    gap: 24px;
     align-items: start;
   }
   .quiz-head {
@@ -482,30 +482,51 @@
   }
   .quiz-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
 
-  .quiz-card { padding: 28px; display: flex; flex-direction: column; gap: 20px; }
-  .quiz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; }
-  .badge-region {
-    color: var(--primary);
-    background: var(--surface-2);
-    padding: 4px 11px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
+  .quiz-card { overflow: hidden; display: flex; flex-direction: column; }
+  .quiz-hero {
+    position: relative;
+    height: 168px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 26%, var(--surface-2)), color-mix(in srgb, var(--violet) 22%, var(--bg)));
+    overflow: hidden;
   }
-  .badge-srs { color: var(--muted); }
-
+  .quiz-hero-img {
+    width: 100%; height: 100%; object-fit: cover;
+    opacity: 0; transition: opacity 0.45s ease;
+  }
+  .quiz-hero-img.loaded { opacity: 1; }
+  .quiz-hero-scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.05) 45%, var(--surface) 100%);
+  }
+  .quiz-meta {
+    position: absolute; top: 14px; left: 18px; right: 18px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 700; z-index: 2;
+  }
+  .badge-region, .badge-srs {
+    color: #ffffff;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .quiz-body { padding: 0 28px 28px; display: flex; flex-direction: column; gap: 18px; }
   .flag-wrap {
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 132px;
+    margin-top: -54px;
+    z-index: 3;
   }
   .flag-img {
-    height: 126px;
-    max-width: 240px;
+    height: 108px;
+    max-width: 210px;
     object-fit: cover;
-    border-radius: 12px;
-    border: 1px solid var(--border-strong);
-    box-shadow: 0 10px 28px rgba(0,0,0,0.32);
+    border-radius: 14px;
+    border: 3px solid var(--surface);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.30);
   }
   .quiz-prompt {
     text-align: center;
@@ -842,30 +863,36 @@
           </div>
         </div>
         <div class="card quiz-card">
-          <div class="quiz-meta">
-            <span class="badge-region" id="q-region">—</span>
-            <span class="badge-srs" id="q-srs">Новая карточка</span>
-          </div>
-          <div class="flag-wrap"><img id="q-flag" class="flag-img" alt="" /></div>
-          <div class="quiz-prompt" id="q-prompt">—</div>
-          <div class="choices-grid" id="choices-grid"></div>
-          <div class="typing-row" id="typing-row">
-            <input id="typing-input" class="text-input" placeholder="Введите ответ и нажмите Enter..." />
-            <button class="btn btn-primary" onclick="submitTyping()">Проверить</button>
-          </div>
-          <div class="feedback-box" id="quiz-fb">
-            <div class="feedback-top">
-              <div>
-                <div class="fb-title" id="fb-title"></div>
-                <div class="fb-detail" id="fb-detail"></div>
-              </div>
-              <button class="btn btn-primary" onclick="loadQuizQuestion()">Дальше</button>
+          <div class="quiz-hero">
+            <img id="q-hero-img" class="quiz-hero-img" alt="" />
+            <div class="quiz-hero-scrim"></div>
+            <div class="quiz-meta">
+              <span class="badge-region" id="q-region">—</span>
+              <span class="badge-srs" id="q-srs">Новая карточка</span>
             </div>
-            <div class="srs-grid" id="quiz-srs-grid">
-              <button class="srs-btn srs-1" onclick="rateQuiz(1)">1 · Снова</button>
-              <button class="srs-btn srs-2" onclick="rateQuiz(2)">2 · Трудно</button>
-              <button class="srs-btn srs-3" onclick="rateQuiz(3)">3 · Хорошо</button>
-              <button class="srs-btn srs-4" onclick="rateQuiz(4)">4 · Легко</button>
+          </div>
+          <div class="quiz-body">
+            <div class="flag-wrap"><img id="q-flag" class="flag-img" alt="" /></div>
+            <div class="quiz-prompt" id="q-prompt">—</div>
+            <div class="choices-grid" id="choices-grid"></div>
+            <div class="typing-row" id="typing-row">
+              <input id="typing-input" class="text-input" placeholder="Введите ответ и нажмите Enter..." />
+              <button class="btn btn-primary" onclick="submitTyping()">Проверить</button>
+            </div>
+            <div class="feedback-box" id="quiz-fb">
+              <div class="feedback-top">
+                <div>
+                  <div class="fb-title" id="fb-title"></div>
+                  <div class="fb-detail" id="fb-detail"></div>
+                </div>
+                <button class="btn btn-primary" onclick="loadQuizQuestion()">Дальше</button>
+              </div>
+              <div class="srs-grid" id="quiz-srs-grid">
+                <button class="srs-btn srs-1" onclick="rateQuiz(1)">1 · Снова</button>
+                <button class="srs-btn srs-2" onclick="rateQuiz(2)">2 · Трудно</button>
+                <button class="srs-btn srs-3" onclick="rateQuiz(3)">3 · Хорошо</button>
+                <button class="srs-btn srs-4" onclick="rateQuiz(4)">4 · Легко</button>
+              </div>
             </div>
           </div>
         </div>
@@ -1124,6 +1151,38 @@ async function setInputMode(m) {
   loadQuizQuestion();
 }
 
+const photoCache = {};
+async function loadCountryPhoto(country) {
+  const img = document.getElementById("q-hero-img");
+  if (!img || !country) return;
+  img.classList.remove("loaded");
+  const key = country.code || country.name;
+  if (photoCache[key]) {
+    img.src = photoCache[key];
+    img.onload = () => img.classList.add("loaded");
+    if (img.complete) img.classList.add("loaded");
+    return;
+  }
+  const queries = [country.capital, country.name].filter(Boolean);
+  for (const q of queries) {
+    try {
+      const r = await fetch(`https://ru.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q)}`);
+      if (!r.ok) continue;
+      const d = await r.json();
+      const src = (d.thumbnail && d.thumbnail.source) || (d.originalimage && d.originalimage.source);
+      if (src) {
+        const hi = src.replace(/\/\d+px-/, "/800px-");
+        photoCache[key] = hi;
+        if (state.quizQ && state.quizQ.country && state.quizQ.country.code === country.code) {
+          img.onload = () => img.classList.add("loaded");
+          img.src = hi;
+        }
+        return;
+      }
+    } catch (e) {}
+  }
+}
+
 async function loadQuizQuestion() {
   state.answered = false;
   document.getElementById("quiz-fb").classList.remove("show");
@@ -1138,6 +1197,7 @@ async function loadQuizQuestion() {
   document.getElementById("q-srs").textContent = reps === 0 ? "Новая карточка" : `Повторений: ${reps}`;
   document.getElementById("q-flag").src = `https://flagcdn.com/w320/${(c.code||"").toLowerCase()}.png`;
   document.getElementById("q-prompt").textContent = state.tab === "capital" ? (c.name || "—") : "Чей это флаг?";
+  loadCountryPhoto(c);
 
   const grid = document.getElementById("choices-grid");
   const typing = document.getElementById("typing-row");
