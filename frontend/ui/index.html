@@ -548,12 +548,27 @@
     position: relative;
     flex: 1;
     min-height: 460px;
-    border-radius: 20px;
+    border-radius: 26px;
     overflow: hidden;
     border: 1px solid var(--border);
-    background: linear-gradient(180deg, var(--ocean-1), var(--ocean-2));
+    background:
+      radial-gradient(circle at 22% 24%, color-mix(in srgb, var(--violet) 22%, transparent) 0%, transparent 45%),
+      radial-gradient(circle at 78% 76%, color-mix(in srgb, var(--primary) 18%, transparent) 0%, transparent 48%),
+      radial-gradient(circle at 50% 50%, #090d1f 0%, #03050d 100%);
     box-shadow: var(--shadow);
   }
+  [data-theme="lavender"] .map-stage,
+  [data-theme="editorial"] .map-stage {
+    background:
+      radial-gradient(circle at 22% 24%, color-mix(in srgb, var(--violet) 26%, transparent) 0%, transparent 46%),
+      radial-gradient(circle at 78% 76%, color-mix(in srgb, var(--primary) 20%, transparent) 0%, transparent 48%),
+      radial-gradient(circle at 50% 50%, #151936 0%, #0a0d1f 100%);
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.28; }
+    50% { opacity: 0.95; }
+  }
+  .star-dot { fill: #ffffff; animation: twinkle 3.8s ease-in-out infinite; }
   #world-svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
   #world-svg:active { cursor: grabbing; }
   .country-path {
@@ -1022,10 +1037,25 @@ function buildWorldMap() {
   vp.selectAll("*").remove();
 
   svg.select("defs").remove();
+  svg.select("g.starfield").remove();
   const defs = svg.insert("defs", ":first-child");
   const grad = defs.append("radialGradient").attr("id", "oceanGrad").attr("cx", "38%").attr("cy", "32%").attr("r", "70%");
   grad.append("stop").attr("offset", "0%").attr("stop-color", "var(--ocean-1)");
   grad.append("stop").attr("offset", "100%").attr("stop-color", "var(--ocean-2)");
+
+  // Deep-space twinkling starfield behind the 3D globe
+  const stars = svg.insert("g", "#map-viewport").attr("class", "starfield");
+  for (let i = 0; i < 110; i++) {
+    const sx = ((i * 197.3) % 1000);
+    const sy = ((i * 313.7) % 500);
+    const sr = (i % 7 === 0) ? 1.5 : (i % 3 === 0 ? 1.0 : 0.65);
+    stars.append("circle")
+      .attr("class", "star-dot")
+      .attr("cx", sx.toFixed(1))
+      .attr("cy", sy.toFixed(1))
+      .attr("r", sr)
+      .style("animation-delay", ((i * 0.37) % 4).toFixed(2) + "s");
+  }
 
   globe.proj = d3.geoOrthographic()
     .translate([GLOBE_CX, GLOBE_CY])
