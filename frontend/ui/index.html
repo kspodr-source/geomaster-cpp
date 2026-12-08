@@ -902,7 +902,7 @@
         </div>
         <div class="flag-wrap">
           <img id="q-flag" class="flag-img" alt="" />
-          <svg id="q-silhouette" width="260" height="154" viewBox="0 0 260 154" style="display:none; filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--primary) 35%, transparent));"></svg>
+          <svg id="q-silhouette" width="400" height="210" viewBox="0 0 400 210" style="display:none; filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--primary) 30%, transparent));"></svg>
         </div>
         <div class="quiz-prompt" id="q-prompt">—</div>
         <div class="choices-grid" id="choices-grid"></div>
@@ -1303,9 +1303,11 @@ function renderSilhouette(country) {
   svg.selectAll("*").remove();
   const feat = getCountryFeature(country);
   if (!feat) return false;
-  const proj = d3.geoMercator().fitExtent([[18, 12], [242, 142]], feat);
+  const cam = REGION_CAMERA[country.region] || { lon: country.lon || 0, lat: country.lat || 0 };
+  const proj = d3.geoAzimuthalEqualArea().rotate([-cam.lon, -cam.lat]).fitExtent([[28, 16], [372, 194]], feat);
   silProjState = {
     feat,
+    rot: [-cam.lon, -cam.lat],
     scale: proj.scale(),
     translate: proj.translate(),
   };
@@ -1316,15 +1318,16 @@ function renderSilhouette(country) {
     .attr("d", path)
     .attr("fill", "var(--primary)")
     .attr("stroke", "var(--text)")
-    .attr("stroke-opacity", "0.28")
-    .attr("stroke-width", "1.1");
+    .attr("stroke-opacity", "0.55")
+    .attr("stroke-width", "1.35")
+    .attr("stroke-linejoin", "round");
   return true;
 }
 
 function revealSilhouetteContext(country, ok) {
   if (!silProjState || !allTopoFeatures) return;
   const svg = d3.select("#q-silhouette");
-  const { feat, scale: s0, translate: t0 } = silProjState;
+  const { feat, rot, scale: s0, translate: t0 } = silProjState;
   const targetColor = ok ? "var(--emerald)" : "var(--rose)";
 
   // Show ONLY countries from the same continent/region (hide all other continents)
@@ -1334,10 +1337,9 @@ function revealSilhouetteContext(country, ok) {
   const continentFeats = allTopoFeatures.filter(f => regionNums.has(String(f.id || "").padStart(3, "0")));
   const neighbors = continentFeats.filter(f => f !== feat);
 
-  const endProj = d3.geoMercator().fitExtent(
-    [[12, 10], [248, 144]],
-    { type: "FeatureCollection", features: continentFeats.length ? continentFeats : [feat] }
-  );
+  const endProj = d3.geoAzimuthalEqualArea()
+    .rotate(rot)
+    .fitExtent([[14, 12], [386, 198]], { type: "FeatureCollection", features: continentFeats.length ? continentFeats : [feat] });
   const s1 = endProj.scale();
   const t1 = endProj.translate();
 
@@ -1348,11 +1350,12 @@ function revealSilhouetteContext(country, ok) {
     .append("path")
     .attr("fill", "var(--land)")
     .attr("stroke", "var(--land-stroke)")
-    .attr("stroke-width", "0.85");
+    .attr("stroke-width", "1.2")
+    .attr("stroke-linejoin", "round");
 
   const targetPath = svg.select("path.sil-target").attr("fill", targetColor);
   const start = performance.now();
-  const dur = 680;
+  const dur = 720;
 
   function step(now) {
     const raw = Math.min(1, (now - start) / dur);
@@ -1360,11 +1363,11 @@ function revealSilhouetteContext(country, ok) {
     const sc = s0 + (s1 - s0) * ease;
     const tx = t0[0] + (t1[0] - t0[0]) * ease;
     const ty = t0[1] + (t1[1] - t0[1]) * ease;
-    const p = d3.geoMercator().scale(sc).translate([tx, ty]);
+    const p = d3.geoAzimuthalEqualArea().rotate(rot).scale(sc).translate([tx, ty]);
     const pg = d3.geoPath(p);
     targetPath.attr("d", pg(feat));
     nbPaths.attr("d", pg);
-    nbGroup.attr("opacity", (ease * 0.95).toFixed(2));
+    nbGroup.attr("opacity", (ease * 0.96).toFixed(2));
     if (raw < 1) requestAnimationFrame(step);
   }
   requestAnimationFrame(step);
