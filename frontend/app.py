@@ -20,8 +20,8 @@ try:
 except Exception:
     SSL_CTX = ssl._create_unverified_context()
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QKeySequence, QPixmap, QShortcut
+from PySide6.QtCore import Qt, QRectF, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QKeySequence, QPainter, QPen, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -63,6 +64,48 @@ REGIONS = [
 ]
 
 
+class ProgressRingWidget(QWidget):
+    """Smooth antialiased circular mastery progress ring (Nordic Cartographer style)."""
+
+    def __init__(self, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self._percent = 0
+        self._accent = "#38bdf8"
+        self._track = "#1f2937"
+        self._text = "#f9fafb"
+        self.setFixedSize(136, 136)
+
+    def set_progress(self, percent: int) -> None:
+        self._percent = max(0, min(100, int(percent)))
+        self.update()
+
+    def set_colors(self, accent: str, track: str, text: str) -> None:
+        self._accent = accent
+        self._track = track
+        self._text = text
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        rect = QRectF(12, 12, self.width() - 24, self.height() - 24)
+        pen_bg = QPen(QColor(self._track), 10, Qt.SolidLine, Qt.RoundCap)
+        p.setPen(pen_bg)
+        p.drawArc(rect, 0, 360 * 16)
+
+        pen_fg = QPen(QColor(self._accent), 10, Qt.SolidLine, Qt.RoundCap)
+        p.setPen(pen_fg)
+        span = int(-360 * 16 * (self._percent / 100.0))
+        p.drawArc(rect, 90 * 16, span)
+
+        p.setPen(QColor(self._text))
+        f = QFont()
+        f.setPointSize(22)
+        f.setBold(True)
+        p.setFont(f)
+        p.drawText(rect, Qt.AlignCenter, f"{self._percent}%")
+
+
 class GeoMasterWindow(QMainWindow):
     flagReady = Signal(str, str)  # code, file_path
 
@@ -72,7 +115,7 @@ class GeoMasterWindow(QMainWindow):
         self.cloud = FirebaseCloudClient()
         self.exit_code = 0
 
-        self.theme_key = "geopulse"
+        self.theme_key = "nordic"
         self.current_tab = "capital"  # capital | flag | map | srs | atlas
         self.session_mode = "srs"  # srs | free
         self.input_mode = "choice"  # choice | typing
@@ -150,6 +193,8 @@ class GeoMasterWindow(QMainWindow):
         ]:
             btn = QPushButton(label)
             btn.setObjectName("NavTab")
+            btn.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+            btn.setMinimumWidth(btn.sizeHint().width() + 18)
             btn.clicked.connect(lambda checked=False, k=key: self._switch_tab(k))
             nav_lay.addWidget(btn)
             self.nav_buttons[key] = btn
@@ -202,9 +247,11 @@ class GeoMasterWindow(QMainWindow):
         sess_lay.setSpacing(3)
         self.btn_sess_srs = QPushButton("SRS")
         self.btn_sess_srs.setObjectName("NavTab")
+        self.btn_sess_srs.setMinimumWidth(54)
         self.btn_sess_srs.clicked.connect(lambda: self._set_session_mode("srs"))
         self.btn_sess_free = QPushButton("Свободный")
         self.btn_sess_free.setObjectName("NavTab")
+        self.btn_sess_free.setMinimumWidth(96)
         self.btn_sess_free.clicked.connect(lambda: self._set_session_mode("free"))
         sess_lay.addWidget(self.btn_sess_srs)
         sess_lay.addWidget(self.btn_sess_free)
@@ -234,13 +281,13 @@ class GeoMasterWindow(QMainWindow):
     # ── QUIZ VIEW (CAPITALS & FLAGS) ─────────────────────────────────────────
     def _build_quiz_view(self) -> QWidget:
         page = QWidget()
-        outer = QVBoxLayout(page)
+        outer = QHBoxLayout(page)
         outer.setContentsMargins(24, 22, 24, 22)
-        outer.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+        outer.setSpacing(20)
 
         container = QWidget()
-        container.setMaximumWidth(780)
         lay = QVBoxLayout(container)
+        lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(14)
 
         top_row = QHBoxLayout()
@@ -362,7 +409,42 @@ class GeoMasterWindow(QMainWindow):
         c_lay.addWidget(self.quiz_feedback_box)
 
         lay.addWidget(card)
-        outer.addWidget(container)
+        lay.addStretch(1)
+        outer.addWidget(container, 3)
+
+        # Right sidebar (Nordic Cartographer telemetry: Progress Ring + stats)
+        side = QFrame()
+        side.setObjectName("Card")
+        side.setFixedWidth(250)
+        s_lay = QVBoxLayout(side)
+        s_lay.setContentsMargins(18, 20, 18, 20)
+        s_lay.setSpacing(14)
+        s_lay.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+
+        lbl_side_title = QLabel("Прогресс освоения")
+        lbl_side_title.setStyleSheet("font-size: 14px; font-weight: 700;")
+        lbl_side_title.setAlignment(Qt.AlignCenter)
+        s_lay.addWidget(lbl_side_title)
+
+        self.progress_ring = ProgressRingWidget()
+        s_lay.addWidget(self.progress_ring, 0, Qt.AlignCenter)
+
+        self.lbl_side_mastered = QLabel("Освоено: 0 / 585")
+        self.lbl_side_mastered.setStyleSheet("font-size: 13px; font-weight: 600;")
+        self.lbl_side_mastered.setAlignment(Qt.AlignCenter)
+        self.lbl_side_due = QLabel("На повторении: 0")
+        self.lbl_side_due.setStyleSheet("font-size: 12px; color: #9ca3af;")
+        self.lbl_side_due.setAlignment(Qt.AlignCenter)
+        self.lbl_side_streak = QLabel("Текущая серия: 0")
+        self.lbl_side_streak.setStyleSheet("font-size: 12px; color: #9ca3af;")
+        self.lbl_side_streak.setAlignment(Qt.AlignCenter)
+
+        s_lay.addWidget(self.lbl_side_mastered)
+        s_lay.addWidget(self.lbl_side_due)
+        s_lay.addWidget(self.lbl_side_streak)
+        s_lay.addStretch(1)
+
+        outer.addWidget(side, 0, Qt.AlignTop)
         return page
 
     # ── MAP VIEW ─────────────────────────────────────────────────────────────
@@ -628,10 +710,12 @@ class GeoMasterWindow(QMainWindow):
 
     def apply_theme(self, theme_key: str) -> None:
         self.setStyleSheet(build_qss(theme_key))
-        label = THEMES.get(theme_key, THEMES["geopulse"])["label"]
-        self.btn_theme.setText(f"Тема: {label}")
+        p = THEMES.get(theme_key, THEMES["nordic"])
+        self.btn_theme.setText(f"Тема: {p['label']}")
         if hasattr(self, "map_widget"):
             self.map_widget.apply_theme(theme_key)
+        if hasattr(self, "progress_ring"):
+            self.progress_ring.set_colors(p["primary"], p["surface_alt"], p["text"])
 
     # ── QUIZ LOGIC ───────────────────────────────────────────────────────────
     def _load_next_quiz_question(self) -> None:
@@ -662,7 +746,7 @@ class GeoMasterWindow(QMainWindow):
             self.lbl_q_prompt.setText("Чей это флаг?")
             self._set_flag_image(code)
 
-        options = q.get("options", [])
+        options = q.get("choices", q.get("options", []))
         for i, btn in enumerate(self.choice_buttons):
             btn.setProperty("state", "")
             btn.style().unpolish(btn)
@@ -670,7 +754,7 @@ class GeoMasterWindow(QMainWindow):
             btn.setEnabled(True)
             if i < len(options):
                 opt = options[i]
-                text = opt.get("capital", "") if self.current_tab == "capital" else opt.get("name", "")
+                text = opt.get("label") or (opt.get("capital", "") if self.current_tab == "capital" else opt.get("name", ""))
                 btn.setText(f"{i+1}.  {text}")
                 btn.show()
             else:
@@ -715,7 +799,7 @@ class GeoMasterWindow(QMainWindow):
     def _submit_choice(self, idx: int) -> None:
         if self.answered or not self.current_question:
             return
-        options = self.current_question.get("options", [])
+        options = self.current_question.get("choices", self.current_question.get("options", []))
         if idx >= len(options):
             return
         clicked_code = options[idx].get("code", "")
@@ -752,7 +836,7 @@ class GeoMasterWindow(QMainWindow):
 
         correct = bool(res.get("correct", False))
         country = self.current_question.get("country", {})
-        options = self.current_question.get("options", [])
+        options = self.current_question.get("choices", self.current_question.get("options", []))
 
         for i, btn in enumerate(self.choice_buttons):
             btn.setEnabled(False)
@@ -877,6 +961,11 @@ class GeoMasterWindow(QMainWindow):
             pct = int(round(mastered * 100 / total))
             self.lbl_stats_strip.setText(f"Освоено: {mastered} · Повтор: {due} · Серия: {streak}")
             self.progress_bar.setValue(pct)
+            if hasattr(self, "progress_ring"):
+                self.progress_ring.set_progress(pct)
+                self.lbl_side_mastered.setText(f"Освоено: {mastered} / {total}")
+                self.lbl_side_due.setText(f"На повторении: {due}")
+                self.lbl_side_streak.setText(f"Текущая серия: {streak}")
         except Exception:
             pass
 
