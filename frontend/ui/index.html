@@ -552,17 +552,15 @@
     overflow: hidden;
     border: 1px solid var(--border);
     background:
-      radial-gradient(circle at 22% 24%, color-mix(in srgb, var(--violet) 22%, transparent) 0%, transparent 45%),
-      radial-gradient(circle at 78% 76%, color-mix(in srgb, var(--primary) 18%, transparent) 0%, transparent 48%),
-      radial-gradient(circle at 50% 50%, #090d1f 0%, #03050d 100%);
+      linear-gradient(128deg, transparent 22%, rgba(130, 165, 235, 0.055) 48%, rgba(165, 145, 225, 0.04) 56%, transparent 78%),
+      radial-gradient(circle at 50% 50%, #070b18 0%, #020308 100%);
     box-shadow: var(--shadow);
   }
   [data-theme="lavender"] .map-stage,
   [data-theme="editorial"] .map-stage {
     background:
-      radial-gradient(circle at 22% 24%, color-mix(in srgb, var(--violet) 26%, transparent) 0%, transparent 46%),
-      radial-gradient(circle at 78% 76%, color-mix(in srgb, var(--primary) 20%, transparent) 0%, transparent 48%),
-      radial-gradient(circle at 50% 50%, #151936 0%, #0a0d1f 100%);
+      linear-gradient(128deg, transparent 22%, rgba(130, 165, 235, 0.06) 48%, rgba(165, 145, 225, 0.04) 56%, transparent 78%),
+      radial-gradient(circle at 50% 50%, #090e1f 0%, #03050c 100%);
   }
   @keyframes twinkle {
     0%, 100% { opacity: 0.22; transform: scale(0.9); }
@@ -1071,36 +1069,27 @@ function buildWorldMap() {
   grad.append("stop").attr("offset", "0%").attr("stop-color", "var(--ocean-1)");
   grad.append("stop").attr("offset", "100%").attr("stop-color", "var(--ocean-2)");
 
-  // Alive deep-space background: drifting nebulae + multi-color parallax starfield + occasional meteors
+  // Realistic deep-space starfield (260 stars with astronomical magnitude distribution, no cartoon blobs)
   const stars = svg.insert("g", "#map-viewport").attr("class", "starfield");
-  stars.append("ellipse").attr("class", "nebula-cloud")
-    .attr("cx", 210).attr("cy", 130).attr("rx", 210).attr("ry", 110)
-    .attr("fill", "var(--violet)").attr("opacity", "0.22");
-  stars.append("ellipse").attr("class", "nebula-cloud")
-    .attr("cx", 810).attr("cy", 380).attr("rx", 230).attr("ry", 120)
-    .attr("fill", "var(--primary)").attr("opacity", "0.18")
-    .style("animation-delay", "-7s");
-
-  const starColors = ["#ffffff", "#dbeafe", "#e9d5ff", "#fef3c7", "#bae6fd"];
-  for (let i = 0; i < 165; i++) {
-    const sx = ((i * 197.3 + 41) % 1000);
-    const sy = ((i * 313.7 + 17) % 500);
-    const sr = (i % 13 === 0) ? 1.85 : (i % 4 === 0 ? 1.15 : 0.65);
+  const starColors = ["#ffffff", "#ffffff", "#cad8ff", "#fff4d6", "#ffd2a1", "#e2e8f0"];
+  for (let i = 0; i < 260; i++) {
+    const sx = ((i * 197.37 + (i % 17) * 23.1) % 1000);
+    const sy = ((i * 313.73 + (i % 13) * 19.7) % 500);
+    const sr = (i % 29 === 0) ? 1.35 : (i % 9 === 0 ? 0.9 : (i % 3 === 0 ? 0.6 : 0.4));
+    const op = (i % 29 === 0) ? 0.95 : (i % 9 === 0 ? 0.72 : 0.42);
     stars.append("circle")
-      .attr("class", "star-dot")
+      .attr("class", i % 5 === 0 ? "star-dot" : "")
       .attr("cx", sx.toFixed(1))
       .attr("cy", sy.toFixed(1))
       .attr("r", sr)
       .attr("fill", starColors[i % starColors.length])
-      .style("animation-duration", (2.4 + (i % 5) * 0.9).toFixed(1) + "s")
-      .style("animation-delay", ((i * 0.29) % 5).toFixed(2) + "s");
+      .attr("opacity", op)
+      .style("animation-duration", (3.2 + (i % 6) * 1.1).toFixed(1) + "s")
+      .style("animation-delay", ((i * 0.31) % 6).toFixed(2) + "s");
   }
   stars.append("line").attr("class", "meteor-line")
-    .attr("x1", 120).attr("y1", 40).attr("x2", 260).attr("y2", 115)
-    .style("animation-delay", "1.5s");
-  stars.append("line").attr("class", "meteor-line")
-    .attr("x1", 860).attr("y1", 65).attr("x2", 720).attr("y2", 145)
-    .style("animation-delay", "6.2s");
+    .attr("x1", 140).attr("y1", 35).attr("x2", 265).attr("y2", 100)
+    .style("animation-delay", "2.5s");
 
   globe.proj = d3.geoOrthographic()
     .translate([GLOBE_CX, GLOBE_CY])
