@@ -701,7 +701,6 @@
     <button class="nav-btn" data-tab="atlas">Справочник</button>
   </nav>
   <div class="header-actions">
-    <button class="btn" id="btn-filter" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
     <button class="btn btn-dots" id="btn-appear" onclick="toggleAppearPopover(event)" title="Меню и вид">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
         <line x1="4" y1="6" x2="20" y2="6"></line>
@@ -712,7 +711,7 @@
   </div>
 </header>
 
-<div class="appear-popover" id="filter-popover" style="right: 68px; width: 260px;" onclick="event.stopPropagation()">
+<div class="appear-popover" id="filter-popover" style="right: 26px; top: 132px; width: 250px;" onclick="event.stopPropagation()">
   <div class="pop-title">Режим</div>
   <div class="seg-toggle">
     <button class="seg-btn active" id="sess-srs" onclick="setSessionMode('srs')">SRS</button>
@@ -808,6 +807,7 @@
           <div class="stat-row"><span>На повторении</span><span id="st-due">0</span></div>
           <div class="stat-row"><span>Текущая серия</span><span id="st-streak">0</span></div>
         </div>
+        <button class="btn" style="width:100%" id="btn-filter-quiz" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
       </aside>
     </div>
   </section>
@@ -820,6 +820,7 @@
         <span class="map-target-name" id="map-target">—</span>
       </div>
       <div style="display:flex; gap:8px;">
+        <button class="btn" id="btn-filter-map" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
         <button class="btn btn-hint" id="btn-map-hint" onclick="mapHint()">Подсказка</button>
         <button class="btn" id="btn-map-skip" onclick="mapReveal()">Показать ответ</button>
         <button class="btn btn-primary" id="btn-map-next" style="display:none" onclick="loadMapQuestion()">Дальше</button>
@@ -907,8 +908,11 @@ function toggleFilterPopover(e) {
 function updateFilterChip() {
   const lbl = (REGIONS.find(([k]) => k === state.region) || REGIONS[0])[1];
   const m = state.sessionMode === "srs" ? "SRS" : "Свободный";
-  const btn = document.getElementById("btn-filter");
-  if (btn) btn.textContent = `${lbl} · ${m}`;
+  const txt = `${lbl} · ${m}`;
+  ["btn-filter-quiz", "btn-filter-map"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  });
 }
 window.addEventListener("click", closePop);
 window.addEventListener("wheel", (e) => {
