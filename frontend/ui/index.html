@@ -485,7 +485,11 @@
   </nav>
   <div class="header-actions">
     <button class="btn btn-save" onclick="openStorage(0)">Память</button>
-    <button class="btn" id="btn-theme" onclick="cycleTheme()">Тема: Nordic Dark</button>
+    <select class="btn" id="theme-select" onchange="setTheme(this.value)" title="Выбор темы">
+      <option value="nordic">Nordic Dark</option>
+      <option value="geopulse">GeoPulse Pro</option>
+      <option value="editorial">Editorial Atlas</option>
+    </select>
     <button class="btn" onclick="openUpdates()">Обновления</button>
     <button class="btn" onclick="openStorage(1)">Кабинет</button>
   </div>
@@ -629,18 +633,17 @@ if (typeof QWebChannel !== "undefined" && window.qt && window.qt.webChannelTrans
 function openStorage(tab) { if (qtBridge) qtBridge.openStorage(tab); }
 function openUpdates() { if (qtBridge) qtBridge.openUpdates(); }
 
-const THEMES = [
-  { key: "nordic", label: "Nordic Dark" },
-  { key: "geopulse", label: "GeoPulse Pro" },
-  { key: "editorial", label: "Editorial Atlas" },
-];
-let themeIdx = 0;
-function cycleTheme() {
-  themeIdx = (themeIdx + 1) % THEMES.length;
-  const t = THEMES[themeIdx];
-  document.documentElement.setAttribute("data-theme", t.key);
-  document.getElementById("btn-theme").textContent = "Тема: " + t.label;
+function setTheme(key) {
+  const valid = ["nordic", "geopulse", "editorial"].includes(key) ? key : "nordic";
+  document.documentElement.setAttribute("data-theme", valid);
+  const sel = document.getElementById("theme-select");
+  if (sel) sel.value = valid;
+  try { localStorage.setItem("geomaster_theme", valid); } catch (e) {}
 }
+try {
+  const savedTheme = localStorage.getItem("geomaster_theme");
+  if (savedTheme) setTheme(savedTheme);
+} catch (e) {}
 
 const REGIONS = [
   ["ALL", "Весь мир"], ["Европа", "Европа"], ["Азия", "Азия"],
