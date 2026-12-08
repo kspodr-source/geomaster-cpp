@@ -89,9 +89,13 @@ class GeoMasterWindow(QMainWindow):
         self.exit_code = 0
 
         self.setWindowTitle("ГеоМастер — 195 стран · SM-2")
-        self.resize(1240, 820)
         self.setMinimumSize(980, 680)
         self.prefs = load_ui_prefs()
+        w = int(self.prefs.get("winW", 1240))
+        h = int(self.prefs.get("winH", 820))
+        self.resize(max(980, w), max(680, h))
+        if "winX" in self.prefs and "winY" in self.prefs:
+            self.move(int(self.prefs["winX"]), int(self.prefs["winY"]))
         self.current_theme = str(self.prefs.get("theme", "lavender"))
         self.setStyleSheet(build_qss(self.current_theme))
         win_op = float(self.prefs.get("winOpacity", 100)) / 100.0
@@ -145,6 +149,15 @@ class GeoMasterWindow(QMainWindow):
     def _request_exit(self, code: int) -> None:
         self.exit_code = code
         self.close()
+
+    def closeEvent(self, event) -> None:
+        g = self.geometry()
+        self.prefs["winX"] = g.x()
+        self.prefs["winY"] = g.y()
+        self.prefs["winW"] = g.width()
+        self.prefs["winH"] = g.height()
+        save_ui_prefs(self.prefs)
+        super().closeEvent(event)
 
 
 def main() -> None:

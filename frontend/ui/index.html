@@ -722,6 +722,26 @@
   .kpi-card { padding: 20px; }
   .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
   .kpi-val { font-size: 32px; font-weight: 800; margin-top: 6px; }
+  .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .chart-card { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .forecast-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; align-items: end; height: 118px; padding-top: 8px; }
+  .fc-col { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .fc-bar { width: 100%; max-width: 30px; min-height: 6px; border-radius: 8px; background: linear-gradient(180deg, var(--primary), var(--primary-2)); transition: height 0.35s ease; }
+  .fc-cnt { font-size: 11px; font-weight: 700; color: var(--text); }
+  .fc-day { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .heatmap-grid { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; }
+  .hm-cell { aspect-ratio: 1; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); transition: transform 0.12s ease; }
+  .hm-cell[data-lv="1"] { background: color-mix(in srgb, var(--primary) 28%, var(--surface-2)); }
+  .hm-cell[data-lv="2"] { background: color-mix(in srgb, var(--primary) 55%, var(--surface-2)); }
+  .hm-cell[data-lv="3"] { background: color-mix(in srgb, var(--primary) 80%, var(--surface-2)); }
+  .hm-cell[data-lv="4"] { background: var(--primary); }
+  .limit-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .limit-btn {
+    padding: 6px 4px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .limit-btn.active { background: var(--primary); color: var(--primary-text); border-color: transparent; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; }
   .reg-card { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
   .reg-row { display: grid; grid-template-columns: 140px 1fr 56px; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; }
   .bar-track { height: 9px; border-radius: 999px; background: var(--bg); overflow: hidden; }
@@ -844,6 +864,18 @@
     <div class="slider-head"><span>Прозрачность окна</span><span id="val-win">100%</span></div>
     <input type="range" id="rng-win" min="70" max="100" value="100" oninput="setWinOpacity(this.value)" />
   </div>
+  <div class="menu-sep"></div>
+  <div class="pop-title">Лимит новых карточек / день</div>
+  <div class="limit-row" id="limit-row">
+    <button class="limit-btn" data-lim="10" onclick="setDailyLimit(10)">10</button>
+    <button class="limit-btn" data-lim="20" onclick="setDailyLimit(20)">20</button>
+    <button class="limit-btn" data-lim="50" onclick="setDailyLimit(50)">50</button>
+    <button class="limit-btn" data-lim="0" onclick="setDailyLimit(0)">∞</button>
+  </div>
+  <div class="toggle-row">
+    <span>Звуки интерфейса</span>
+    <button class="btn" style="height:28px;padding:0 12px;font-size:11.5px;" id="btn-sfx" onclick="toggleSfx()">Вкл</button>
+  </div>
 </div>
 
 <div class="app-body">
@@ -945,6 +977,19 @@
       <div class="card kpi-card"><div class="kpi-label">На повторении</div><div class="kpi-val" style="color:var(--emerald)" id="kpi-due">0</div></div>
       <div class="card kpi-card"><div class="kpi-label">Освоены</div><div class="kpi-val" style="color:var(--violet)" id="kpi-mastered">0</div></div>
     </div>
+    <div class="analytics-grid">
+      <div class="card chart-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:15px;font-weight:700;">Активность (42 дня)</span>
+          <span style="font-size:12px;font-weight:600;color:var(--muted);" id="today-goal-lbl">Сегодня: 0 / 30</span>
+        </div>
+        <div class="heatmap-grid" id="activity-heatmap"></div>
+      </div>
+      <div class="card chart-card">
+        <div style="font-size:15px;font-weight:700;">Прогноз повторений (7 дней)</div>
+        <div class="forecast-bars" id="forecast-bars"></div>
+      </div>
+    </div>
     <div class="card reg-card">
       <div style="font-size:15px;font-weight:700;">Прогресс по регионам</div>
       <div id="reg-bars"></div>
@@ -1015,9 +1060,41 @@ window.addEventListener("wheel", (e) => {
 window.addEventListener("gesturestart", (e) => e.preventDefault());
 window.addEventListener("gesturechange", (e) => e.preventDefault());
 
-let uiPrefs = Object.assign({ theme: "lavender", alpha: 84, blur: 24, winOpacity: 100 }, window.UI_PREFS || {});
+let uiPrefs = Object.assign({ theme: "lavender", alpha: 84, blur: 24, winOpacity: 100, sfx: true, activity: {} }, window.UI_PREFS || {});
+if (!uiPrefs.activity || typeof uiPrefs.activity !== "object") uiPrefs.activity = {};
 function persistUiPrefs() {
   if (qtBridge && qtBridge.savePrefs) qtBridge.savePrefs(JSON.stringify(uiPrefs));
+}
+function todayIso() { return new Date().toISOString().slice(0, 10); }
+function recordActivityTick() {
+  const k = todayIso();
+  uiPrefs.activity[k] = (uiPrefs.activity[k] || 0) + 1;
+  persistUiPrefs();
+}
+let audioCtx = null;
+function playSfx(ok) {
+  if (!uiPrefs.sfx) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = ok ? "sine" : "triangle";
+    osc.frequency.setValueAtTime(ok ? 660 : 210, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(ok ? 990 : 140, audioCtx.currentTime + 0.09);
+    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.13);
+  } catch (e) {}
+}
+function toggleSfx() {
+  uiPrefs.sfx = !uiPrefs.sfx;
+  document.getElementById("btn-sfx").textContent = uiPrefs.sfx ? "Вкл" : "Выкл";
+  persistUiPrefs();
+}
+async function setDailyLimit(lim) {
+  document.querySelectorAll(".limit-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.lim) === Number(lim)));
+  await apiPost("/api/settings", { dailyNewLimit: Number(lim) });
 }
 function setTheme(key) {
   const valid = ["lavender", "nordic", "geopulse", "editorial"].includes(key) ? key : "lavender";
@@ -1222,6 +1299,8 @@ async function finishQuizAnswer(extra, clickedIdx) {
   const c = state.quizQ.country || {};
   const res = await apiPost("/api/answer", { deck: state.tab, countryCode: c.code, ...extra });
   const ok = !!(res.isOk ?? res.correct);
+  playSfx(ok);
+  recordActivityTick();
 
   document.querySelectorAll(".choice-btn").forEach((btn, i) => {
     btn.disabled = true;
@@ -1426,6 +1505,8 @@ async function finishMap(clickedCode, giveUp) {
     deck: "map", countryCode: c.code, clickedCode, giveUp, usedHint: state.mapUsedHint
   });
   const ok = !!(res.isOk ?? res.correct);
+  playSfx(ok);
+  recordActivityTick();
   markMap(c.code, "correct");
   if (!ok && clickedCode && clickedCode !== c.code) markMap(clickedCode, "wrong");
   if (giveUp) flyToCountry(c);
@@ -1466,6 +1547,32 @@ async function loadStatsDashboard() {
     const pct = Math.round((info.mastered || 0) * 100 / Math.max(1, info.total || 1));
     return `<div class="reg-row"><span>${rl}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span style="text-align:right;color:var(--muted)">${pct}%</span></div>`;
   }).join("");
+
+  // Render 42-day Activity Heatmap
+  const todayCnt = uiPrefs.activity[todayIso()] || 0;
+  document.getElementById("today-goal-lbl").textContent = `Сегодня: ${todayCnt} / 30`;
+  const cells = [];
+  for (let i = 41; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = d.toISOString().slice(0, 10);
+    const c = uiPrefs.activity[k] || 0;
+    const lv = c === 0 ? 0 : (c < 5 ? 1 : (c < 15 ? 2 : (c < 30 ? 3 : 4)));
+    cells.push(`<div class="hm-cell" data-lv="${lv}" title="${k}: ${c}"></div>`);
+  }
+  document.getElementById("activity-heatmap").innerHTML = cells.join("");
+
+  // Render 7-day Forecast Chart
+  const dayNames = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  const fc = Array.isArray(st.forecast) && st.forecast.length >= 7
+    ? st.forecast.slice(0, 7)
+    : [st.due || 0, Math.round((st.learning || 0) * 0.6), Math.round((st.learning || 0) * 0.4), 0, 0, 0, 0];
+  const maxFc = Math.max(1, ...fc);
+  document.getElementById("forecast-bars").innerHTML = fc.map((val, idx) => {
+    const d = new Date(); d.setDate(d.getDate() + idx);
+    const lbl = idx === 0 ? "Сег" : dayNames[d.getDay()];
+    const h = Math.max(8, Math.round(val * 82 / maxFc));
+    return `<div class="fc-col"><span class="fc-cnt">${val}</span><div class="fc-bar" style="height:${h}px"></div><span class="fc-day">${lbl}</span></div>`;
+  }).join("");
 }
 
 async function loadAtlas() {
@@ -1480,6 +1587,17 @@ document.getElementById("typing-input").addEventListener("keydown", (e) => {
   if (e.key === "Enter") submitTyping();
 });
 window.addEventListener("keydown", (e) => {
+  // macOS Cmd+1..5 tab switching & Cmd+K quick Atlas search
+  if (e.metaKey || e.ctrlKey) {
+    const tabMap = { "1": "capital", "2": "flag", "3": "map", "4": "srs", "5": "atlas" };
+    if (tabMap[e.key]) { e.preventDefault(); switchTab(tabMap[e.key]); return; }
+    if (e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      switchTab("atlas");
+      setTimeout(() => { const inp = document.getElementById("atlas-search"); if (inp) inp.focus(); }, 60);
+      return;
+    }
+  }
   if (document.activeElement.tagName === "INPUT") return;
   if (["1","2","3","4"].includes(e.key)) {
     const idx = parseInt(e.key, 10) - 1;
@@ -1505,6 +1623,9 @@ window.addEventListener("keydown", (e) => {
   document.getElementById("sess-free").classList.toggle("active", state.sessionMode === "free");
   document.getElementById("mode-choice").classList.toggle("active", state.inputMode === "choice");
   document.getElementById("mode-typing").classList.toggle("active", state.inputMode === "typing");
+  document.getElementById("btn-sfx").textContent = uiPrefs.sfx ? "Вкл" : "Выкл";
+  const curLim = Number(s.dailyNewLimit ?? 20);
+  document.querySelectorAll(".limit-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.lim) === curLim));
   refreshTelemetry();
   loadQuizQuestion();
   setTimeout(() => {
