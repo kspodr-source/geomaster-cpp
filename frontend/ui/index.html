@@ -981,37 +981,43 @@ window.addEventListener("wheel", (e) => {
 window.addEventListener("gesturestart", (e) => e.preventDefault());
 window.addEventListener("gesturechange", (e) => e.preventDefault());
 
+let uiPrefs = Object.assign({ theme: "lavender", alpha: 84, blur: 24, winOpacity: 100 }, window.UI_PREFS || {});
+function persistUiPrefs() {
+  if (qtBridge && qtBridge.savePrefs) qtBridge.savePrefs(JSON.stringify(uiPrefs));
+}
 function setTheme(key) {
   const valid = ["lavender", "nordic", "geopulse", "editorial"].includes(key) ? key : "lavender";
+  uiPrefs.theme = valid;
   document.documentElement.setAttribute("data-theme", valid);
   document.querySelectorAll(".theme-opt").forEach(b => b.classList.toggle("active", b.dataset.t === valid));
   if (qtBridge && qtBridge.syncTheme) qtBridge.syncTheme(valid);
-  try { localStorage.setItem("geomaster_theme", valid); } catch (e) {}
+  persistUiPrefs();
 }
 function setGlassAlpha(v) {
+  uiPrefs.alpha = Number(v);
   document.documentElement.style.setProperty("--glass-alpha", v + "%");
   document.getElementById("val-alpha").textContent = v + "%";
   document.getElementById("rng-alpha").value = v;
-  try { localStorage.setItem("geomaster_alpha", v); } catch (e) {}
+  persistUiPrefs();
 }
 function setGlassBlur(v) {
+  uiPrefs.blur = Number(v);
   document.documentElement.style.setProperty("--glass-blur", v + "px");
   document.getElementById("val-blur").textContent = v + "px";
   document.getElementById("rng-blur").value = v;
-  try { localStorage.setItem("geomaster_blur", v); } catch (e) {}
+  persistUiPrefs();
 }
 function setWinOpacity(v) {
+  uiPrefs.winOpacity = Number(v);
   document.getElementById("val-win").textContent = v + "%";
   document.getElementById("rng-win").value = v;
   if (qtBridge && qtBridge.setWindowOpacity) qtBridge.setWindowOpacity(Number(v) / 100);
-  try { localStorage.setItem("geomaster_win_op", v); } catch (e) {}
+  persistUiPrefs();
 }
-try {
-  setTheme(localStorage.getItem("geomaster_theme") || "lavender");
-  const sa = localStorage.getItem("geomaster_alpha"); if (sa) setGlassAlpha(sa);
-  const sb = localStorage.getItem("geomaster_blur"); if (sb) setGlassBlur(sb);
-  const sw = localStorage.getItem("geomaster_win_op"); if (sw) setTimeout(() => setWinOpacity(sw), 400);
-} catch (e) {}
+setTheme(uiPrefs.theme);
+setGlassAlpha(uiPrefs.alpha);
+setGlassBlur(uiPrefs.blur);
+setWinOpacity(uiPrefs.winOpacity);
 
 const REGIONS = [
   ["ALL", "Весь мир"], ["Европа", "Европа"], ["Азия", "Азия"],

@@ -25,6 +25,26 @@ ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UI_INDEX_PATH = os.path.join(ROOT_DIR, "frontend", "ui", "index.html")
 WORLD_TOPO_50M = os.path.join(ROOT_DIR, "data", "world-50m.json")
 WORLD_TOPO_PATH = WORLD_TOPO_50M if os.path.isfile(WORLD_TOPO_50M) else os.path.join(ROOT_DIR, "data", "world-110m.json")
+UI_PREFS_PATH = os.path.join(ROOT_DIR, "data", "ui_prefs.json")
+
+
+def load_ui_prefs() -> dict:
+    if os.path.isfile(UI_PREFS_PATH):
+        try:
+            with open(UI_PREFS_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {"theme": "lavender", "alpha": 84, "blur": 24, "winOpacity": 100}
+
+
+def save_ui_prefs(prefs: dict) -> None:
+    try:
+        os.makedirs(os.path.dirname(UI_PREFS_PATH), exist_ok=True)
+        with open(UI_PREFS_PATH, "w", encoding="utf-8") as f:
+            json.dump(prefs, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
 
 
 class UiBridge(QObject):
@@ -49,6 +69,16 @@ class UiBridge(QObject):
         self._win.current_theme = key
         self._win.setStyleSheet(build_qss(key))
 
+    @Slot(str)
+    def savePrefs(self, prefs_json: str) -> None:
+        try:
+            prefs = json.loads(prefs_json)
+            if isinstance(prefs, dict):
+                self._win.prefs.update(prefs)
+                save_ui_prefs(self._win.prefs)
+        except Exception:
+            pass
+
 
 class GeoMasterWindow(QMainWindow):
     def __init__(self, api_url: str) -> None:
@@ -61,8 +91,11 @@ class GeoMasterWindow(QMainWindow):
         self.setWindowTitle("ГеоМастер — 195 стран · SM-2")
         self.resize(1240, 820)
         self.setMinimumSize(980, 680)
-        self.current_theme = "lavender"
+        self.prefs = load_ui_prefs()
+        self.current_theme = str(self.prefs.get("theme", "lavender"))
         self.setStyleSheet(build_qss(self.current_theme))
+        win_op = float(self.prefs.get("winOpacity", 100)) / 100.0
+        self.setWindowOpacity(max(0.65, min(1.0, win_op)))
 
         self.web = QWebEngineView(self)
         s = self.web.settings()
@@ -86,6 +119,7 @@ class GeoMasterWindow(QMainWindow):
 
         js = (
             f"window.GEOMASTER_API_URL = {json.dumps(self.api_url)};\n"
+            f"window.UI_PREFS = {json.dumps(self.prefs, ensure_ascii=False)};\n"
             f"window.WORLD_TOPO = {topo_json};\n"
         )
         script = QWebEngineScript()
