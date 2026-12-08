@@ -1,97 +1,134 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="nordic">
+<html lang="ru" data-theme="lavender">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ГеоМастер — 195 стран · SM-2</title>
 <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 <style>
-  :root, [data-theme="nordic"] {
-    --bg: #0b0f19;
-    --surface: #111827;
-    --surface-2: #1a2335;
-    --surface-hover: #243047;
-    --border: rgba(255,255,255,0.08);
-    --border-strong: rgba(255,255,255,0.16);
+  :root, [data-theme="lavender"] {
+    --bg: #eef0fb;
+    --surface: #ffffff;
+    --surface-2: #f4f5fc;
+    --surface-hover: #e9ecfa;
+    --border: rgba(124,77,255,0.09);
+    --border-strong: rgba(124,77,255,0.22);
+    --text: #1e1b4b;
+    --muted: #7c82a1;
+    --primary: #7c4dff;
+    --primary-2: #5b3df5;
+    --primary-hover: #6a3de8;
+    --primary-text: #ffffff;
+    --emerald: #10b981;
+    --emerald-bg: rgba(16,185,129,0.12);
+    --emerald-bd: rgba(16,185,129,0.35);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245,158,11,0.12);
+    --amber-bd: rgba(245,158,11,0.35);
+    --rose: #f43f5e;
+    --rose-bg: rgba(244,63,94,0.10);
+    --rose-bd: rgba(244,63,94,0.35);
+    --violet: #7c4dff;
+    --ocean-1: #e4e8fb;
+    --ocean-2: #d8dff8;
+    --land: #ffffff;
+    --land-stroke: #c7cef2;
+    --land-hover: #c4b5fd;
+    --shadow: 0 14px 38px rgba(91,61,245,0.08);
+    --shadow-pill: 0 8px 20px rgba(124,77,255,0.28);
+  }
+  [data-theme="nordic"] {
+    --bg: #0d111d;
+    --surface: #161c2e;
+    --surface-2: #1f2740;
+    --surface-hover: #283252;
+    --border: rgba(255,255,255,0.06);
+    --border-strong: rgba(255,255,255,0.14);
     --text: #f8fafc;
     --muted: #94a3b8;
     --primary: #38bdf8;
+    --primary-2: #6366f1;
     --primary-hover: #0ea5e9;
-    --primary-text: #08121e;
+    --primary-text: #ffffff;
     --emerald: #34d399;
     --emerald-bg: rgba(16,185,129,0.14);
-    --emerald-bd: rgba(52,211,153,0.45);
+    --emerald-bd: rgba(52,211,153,0.40);
     --amber: #fbbf24;
     --amber-bg: rgba(245,158,11,0.14);
-    --amber-bd: rgba(251,191,36,0.45);
+    --amber-bd: rgba(251,191,36,0.40);
     --rose: #fb7185;
     --rose-bg: rgba(244,63,94,0.14);
-    --rose-bd: rgba(251,113,133,0.45);
+    --rose-bd: rgba(251,113,133,0.40);
     --violet: #a78bfa;
-    --ocean-1: #070b14;
-    --ocean-2: #0f172a;
-    --land: #1e293b;
-    --land-stroke: #475569;
-    --land-hover: #0369a1;
-    --shadow: 0 18px 45px rgba(0,0,0,0.42);
+    --ocean-1: #090d17;
+    --ocean-2: #11182b;
+    --land: #1f2942;
+    --land-stroke: #3b4b70;
+    --land-hover: #38bdf8;
+    --shadow: 0 18px 42px rgba(0,0,0,0.40);
+    --shadow-pill: 0 8px 20px rgba(56,189,248,0.24);
   }
   [data-theme="geopulse"] {
     --bg: #09061a;
     --surface: #161036;
     --surface-2: #221952;
     --surface-hover: #2f236e;
-    --border: rgba(165,180,252,0.14);
-    --border-strong: rgba(165,180,252,0.28);
+    --border: rgba(165,180,252,0.10);
+    --border-strong: rgba(165,180,252,0.24);
     --text: #f8fafc;
     --muted: #a5b4fc;
     --primary: #7be82e;
+    --primary-2: #22c55e;
     --primary-hover: #65cc20;
     --primary-text: #09061a;
     --emerald: #7be82e;
     --emerald-bg: rgba(123,232,46,0.14);
-    --emerald-bd: rgba(123,232,46,0.5);
+    --emerald-bd: rgba(123,232,46,0.45);
     --amber: #fbbf24;
     --amber-bg: rgba(251,191,36,0.14);
-    --amber-bd: rgba(251,191,36,0.5);
+    --amber-bd: rgba(251,191,36,0.45);
     --rose: #fb7185;
     --rose-bg: rgba(251,113,133,0.14);
-    --rose-bd: rgba(251,113,133,0.5);
+    --rose-bd: rgba(251,113,133,0.45);
     --violet: #c084fc;
     --ocean-1: #070414;
     --ocean-2: #120c2e;
     --land: #241a54;
     --land-stroke: #4c3b9e;
     --land-hover: #433391;
-    --shadow: 0 18px 45px rgba(5,2,18,0.55);
+    --shadow: 0 18px 45px rgba(5,2,18,0.52);
+    --shadow-pill: 0 8px 20px rgba(123,232,46,0.24);
   }
   [data-theme="editorial"] {
-    --bg: #f7f5f0;
+    --bg: #f6f3ec;
     --surface: #ffffff;
     --surface-2: #f1ece2;
     --surface-hover: #e6dfd0;
-    --border: rgba(20,33,61,0.10);
-    --border-strong: rgba(20,33,61,0.22);
+    --border: rgba(20,33,61,0.07);
+    --border-strong: rgba(20,33,61,0.18);
     --text: #14213d;
     --muted: #64748b;
-    --primary: #14213d;
-    --primary-hover: #1e3a5f;
+    --primary: #1e3a5f;
+    --primary-2: #14213d;
+    --primary-hover: #274c77;
     --primary-text: #ffffff;
     --emerald: #059669;
     --emerald-bg: rgba(5,150,105,0.10);
-    --emerald-bd: rgba(5,150,105,0.40);
+    --emerald-bd: rgba(5,150,105,0.35);
     --amber: #b45309;
     --amber-bg: rgba(217,119,6,0.12);
-    --amber-bd: rgba(217,119,6,0.42);
+    --amber-bd: rgba(217,119,6,0.38);
     --rose: #be123c;
     --rose-bg: rgba(225,29,72,0.10);
-    --rose-bd: rgba(225,29,72,0.40);
+    --rose-bd: rgba(225,29,72,0.35);
     --violet: #6d28d9;
-    --ocean-1: #e0ecf8;
-    --ocean-2: #cde0f5;
-    --land: #f3efe6;
-    --land-stroke: #94a3b8;
+    --ocean-1: #e4eef9;
+    --ocean-2: #d2e3f6;
+    --land: #ffffff;
+    --land-stroke: #cbd5e1;
     --land-hover: #fde68a;
     --shadow: 0 14px 36px rgba(20,33,61,0.08);
+    --shadow-pill: 0 8px 20px rgba(20,33,61,0.20);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -126,8 +163,8 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 4px;
-    border-radius: 14px;
+    padding: 5px;
+    border-radius: 999px;
     background: var(--bg);
     border: 1px solid var(--border);
   }
@@ -137,36 +174,43 @@
     color: var(--muted);
     font-size: 13px;
     font-weight: 600;
-    padding: 7px 14px;
-    border-radius: 10px;
+    padding: 8px 16px;
+    border-radius: 999px;
     cursor: pointer;
     white-space: nowrap;
-    transition: all 0.16s ease;
+    transition: all 0.18s ease;
   }
   .nav-btn:hover { color: var(--text); background: var(--surface-2); }
-  .nav-btn.active { background: var(--primary); color: var(--primary-text); font-weight: 700; }
+  .nav-btn.active {
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    color: var(--primary-text);
+    font-weight: 700;
+    box-shadow: var(--shadow-pill);
+  }
 
   .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .btn {
     border: 1px solid var(--border);
-    background: var(--surface-2);
+    background: var(--surface);
     color: var(--text);
     font-size: 12.5px;
     font-weight: 600;
-    padding: 7px 13px;
-    border-radius: 10px;
+    padding: 8px 16px;
+    border-radius: 999px;
     cursor: pointer;
     white-space: nowrap;
-    transition: all 0.16s ease;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+    transition: all 0.18s ease;
   }
-  .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); transform: translateY(-1px); }
   .btn-primary {
-    background: var(--primary);
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
     color: var(--primary-text);
     border-color: transparent;
     font-weight: 700;
+    box-shadow: var(--shadow-pill);
   }
-  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:hover { filter: brightness(1.06); }
   .btn-save {
     background: var(--emerald-bg);
     color: var(--emerald);
@@ -234,7 +278,7 @@
   .card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 20px;
+    border-radius: 26px;
     box-shadow: var(--shadow);
   }
 
@@ -294,8 +338,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 15px 18px;
-    border-radius: 14px;
+    padding: 15px 20px;
+    border-radius: 18px;
     border: 1.5px solid var(--border);
     background: var(--surface-2);
     color: var(--text);
@@ -303,7 +347,7 @@
     font-weight: 600;
     text-align: left;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: all 0.18s ease;
   }
   .choice-btn:hover:not(:disabled) {
     border-color: var(--primary);
@@ -486,6 +530,7 @@
   <div class="header-actions">
     <button class="btn btn-save" onclick="openStorage(0)">Память</button>
     <select class="btn" id="theme-select" onchange="setTheme(this.value)" title="Выбор темы">
+      <option value="lavender">Lavender Air</option>
       <option value="nordic">Nordic Dark</option>
       <option value="geopulse">GeoPulse Pro</option>
       <option value="editorial">Editorial Atlas</option>
@@ -634,7 +679,7 @@ function openStorage(tab) { if (qtBridge) qtBridge.openStorage(tab); }
 function openUpdates() { if (qtBridge) qtBridge.openUpdates(); }
 
 function setTheme(key) {
-  const valid = ["nordic", "geopulse", "editorial"].includes(key) ? key : "nordic";
+  const valid = ["lavender", "nordic", "geopulse", "editorial"].includes(key) ? key : "lavender";
   document.documentElement.setAttribute("data-theme", valid);
   const sel = document.getElementById("theme-select");
   if (sel) sel.value = valid;
