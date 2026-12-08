@@ -1087,6 +1087,21 @@ function playSfx(ok) {
     osc.start(); osc.stop(audioCtx.currentTime + 0.13);
   } catch (e) {}
 }
+function playTap(freq = 540) {
+  if (!uiPrefs.sfx) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.12, audioCtx.currentTime + 0.045);
+    gain.gain.setValueAtTime(0.032, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.055);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.06);
+  } catch (e) {}
+}
 function toggleSfx() {
   uiPrefs.sfx = !uiPrefs.sfx;
   document.getElementById("btn-sfx").textContent = uiPrefs.sfx ? "Вкл" : "Выкл";
@@ -1097,6 +1112,7 @@ async function setDailyLimit(lim) {
   await apiPost("/api/settings", { dailyNewLimit: Number(lim) });
 }
 function setTheme(key) {
+  playTap(620);
   const valid = ["lavender", "nordic", "geopulse", "editorial"].includes(key) ? key : "lavender";
   uiPrefs.theme = valid;
   document.documentElement.setAttribute("data-theme", valid);
@@ -1169,6 +1185,7 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
 });
 
 function switchTab(tab) {
+  playTap(560);
   state.tab = tab;
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
@@ -1320,6 +1337,7 @@ async function finishQuizAnswer(extra, clickedIdx) {
 
 async function rateQuiz(qVal) {
   if (!state.quizQ) return;
+  playTap(480 + qVal * 95);
   await apiPost("/api/rate", { deck: state.tab, countryCode: state.quizQ.country.code, quality: qVal });
   refreshTelemetry();
   loadQuizQuestion();
@@ -1561,15 +1579,21 @@ async function loadStatsDashboard() {
   }
   document.getElementById("activity-heatmap").innerHTML = cells.join("");
 
-  // Render 7-day Forecast Chart
+  // Render 7-day Forecast Chart (supports both number arrays and {label, count} objects)
   const dayNames = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
-  const fc = Array.isArray(st.forecast) && st.forecast.length >= 7
+  const rawFc = Array.isArray(st.forecast) && st.forecast.length >= 7
     ? st.forecast.slice(0, 7)
     : [st.due || 0, Math.round((st.learning || 0) * 0.6), Math.round((st.learning || 0) * 0.4), 0, 0, 0, 0];
-  const maxFc = Math.max(1, ...fc);
-  document.getElementById("forecast-bars").innerHTML = fc.map((val, idx) => {
+  const fc = rawFc.map((item, idx) => {
     const d = new Date(); d.setDate(d.getDate() + idx);
-    const lbl = idx === 0 ? "Сег" : dayNames[d.getDay()];
+    const defaultLbl = idx === 0 ? "Сег" : dayNames[d.getDay()];
+    if (item && typeof item === "object") {
+      return { val: Number(item.count ?? item.due ?? item.value ?? 0), lbl: item.label || defaultLbl };
+    }
+    return { val: Number(item || 0), lbl: defaultLbl };
+  });
+  const maxFc = Math.max(1, ...fc.map(x => x.val));
+  document.getElementById("forecast-bars").innerHTML = fc.map(({ val, lbl }) => {
     const h = Math.max(8, Math.round(val * 82 / maxFc));
     return `<div class="fc-col"><span class="fc-cnt">${val}</span><div class="fc-bar" style="height:${h}px"></div><span class="fc-day">${lbl}</span></div>`;
   }).join("");
