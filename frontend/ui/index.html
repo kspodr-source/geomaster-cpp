@@ -204,19 +204,27 @@
     box-shadow: var(--shadow-pill);
   }
 
-  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  :root {
+    --glass-alpha: 84%;
+    --glass-blur: 24px;
+  }
+  .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; position: relative; }
   .btn {
     border: 1px solid var(--border);
-    background: var(--surface);
+    background: color-mix(in srgb, var(--surface-2) 72%, transparent);
     color: var(--text);
     font-size: 12.5px;
     font-weight: 600;
-    padding: 8px 16px;
-    border-radius: 999px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 11px;
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.04);
-    transition: all 0.18s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.16s ease;
   }
   .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); transform: translateY(-1px); }
   .btn-primary {
@@ -227,6 +235,46 @@
     box-shadow: var(--shadow-pill);
   }
   .btn-primary:hover { filter: brightness(1.06); }
+
+  /* Floating Appearance Popover */
+  .appear-popover {
+    display: none;
+    position: fixed;
+    top: 64px;
+    right: 22px;
+    width: 310px;
+    padding: 18px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.38);
+    z-index: 999;
+    flex-direction: column;
+    gap: 14px;
+    animation: fadeUp 0.18s ease;
+  }
+  .appear-popover.open { display: flex; }
+  .pop-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .theme-opt {
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .theme-opt:hover { border-color: var(--border-strong); }
+  .theme-opt.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 18%, var(--surface-2)); color: var(--primary); }
+  .slider-row { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; }
+  .slider-head { display: flex; justify-content: space-between; color: var(--muted); }
+  .slider-row input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
   .btn-save {
     background: var(--emerald-bg);
     color: var(--emerald);
@@ -292,9 +340,9 @@
   .view.active { display: flex; flex-direction: column; animation: fadeUp 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 
   .card {
-    background: color-mix(in srgb, var(--surface) 86%, transparent);
-    backdrop-filter: blur(24px) saturate(155%);
-    -webkit-backdrop-filter: blur(24px) saturate(155%);
+    background: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(155%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(155%);
     border: 1px solid var(--border);
     border-radius: 26px;
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), var(--shadow);
@@ -540,17 +588,35 @@
     <button class="nav-btn" data-tab="atlas">Справочник</button>
   </nav>
   <div class="header-actions">
-    <button class="btn btn-save" onclick="openStorage(0)">Память</button>
-    <select class="btn" id="theme-select" onchange="setTheme(this.value)" title="Выбор темы">
-      <option value="lavender">Lavender Air</option>
-      <option value="nordic">Nordic Dark</option>
-      <option value="geopulse">GeoPulse Pro</option>
-      <option value="editorial">Editorial Atlas</option>
-    </select>
+    <button class="btn" onclick="openStorage(0)">Память</button>
+    <button class="btn" id="btn-appear" onclick="toggleAppearPopover(event)">Вид</button>
     <button class="btn" onclick="openUpdates()">Обновления</button>
     <button class="btn" onclick="openStorage(1)">Кабинет</button>
   </div>
 </header>
+
+<div class="appear-popover" id="appear-popover" onclick="event.stopPropagation()">
+  <div class="pop-title">Тема оформления</div>
+  <div class="theme-grid">
+    <button class="theme-opt" data-t="lavender" onclick="setTheme('lavender')">Lavender Air</button>
+    <button class="theme-opt" data-t="nordic" onclick="setTheme('nordic')">Nordic Dark</button>
+    <button class="theme-opt" data-t="geopulse" onclick="setTheme('geopulse')">GeoPulse Pro</button>
+    <button class="theme-opt" data-t="editorial" onclick="setTheme('editorial')">Editorial Atlas</button>
+  </div>
+  <div class="pop-title">Прозрачность и стекло</div>
+  <div class="slider-row">
+    <div class="slider-head"><span>Плотность карточек</span><span id="val-alpha">84%</span></div>
+    <input type="range" id="rng-alpha" min="35" max="100" value="84" oninput="setGlassAlpha(this.value)" />
+  </div>
+  <div class="slider-row">
+    <div class="slider-head"><span>Размытие (Blur)</span><span id="val-blur">24px</span></div>
+    <input type="range" id="rng-blur" min="0" max="40" value="24" oninput="setGlassBlur(this.value)" />
+  </div>
+  <div class="slider-row">
+    <div class="slider-head"><span>Прозрачность окна</span><span id="val-win">100%</span></div>
+    <input type="range" id="rng-win" min="70" max="100" value="100" oninput="setWinOpacity(this.value)" />
+  </div>
+</div>
 
 <div class="filter-bar">
   <div class="region-pills" id="region-pills"></div>
@@ -690,16 +756,44 @@ if (typeof QWebChannel !== "undefined" && window.qt && window.qt.webChannelTrans
 function openStorage(tab) { if (qtBridge) qtBridge.openStorage(tab); }
 function openUpdates() { if (qtBridge) qtBridge.openUpdates(); }
 
+function toggleAppearPopover(e) {
+  e.stopPropagation();
+  document.getElementById("appear-popover").classList.toggle("open");
+}
+window.addEventListener("click", () => {
+  const pop = document.getElementById("appear-popover");
+  if (pop) pop.classList.remove("open");
+});
+
 function setTheme(key) {
   const valid = ["lavender", "nordic", "geopulse", "editorial"].includes(key) ? key : "lavender";
   document.documentElement.setAttribute("data-theme", valid);
-  const sel = document.getElementById("theme-select");
-  if (sel) sel.value = valid;
+  document.querySelectorAll(".theme-opt").forEach(b => b.classList.toggle("active", b.dataset.t === valid));
   try { localStorage.setItem("geomaster_theme", valid); } catch (e) {}
 }
+function setGlassAlpha(v) {
+  document.documentElement.style.setProperty("--glass-alpha", v + "%");
+  document.getElementById("val-alpha").textContent = v + "%";
+  document.getElementById("rng-alpha").value = v;
+  try { localStorage.setItem("geomaster_alpha", v); } catch (e) {}
+}
+function setGlassBlur(v) {
+  document.documentElement.style.setProperty("--glass-blur", v + "px");
+  document.getElementById("val-blur").textContent = v + "px";
+  document.getElementById("rng-blur").value = v;
+  try { localStorage.setItem("geomaster_blur", v); } catch (e) {}
+}
+function setWinOpacity(v) {
+  document.getElementById("val-win").textContent = v + "%";
+  document.getElementById("rng-win").value = v;
+  if (qtBridge && qtBridge.setWindowOpacity) qtBridge.setWindowOpacity(Number(v) / 100);
+  try { localStorage.setItem("geomaster_win_op", v); } catch (e) {}
+}
 try {
-  const savedTheme = localStorage.getItem("geomaster_theme");
-  if (savedTheme) setTheme(savedTheme);
+  setTheme(localStorage.getItem("geomaster_theme") || "lavender");
+  const sa = localStorage.getItem("geomaster_alpha"); if (sa) setGlassAlpha(sa);
+  const sb = localStorage.getItem("geomaster_blur"); if (sb) setGlassBlur(sb);
+  const sw = localStorage.getItem("geomaster_win_op"); if (sw) setTimeout(() => setWinOpacity(sw), 400);
 } catch (e) {}
 
 const REGIONS = [

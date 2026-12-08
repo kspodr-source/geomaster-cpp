@@ -40,6 +40,10 @@ class UiBridge(QObject):
     def openUpdates(self) -> None:
         self._win.open_updates_modal()
 
+    @Slot(float)
+    def setWindowOpacity(self, val: float) -> None:
+        self._win.setWindowOpacity(max(0.65, min(1.0, float(val))))
+
 
 class GeoMasterWindow(QMainWindow):
     def __init__(self, api_url: str) -> None:
