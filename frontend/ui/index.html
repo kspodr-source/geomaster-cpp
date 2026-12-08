@@ -879,31 +879,22 @@
         </div>
       </div>
 
-      <div class="right-col">
-        <aside class="card side-card">
-          <div class="side-title">Прогресс освоения</div>
-          <div class="ring-wrap">
-            <svg viewBox="0 0 148 148">
-              <circle class="ring-bg" cx="74" cy="74" r="60"></circle>
-              <circle class="ring-fg" id="ring-fg" cx="74" cy="74" r="60" stroke-dasharray="376.99" stroke-dashoffset="376.99"></circle>
-            </svg>
-            <div class="ring-val" id="ring-val">0%</div>
-          </div>
-          <div class="stat-list">
-            <div class="stat-row"><span>Освоено</span><span id="st-mastered">0 / 585</span></div>
-            <div class="stat-row"><span>На повторении</span><span id="st-due">0</span></div>
-            <div class="stat-row"><span>Текущая серия</span><span id="st-streak">0</span></div>
-          </div>
-          <button class="btn" style="width:100%" id="btn-filter-quiz" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
-        </aside>
-
-        <div class="card photo-card">
-          <div class="side-title" style="padding: 2px 4px;">Фото страны</div>
-          <div class="photo-frame">
-            <img id="q-hero-img" class="quiz-hero-img" alt="" />
-          </div>
+      <aside class="card side-card">
+        <div class="side-title">Прогресс освоения</div>
+        <div class="ring-wrap">
+          <svg viewBox="0 0 148 148">
+            <circle class="ring-bg" cx="74" cy="74" r="60"></circle>
+            <circle class="ring-fg" id="ring-fg" cx="74" cy="74" r="60" stroke-dasharray="376.99" stroke-dashoffset="376.99"></circle>
+          </svg>
+          <div class="ring-val" id="ring-val">0%</div>
         </div>
-      </div>
+        <div class="stat-list">
+          <div class="stat-row"><span>Освоено</span><span id="st-mastered">0 / 585</span></div>
+          <div class="stat-row"><span>На повторении</span><span id="st-due">0</span></div>
+          <div class="stat-row"><span>Текущая серия</span><span id="st-streak">0</span></div>
+        </div>
+        <button class="btn" style="width:100%" id="btn-filter-quiz" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
+      </aside>
     </div>
   </section>
 
@@ -1187,7 +1178,6 @@ async function loadQuizQuestion() {
   document.getElementById("q-srs").textContent = reps === 0 ? "Новая карточка" : `Повторений: ${reps}`;
   document.getElementById("q-flag").src = `https://flagcdn.com/w320/${(c.code||"").toLowerCase()}.png`;
   document.getElementById("q-prompt").textContent = state.tab === "capital" ? (c.name || "—") : "Чей это флаг?";
-  loadCountryPhoto(c);
 
   const grid = document.getElementById("choices-grid");
   const typing = document.getElementById("typing-row");
