@@ -11,7 +11,7 @@ import json
 import os
 import sys
 
-from PySide6.QtCore import QObject, QUrl, Slot
+from PySide6.QtCore import QObject, Qt, QUrl, Slot
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -103,6 +103,7 @@ class GeoMasterWindow(QMainWindow):
         self.setWindowOpacity(max(0.65, min(1.0, win_op)))
 
         self.web = QWebEngineView(self)
+        self.web.setContextMenuPolicy(Qt.NoContextMenu)
         s = self.web.settings()
         s.setAttribute(QWebEngineSettings.LocalContentCanAccessRemoteUrls, True)
         s.setAttribute(QWebEngineSettings.LocalContentCanAccessFileUrls, True)
