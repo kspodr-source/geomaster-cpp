@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:${PATH:-}"
+export NO_PROXY="127.0.0.1,localhost"
+export no_proxy="127.0.0.1,localhost"
+export TK_SILENCE_DEPRECATION=1
+
+PROJECT_DIR="/Users/kirill/Projects/geomaster_cpp_python"
+cd "$PROJECT_DIR"
+
+exec /usr/bin/python3 "$PROJECT_DIR/run.py" >> /tmp/geomaster_app.log 2>&1
