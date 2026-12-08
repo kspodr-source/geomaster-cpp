@@ -812,6 +812,7 @@
   <nav class="nav-pills">
     <button class="nav-btn active" data-tab="capital">Столицы</button>
     <button class="nav-btn" data-tab="flag">Флаги</button>
+    <button class="nav-btn" data-tab="silhouette">Силуэты</button>
     <button class="nav-btn" data-tab="map">Карта</button>
     <button class="nav-btn" data-tab="srs">Прогресс</button>
     <button class="nav-btn" data-tab="atlas">Справочник</button>
@@ -895,7 +896,10 @@
           <span class="badge-region" id="q-region">—</span>
           <span class="badge-srs" id="q-srs">Новая карточка</span>
         </div>
-        <div class="flag-wrap"><img id="q-flag" class="flag-img" alt="" /></div>
+        <div class="flag-wrap">
+          <img id="q-flag" class="flag-img" alt="" />
+          <svg id="q-silhouette" width="260" height="154" viewBox="0 0 260 154" style="display:none; filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--primary) 35%, transparent));"></svg>
+        </div>
         <div class="quiz-prompt" id="q-prompt">—</div>
         <div class="choices-grid" id="choices-grid"></div>
         <div class="typing-row" id="typing-row">
@@ -1189,9 +1193,10 @@ function switchTab(tab) {
   state.tab = tab;
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-  if (tab === "capital" || tab === "flag") {
+  if (tab === "capital" || tab === "flag" || tab === "silhouette") {
     document.getElementById("view-quiz").classList.add("active");
-    document.getElementById("quiz-title").textContent = tab === "capital" ? "Столицы мира" : "Флаги мира";
+    const titles = { capital: "Столицы мира", flag: "Флаги мира", silhouette: "Страна по силуэту" };
+    document.getElementById("quiz-title").textContent = titles[tab];
     loadQuizQuestion();
   } else if (tab === "map") {
     document.getElementById("view-map").classList.add("active");
@@ -1266,21 +1271,69 @@ async function loadCountryPhoto(country) {
   }
 }
 
+let topoFeaturesByNum = null;
+function getCountryFeature(country) {
+  if (!topoFeaturesByNum && window.WORLD_TOPO && typeof topojson !== "undefined") {
+    topoFeaturesByNum = {};
+    const fc = topojson.feature(window.WORLD_TOPO, window.WORLD_TOPO.objects.countries);
+    fc.features.forEach(f => { topoFeaturesByNum[String(f.id || "").padStart(3, "0")] = f; });
+  }
+  if (!topoFeaturesByNum || !country || !country.num) return null;
+  return topoFeaturesByNum[String(country.num).padStart(3, "0")] || null;
+}
+
+function renderSilhouette(country) {
+  const svg = d3.select("#q-silhouette");
+  svg.selectAll("*").remove();
+  const feat = getCountryFeature(country);
+  if (!feat) return false;
+  const proj = d3.geoMercator().fitExtent([[16, 12], [244, 142]], feat);
+  const path = d3.geoPath(proj)(feat);
+  svg.append("path")
+    .attr("d", path)
+    .attr("fill", "var(--primary)")
+    .attr("stroke", "var(--text)")
+    .attr("stroke-opacity", "0.25")
+    .attr("stroke-width", "1.1");
+  return true;
+}
+
 async function loadQuizQuestion() {
   state.answered = false;
   document.getElementById("quiz-fb").classList.remove("show");
   const inp = document.getElementById("typing-input");
   inp.value = ""; inp.disabled = false;
 
-  const q = await apiGet("/api/question?deck=" + state.tab);
-  state.quizQ = q;
-  const c = q.country || {};
-  document.getElementById("q-region").textContent = c.region || "";
-  const reps = (q.card && q.card.reps) || 0;
-  document.getElementById("q-srs").textContent = reps === 0 ? "Новая карточка" : `Повторений: ${reps}`;
-  document.getElementById("q-flag").src = `https://flagcdn.com/w320/${(c.code||"").toLowerCase()}.png`;
-  document.getElementById("q-prompt").textContent = state.tab === "capital" ? (c.name || "—") : "Чей это флаг?";
+  const flagEl = document.getElementById("q-flag");
+  const silEl = document.getElementById("q-silhouette");
 
+  if (state.tab === "silhouette") {
+    const pool = state.countries.filter(c => (state.region === "ALL" || c.region === state.region) && getCountryFeature(c));
+    if (!pool.length) return;
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const others = state.countries.filter(c => c.code !== target.code).sort(() => Math.random() - 0.5).slice(0, 3);
+    const choices = [target, ...others].sort(() => Math.random() - 0.5).map(c => ({ code: c.code, label: c.name }));
+    state.quizQ = { country: target, choices, card: { reps: 0 } };
+    document.getElementById("q-region").textContent = target.region || "";
+    document.getElementById("q-srs").textContent = "Силуэт";
+    flagEl.style.display = "none";
+    silEl.style.display = "block";
+    renderSilhouette(target);
+    document.getElementById("q-prompt").textContent = "Какая это страна?";
+  } else {
+    flagEl.style.display = "block";
+    silEl.style.display = "none";
+    const q = await apiGet("/api/question?deck=" + state.tab);
+    state.quizQ = q;
+    const c = q.country || {};
+    document.getElementById("q-region").textContent = c.region || "";
+    const reps = (q.card && q.card.reps) || 0;
+    document.getElementById("q-srs").textContent = reps === 0 ? "Новая карточка" : `Повторений: ${reps}`;
+    flagEl.src = `https://flagcdn.com/w320/${(c.code||"").toLowerCase()}.png`;
+    document.getElementById("q-prompt").textContent = state.tab === "capital" ? (c.name || "—") : "Чей это флаг?";
+  }
+
+  const q = state.quizQ;
   const grid = document.getElementById("choices-grid");
   const typing = document.getElementById("typing-row");
   if (state.inputMode === "choice") {
@@ -1314,8 +1367,17 @@ async function submitTyping() {
 async function finishQuizAnswer(extra, clickedIdx) {
   state.answered = true;
   const c = state.quizQ.country || {};
-  const res = await apiPost("/api/answer", { deck: state.tab, countryCode: c.code, ...extra });
-  const ok = !!(res.isOk ?? res.correct);
+  let ok = false;
+  if (state.tab === "silhouette") {
+    if (extra.clickedCode) ok = extra.clickedCode === c.code;
+    else if (extra.typedText) {
+      const norm = s => s.toLowerCase().replace(/ё/g, "е").replace(/[^а-яa-z0-9]/g, "");
+      ok = norm(extra.typedText) === norm(c.name);
+    }
+  } else {
+    const res = await apiPost("/api/answer", { deck: state.tab, countryCode: c.code, ...extra });
+    ok = !!(res.isOk ?? res.correct);
+  }
   playSfx(ok);
   recordActivityTick();
 
@@ -1330,7 +1392,7 @@ async function finishQuizAnswer(extra, clickedIdx) {
   title.textContent = ok ? "Верно" : "Ошибка";
   title.className = "fb-title " + (ok ? "ok" : "err");
   document.getElementById("fb-detail").textContent = `${c.name} — столица ${c.capital} (${c.region})`;
-  document.getElementById("quiz-srs-grid").style.display = state.sessionMode === "srs" ? "grid" : "none";
+  document.getElementById("quiz-srs-grid").style.display = (state.sessionMode === "srs" && state.tab !== "silhouette") ? "grid" : "none";
   document.getElementById("quiz-fb").classList.add("show");
   refreshTelemetry();
 }
@@ -1613,7 +1675,7 @@ document.getElementById("typing-input").addEventListener("keydown", (e) => {
 window.addEventListener("keydown", (e) => {
   // macOS Cmd+1..5 tab switching & Cmd+K quick Atlas search
   if (e.metaKey || e.ctrlKey) {
-    const tabMap = { "1": "capital", "2": "flag", "3": "map", "4": "srs", "5": "atlas" };
+    const tabMap = { "1": "capital", "2": "flag", "3": "silhouette", "4": "map", "5": "srs", "6": "atlas" };
     if (tabMap[e.key]) { e.preventDefault(); switchTab(tabMap[e.key]); return; }
     if (e.key.toLowerCase() === "k") {
       e.preventDefault();
