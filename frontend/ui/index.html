@@ -478,56 +478,45 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }
   .quiz-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
 
-  .quiz-card { overflow: hidden; display: flex; flex-direction: column; }
-  .quiz-hero {
-    position: relative;
-    height: 168px;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 26%, var(--surface-2)), color-mix(in srgb, var(--violet) 22%, var(--bg)));
-    overflow: hidden;
+  .quiz-card { padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+  .quiz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; }
+  .badge-region {
+    color: var(--primary);
+    background: var(--surface-2);
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .badge-srs { color: var(--muted); }
+  .flag-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 132px;
+  }
+  .flag-img {
+    height: 126px;
+    max-width: 240px;
+    object-fit: cover;
+    border-radius: 14px;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+  }
+  .right-col { display: flex; flex-direction: column; gap: 18px; }
+  .photo-card { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .photo-frame {
+    width: 100%; height: 170px; border-radius: 16px; overflow: hidden;
+    background: var(--surface-2);
   }
   .quiz-hero-img {
     width: 100%; height: 100%; object-fit: cover;
     opacity: 0; transition: opacity 0.45s ease;
   }
   .quiz-hero-img.loaded { opacity: 1; }
-  .quiz-hero-scrim {
-    position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.05) 45%, var(--surface) 100%);
-  }
-  .quiz-meta {
-    position: absolute; top: 14px; left: 18px; right: 18px;
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 12px; font-weight: 700; z-index: 2;
-  }
-  .badge-region, .badge-srs {
-    color: #ffffff;
-    background: rgba(15, 23, 42, 0.52);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    padding: 5px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(255,255,255,0.18);
-  }
-  .quiz-body { padding: 0 28px 28px; display: flex; flex-direction: column; gap: 18px; }
-  .flag-wrap {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-top: -54px;
-    z-index: 3;
-  }
-  .flag-img {
-    height: 108px;
-    max-width: 210px;
-    object-fit: cover;
-    border-radius: 14px;
-    border: 3px solid var(--surface);
-    box-shadow: 0 12px 30px rgba(0,0,0,0.30);
-  }
   .quiz-prompt {
     text-align: center;
     font-size: 30px;
@@ -853,67 +842,68 @@
 <main>
   <!-- QUIZ VIEW -->
   <section class="view active" id="view-quiz">
+    <div class="quiz-head">
+      <div class="quiz-title" id="quiz-title">Столицы мира</div>
+      <div class="seg-toggle">
+        <button class="seg-btn active" id="mode-choice" onclick="setInputMode('choice')">4 варианта</button>
+        <button class="seg-btn" id="mode-typing" onclick="setInputMode('typing')">Ввод текста</button>
+      </div>
+    </div>
     <div class="quiz-grid">
-      <div>
-        <div class="quiz-head">
-          <div class="quiz-title" id="quiz-title">Столицы мира</div>
-          <div class="seg-toggle">
-            <button class="seg-btn active" id="mode-choice" onclick="setInputMode('choice')">4 варианта</button>
-            <button class="seg-btn" id="mode-typing" onclick="setInputMode('typing')">Ввод текста</button>
-          </div>
+      <div class="card quiz-card">
+        <div class="quiz-meta">
+          <span class="badge-region" id="q-region">—</span>
+          <span class="badge-srs" id="q-srs">Новая карточка</span>
         </div>
-        <div class="card quiz-card">
-          <div class="quiz-hero">
-            <img id="q-hero-img" class="quiz-hero-img" alt="" />
-            <div class="quiz-hero-scrim"></div>
-            <div class="quiz-meta">
-              <span class="badge-region" id="q-region">—</span>
-              <span class="badge-srs" id="q-srs">Новая карточка</span>
+        <div class="flag-wrap"><img id="q-flag" class="flag-img" alt="" /></div>
+        <div class="quiz-prompt" id="q-prompt">—</div>
+        <div class="choices-grid" id="choices-grid"></div>
+        <div class="typing-row" id="typing-row">
+          <input id="typing-input" class="text-input" placeholder="Введите ответ и нажмите Enter..." />
+          <button class="btn btn-primary" onclick="submitTyping()">Проверить</button>
+        </div>
+        <div class="feedback-box" id="quiz-fb">
+          <div class="feedback-top">
+            <div>
+              <div class="fb-title" id="fb-title"></div>
+              <div class="fb-detail" id="fb-detail"></div>
             </div>
+            <button class="btn btn-primary" onclick="loadQuizQuestion()">Дальше</button>
           </div>
-          <div class="quiz-body">
-            <div class="flag-wrap"><img id="q-flag" class="flag-img" alt="" /></div>
-            <div class="quiz-prompt" id="q-prompt">—</div>
-            <div class="choices-grid" id="choices-grid"></div>
-            <div class="typing-row" id="typing-row">
-              <input id="typing-input" class="text-input" placeholder="Введите ответ и нажмите Enter..." />
-              <button class="btn btn-primary" onclick="submitTyping()">Проверить</button>
-            </div>
-            <div class="feedback-box" id="quiz-fb">
-              <div class="feedback-top">
-                <div>
-                  <div class="fb-title" id="fb-title"></div>
-                  <div class="fb-detail" id="fb-detail"></div>
-                </div>
-                <button class="btn btn-primary" onclick="loadQuizQuestion()">Дальше</button>
-              </div>
-              <div class="srs-grid" id="quiz-srs-grid">
-                <button class="srs-btn srs-1" onclick="rateQuiz(1)">1 · Снова</button>
-                <button class="srs-btn srs-2" onclick="rateQuiz(2)">2 · Трудно</button>
-                <button class="srs-btn srs-3" onclick="rateQuiz(3)">3 · Хорошо</button>
-                <button class="srs-btn srs-4" onclick="rateQuiz(4)">4 · Легко</button>
-              </div>
-            </div>
+          <div class="srs-grid" id="quiz-srs-grid">
+            <button class="srs-btn srs-1" onclick="rateQuiz(1)">1 · Снова</button>
+            <button class="srs-btn srs-2" onclick="rateQuiz(2)">2 · Трудно</button>
+            <button class="srs-btn srs-3" onclick="rateQuiz(3)">3 · Хорошо</button>
+            <button class="srs-btn srs-4" onclick="rateQuiz(4)">4 · Легко</button>
           </div>
         </div>
       </div>
 
-      <aside class="card side-card">
-        <div class="side-title">Прогресс освоения</div>
-        <div class="ring-wrap">
-          <svg viewBox="0 0 148 148">
-            <circle class="ring-bg" cx="74" cy="74" r="60"></circle>
-            <circle class="ring-fg" id="ring-fg" cx="74" cy="74" r="60" stroke-dasharray="376.99" stroke-dashoffset="376.99"></circle>
-          </svg>
-          <div class="ring-val" id="ring-val">0%</div>
+      <div class="right-col">
+        <aside class="card side-card">
+          <div class="side-title">Прогресс освоения</div>
+          <div class="ring-wrap">
+            <svg viewBox="0 0 148 148">
+              <circle class="ring-bg" cx="74" cy="74" r="60"></circle>
+              <circle class="ring-fg" id="ring-fg" cx="74" cy="74" r="60" stroke-dasharray="376.99" stroke-dashoffset="376.99"></circle>
+            </svg>
+            <div class="ring-val" id="ring-val">0%</div>
+          </div>
+          <div class="stat-list">
+            <div class="stat-row"><span>Освоено</span><span id="st-mastered">0 / 585</span></div>
+            <div class="stat-row"><span>На повторении</span><span id="st-due">0</span></div>
+            <div class="stat-row"><span>Текущая серия</span><span id="st-streak">0</span></div>
+          </div>
+          <button class="btn" style="width:100%" id="btn-filter-quiz" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
+        </aside>
+
+        <div class="card photo-card">
+          <div class="side-title" style="padding: 2px 4px;">Фото страны</div>
+          <div class="photo-frame">
+            <img id="q-hero-img" class="quiz-hero-img" alt="" />
+          </div>
         </div>
-        <div class="stat-list">
-          <div class="stat-row"><span>Освоено</span><span id="st-mastered">0 / 585</span></div>
-          <div class="stat-row"><span>На повторении</span><span id="st-due">0</span></div>
-          <div class="stat-row"><span>Текущая серия</span><span id="st-streak">0</span></div>
-        </div>
-        <button class="btn" style="width:100%" id="btn-filter-quiz" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
-      </aside>
+      </div>
     </div>
   </section>
 
