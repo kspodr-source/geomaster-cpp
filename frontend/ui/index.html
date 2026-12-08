@@ -761,6 +761,39 @@
   }
   .limit-btn.active { background: var(--primary); color: var(--primary-text); border-color: transparent; }
   .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; }
+  .ach-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .ach-card {
+    padding: 14px 12px; border-radius: 16px; border: 1px solid var(--border);
+    background: var(--surface-2); display: flex; flex-direction: column; gap: 4px;
+    opacity: 0.45; transition: all 0.2s ease;
+  }
+  .ach-card.unlocked {
+    opacity: 1; border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 14%, var(--surface-2));
+  }
+  .ach-title { font-size: 13px; font-weight: 700; }
+  .ach-desc { font-size: 11px; color: var(--muted); }
+  .weak-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .weak-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 12px; border-radius: 999px; cursor: pointer;
+    background: var(--rose-bg); border: 1px solid var(--rose-bd);
+    color: var(--text); font-size: 12.5px; font-weight: 600;
+  }
+  .weak-chip img { width: 20px; height: 14px; border-radius: 3px; object-fit: cover; }
+  @keyframes cardSwap {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .card-swap { animation: cardSwap 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+  body.zen-mode header, body.zen-mode .side-card, body.zen-mode .quiz-head { display: none !important; }
+  body.zen-mode .quiz-grid { grid-template-columns: 1fr; max-width: 760px; margin: 24px auto 0; }
+  .facts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fact-pill {
+    padding: 8px 10px; border-radius: 11px; background: var(--bg); border: 1px solid var(--border);
+    font-size: 11.5px; font-weight: 600;
+  }
+  .fact-pill span { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
   .reg-card { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
   .reg-row { display: grid; grid-template-columns: 140px 1fr 56px; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; }
   .bar-track { height: 9px; border-radius: 999px; background: var(--bg); overflow: hidden; }
@@ -920,6 +953,25 @@
     <span>Звуки интерфейса</span>
     <button class="btn" style="height:28px;padding:0 12px;font-size:11.5px;" id="btn-sfx" onclick="toggleSfx()">Вкл</button>
   </div>
+  <div class="toggle-row">
+    <span>Сетка меридианов</span>
+    <button class="btn" style="height:28px;padding:0 12px;font-size:11.5px;" id="btn-grid" onclick="toggleGlobeGrid()">Выкл</button>
+  </div>
+  <div class="toggle-row">
+    <span>Тень дня и ночи</span>
+    <button class="btn" style="height:28px;padding:0 12px;font-size:11.5px;" id="btn-night" onclick="toggleGlobeNight()">Выкл</button>
+  </div>
+  <div class="toggle-row">
+    <span>Свой акцент</span>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <input type="color" id="inp-accent" value="#7c4dff" style="width:30px;height:26px;border:none;background:transparent;cursor:pointer;" oninput="setCustomAccent(this.value)" />
+      <button class="btn" style="height:26px;padding:0 9px;font-size:11px;" onclick="setCustomAccent('')">Сброс</button>
+    </div>
+  </div>
+  <div class="toggle-row">
+    <span>Zen-режим (Cmd + .)</span>
+    <button class="btn" style="height:28px;padding:0 12px;font-size:11.5px;" id="btn-zen" onclick="toggleZenMode()">Выкл</button>
+  </div>
 </div>
 
 <div class="app-body">
@@ -1024,7 +1076,10 @@
   <section class="view" id="view-srs">
     <div class="quiz-head">
       <div class="quiz-title">Прогресс и интервальное повторение (SM-2)</div>
-      <button class="btn btn-primary" onclick="openStorage(2)">Экспорт в Anki (CSV)</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="exportStatsPng()">Сохранить PNG</button>
+        <button class="btn btn-primary" onclick="openStorage(2)">Экспорт в Anki (CSV)</button>
+      </div>
     </div>
     <div class="kpi-grid">
       <div class="card kpi-card"><div class="kpi-label">Новые карточки</div><div class="kpi-val" style="color:var(--primary)" id="kpi-new">0</div></div>
@@ -1045,9 +1100,17 @@
         <div class="forecast-bars" id="forecast-bars"></div>
       </div>
     </div>
-    <div class="card reg-card">
+    <div class="card reg-card" style="margin-bottom:18px;">
       <div style="font-size:15px;font-weight:700;">Прогресс по регионам</div>
       <div id="reg-bars"></div>
+    </div>
+    <div class="card reg-card" style="margin-bottom:18px;">
+      <div style="font-size:15px;font-weight:700;">Достижения</div>
+      <div class="ach-grid" id="ach-grid"></div>
+    </div>
+    <div class="card reg-card">
+      <div style="font-size:15px;font-weight:700;">Топ проблемных стран</div>
+      <div class="weak-list" id="weak-list"></div>
     </div>
   </section>
 
@@ -1091,10 +1154,18 @@
       <div style="font-size:14px;color:var(--muted);margin-top:3px;" id="am-capital">—</div>
     </div>
     <div class="deck-badges" id="am-decks"></div>
+    <div class="facts-grid" id="am-facts"></div>
     <div id="am-globe-wrap" style="display:none; border-radius:18px; overflow:hidden; border:1px solid var(--border); background:linear-gradient(128deg, transparent 22%, rgba(130,165,235,0.06) 48%, rgba(165,145,225,0.04) 56%, transparent 78%), radial-gradient(circle at 50% 50%, #070b18 0%, #020308 100%);">
       <svg id="am-mini-globe" width="368" height="220" viewBox="0 0 368 220" style="width:100%;height:220px;display:block;cursor:grab;"></svg>
     </div>
     <button class="btn btn-primary" style="width:100%;height:40px;" id="am-globe-btn">Показать на 3D-глобусе</button>
+  </div>
+</div>
+
+<div class="atlas-modal-backdrop" id="cmd-palette" onclick="closeCmdPalette()">
+  <div class="card atlas-modal" style="width:480px;padding:16px;gap:10px;" onclick="event.stopPropagation()">
+    <input id="cmd-input" class="text-input" placeholder="Команда или страна (Esc — закрыть)..." oninput="renderCmdResults()" />
+    <div id="cmd-results" style="display:flex;flex-direction:column;gap:4px;max-height:300px;overflow-y:auto;"></div>
   </div>
 </div>
 
@@ -1146,8 +1217,79 @@ window.addEventListener("wheel", (e) => {
 window.addEventListener("gesturestart", (e) => e.preventDefault());
 window.addEventListener("gesturechange", (e) => e.preventDefault());
 
-let uiPrefs = Object.assign({ theme: "lavender", alpha: 84, blur: 24, winOpacity: 100, sfx: true, activity: {} }, window.UI_PREFS || {});
+let uiPrefs = Object.assign({ theme: "lavender", alpha: 84, blur: 24, winOpacity: 100, sfx: true, globeGrid: false, globeNight: false, activity: {}, silSrs: {}, mistakes: {} }, window.UI_PREFS || {});
 if (!uiPrefs.activity || typeof uiPrefs.activity !== "object") uiPrefs.activity = {};
+if (!uiPrefs.silSrs || typeof uiPrefs.silSrs !== "object") uiPrefs.silSrs = {};
+if (!uiPrefs.mistakes || typeof uiPrefs.mistakes !== "object") uiPrefs.mistakes = {};
+function toggleGlobeGrid() {
+  playTap(560);
+  uiPrefs.globeGrid = !uiPrefs.globeGrid;
+  document.getElementById("btn-grid").textContent = uiPrefs.globeGrid ? "Вкл" : "Выкл";
+  persistUiPrefs();
+  renderGlobe();
+}
+function setCustomAccent(hex) {
+  uiPrefs.customAccent = hex || "";
+  if (hex) {
+    document.documentElement.style.setProperty("--primary", hex);
+    document.documentElement.style.setProperty("--primary-2", hex);
+  } else {
+    document.documentElement.style.removeProperty("--primary");
+    document.documentElement.style.removeProperty("--primary-2");
+  }
+  persistUiPrefs();
+}
+function toggleZenMode() {
+  playTap(560);
+  const on = document.body.classList.toggle("zen-mode");
+  const btn = document.getElementById("btn-zen");
+  if (btn) btn.textContent = on ? "Вкл" : "Выкл";
+}
+function exportStatsPng() {
+  playTap(640);
+  const c = document.createElement("canvas");
+  c.width = 900; c.height = 460;
+  const ctx = c.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 900, 460);
+  grad.addColorStop(0, "#0b0f19"); grad.addColorStop(1, "#1e1b4b");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 900, 460);
+  ctx.fillStyle = "#fde68a"; ctx.font = "600 34px Optima, sans-serif";
+  ctx.fillText("GEOMASTER · СТАТИСТИКА", 48, 72);
+  ctx.fillStyle = "#f8fafc"; ctx.font = "700 22px Manrope, sans-serif";
+  const items = [
+    ["Новые", document.getElementById("kpi-new").textContent],
+    ["Изучаются", document.getElementById("kpi-learning").textContent],
+    ["На повторении", document.getElementById("kpi-due").textContent],
+    ["Освоены", document.getElementById("kpi-mastered").textContent],
+  ];
+  items.forEach(([lbl, val], i) => {
+    const x = 48 + i * 206;
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillRect(x, 120, 186, 120);
+    ctx.fillStyle = "#94a3b8"; ctx.font = "600 15px Manrope, sans-serif";
+    ctx.fillText(lbl, x + 18, 156);
+    ctx.fillStyle = "#38bdf8"; ctx.font = "800 40px Manrope, sans-serif";
+    ctx.fillText(val, x + 18, 212);
+  });
+  ctx.fillStyle = "#94a3b8"; ctx.font = "600 16px Manrope, sans-serif";
+  ctx.fillText(document.getElementById("today-goal-lbl").textContent + "  ·  " + new Date().toLocaleDateString("ru-RU"), 48, 310);
+  const a = document.createElement("a");
+  a.download = "GeoMaster_Stats.png";
+  a.href = c.toDataURL("image/png");
+  a.click();
+}
+function toggleGlobeNight() {
+  playTap(560);
+  uiPrefs.globeNight = !uiPrefs.globeNight;
+  document.getElementById("btn-night").textContent = uiPrefs.globeNight ? "Вкл" : "Выкл";
+  if (uiPrefs.customAccent) {
+    setCustomAccent(uiPrefs.customAccent);
+    const inp = document.getElementById("inp-accent");
+    if (inp) inp.value = uiPrefs.customAccent;
+  }
+  persistUiPrefs();
+  renderGlobe();
+}
 function persistUiPrefs() {
   if (qtBridge && qtBridge.savePrefs) qtBridge.savePrefs(JSON.stringify(uiPrefs));
 }
@@ -1191,6 +1333,13 @@ function playTap(freq = 540) {
 function toggleSfx() {
   uiPrefs.sfx = !uiPrefs.sfx;
   document.getElementById("btn-sfx").textContent = uiPrefs.sfx ? "Вкл" : "Выкл";
+  document.getElementById("btn-grid").textContent = uiPrefs.globeGrid ? "Вкл" : "Выкл";
+  document.getElementById("btn-night").textContent = uiPrefs.globeNight ? "Вкл" : "Выкл";
+  if (uiPrefs.customAccent) {
+    setCustomAccent(uiPrefs.customAccent);
+    const inp = document.getElementById("inp-accent");
+    if (inp) inp.value = uiPrefs.customAccent;
+  }
   persistUiPrefs();
 }
 async function setDailyLimit(lim) {
@@ -1457,6 +1606,8 @@ async function loadQuizQuestion() {
   const inp = document.getElementById("typing-input");
   inp.value = ""; inp.disabled = false;
 
+  const qc = document.querySelector(".quiz-card");
+  if (qc) { qc.classList.remove("card-swap"); void qc.offsetWidth; qc.classList.add("card-swap"); }
   const flagEl = document.getElementById("q-flag");
   const silEl = document.getElementById("q-silhouette");
 
@@ -1534,6 +1685,10 @@ async function finishQuizAnswer(extra, clickedIdx) {
   }
   playSfx(ok);
   recordActivityTick();
+  if (!ok && c.code) {
+    uiPrefs.mistakes[c.code] = (uiPrefs.mistakes[c.code] || 0) + 1;
+    persistUiPrefs();
+  }
 
   document.querySelectorAll(".choice-btn").forEach((btn, i) => {
     btn.disabled = true;
@@ -1546,7 +1701,7 @@ async function finishQuizAnswer(extra, clickedIdx) {
   title.textContent = ok ? "Верно" : "Ошибка";
   title.className = "fb-title " + (ok ? "ok" : "err");
   document.getElementById("fb-detail").textContent = `${c.name} — столица ${c.capital} (${c.region})`;
-  document.getElementById("quiz-srs-grid").style.display = (state.sessionMode === "srs" && state.tab !== "silhouette") ? "grid" : "none";
+  document.getElementById("quiz-srs-grid").style.display = state.sessionMode === "srs" ? "grid" : "none";
   document.getElementById("quiz-fb").classList.add("show");
   refreshTelemetry();
 }
@@ -1554,7 +1709,16 @@ async function finishQuizAnswer(extra, clickedIdx) {
 async function rateQuiz(qVal) {
   if (!state.quizQ) return;
   playTap(480 + qVal * 95);
-  await apiPost("/api/rate", { deck: state.tab, countryCode: state.quizQ.country.code, quality: qVal });
+  const code = state.quizQ.country.code;
+  if (state.tab === "silhouette") {
+    const prev = uiPrefs.silSrs[code] || { reps: 0, interval: 0 };
+    const nextReps = qVal === 1 ? 0 : prev.reps + 1;
+    const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * (qVal === 4 ? 2.5 : 1.8)));
+    uiPrefs.silSrs[code] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
+    persistUiPrefs();
+  } else {
+    await apiPost("/api/rate", { deck: state.tab, countryCode: code, quality: qVal });
+  }
   refreshTelemetry();
   loadQuizQuestion();
 }
@@ -1567,7 +1731,20 @@ function renderGlobe() {
   if (!globe.proj) return;
   globe.proj.rotate([-globe.lon, -globe.lat]).scale(globe.scale);
   if (globe.sphereEl) globe.sphereEl.attr("d", globe.pathGen({ type: "Sphere" }));
+  if (globe.gratEl) {
+    globe.gratEl.style("display", uiPrefs.globeGrid ? "block" : "none");
+    if (uiPrefs.globeGrid) globe.gratEl.attr("d", globe.pathGen(d3.geoGraticule10()));
+  }
   if (globe.countryPaths) globe.countryPaths.attr("d", globe.pathGen);
+  if (globe.nightEl) {
+    globe.nightEl.style("display", uiPrefs.globeNight ? "block" : "none");
+    if (uiPrefs.globeNight) {
+      const now = new Date();
+      const sunLon = -((now.getUTCHours() + now.getUTCMinutes() / 60 - 12) * 15);
+      const nightCircle = d3.geoCircle().center([((sunLon + 180 + 540) % 360) - 180, -12]).radius(90)();
+      globe.nightEl.attr("d", globe.pathGen(nightCircle));
+    }
+  }
   const sf = document.querySelector("g.starfield");
   if (sf) sf.setAttribute("transform", `translate(${(-globe.lon * 0.14).toFixed(1)},${(globe.lat * 0.14).toFixed(1)})`);
 }
@@ -1672,6 +1849,12 @@ function buildWorldMap() {
     .attr("stroke", "var(--border-strong)")
     .attr("stroke-width", "1.4");
 
+  globe.gratEl = vp.append("path")
+    .attr("fill", "none")
+    .attr("stroke", "rgba(255,255,255,0.16)")
+    .attr("stroke-width", "0.6")
+    .style("pointer-events", "none");
+
   const topo = window.WORLD_TOPO;
   const byNum = {};
   state.countries.forEach(c => { if (c.num) byNum[String(c.num).padStart(3, "0")] = c; });
@@ -1719,6 +1902,10 @@ function buildWorldMap() {
         document.getElementById("globe-tooltip").classList.remove("show");
       });
   }
+
+  globe.nightEl = vp.append("path")
+    .attr("fill", "rgba(2, 6, 23, 0.48)")
+    .style("pointer-events", "none");
 
   renderGlobe();
 
@@ -1817,6 +2004,10 @@ async function finishMap(clickedCode, giveUp) {
   const ok = !!(res.isOk ?? res.correct);
   playSfx(ok);
   recordActivityTick();
+  if (!ok && c.code) {
+    uiPrefs.mistakes[c.code] = (uiPrefs.mistakes[c.code] || 0) + 1;
+    persistUiPrefs();
+  }
   markMap(c.code, "correct");
   if (!ok && clickedCode && clickedCode !== c.code) markMap(clickedCode, "wrong");
   if (giveUp) flyToCountry(c);
@@ -1889,6 +2080,33 @@ async function loadStatsDashboard() {
     const h = Math.max(8, Math.round(val * 82 / maxFc));
     return `<div class="fc-col"><span class="fc-cnt">${val}</span><div class="fc-bar" style="height:${h}px"></div><span class="fc-day">${lbl}</span></div>`;
   }).join("");
+
+  // 4.1 Achievements
+  const totalAct = Object.values(uiPrefs.activity).reduce((a, b) => a + b, 0);
+  const silMastered = Object.values(uiPrefs.silSrs).filter(x => x.reps >= 2).length;
+  const achs = [
+    { t: "Первый шаг", d: "10 ответов всего", ok: totalAct >= 10 },
+    { t: "Серия 10", d: "10 верных подряд", ok: (st.streak || 0) >= 10 },
+    { t: "Картограф", d: "25 карточек освоено", ok: (st.mastered || 0) >= 25 },
+    { t: "Мастер силуэтов", d: "10 силуэтов изучено", ok: silMastered >= 10 },
+    { t: "Марафонец", d: "30 ответов за день", ok: todayCnt >= 30 },
+    { t: "Покоритель мира", d: "100 карточек освоено", ok: (st.mastered || 0) >= 100 },
+    { t: "Эксперт Европы", d: "50% Европы освоено", ok: ((regs["Европа"] || {}).mastered || 0) >= 22 },
+    { t: "Легенда", d: "500 карточек освоено", ok: (st.mastered || 0) >= 500 },
+  ];
+  document.getElementById("ach-grid").innerHTML = achs.map(a =>
+    `<div class="ach-card ${a.ok ? 'unlocked' : ''}"><div class="ach-title">${a.t}</div><div class="ach-desc">${a.d}</div></div>`
+  ).join("");
+
+  // 5.1 Top Problematic Countries
+  const weak = Object.entries(uiPrefs.mistakes)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([code, cnt]) => ({ c: state.countries.find(x => x.code === code), cnt }))
+    .filter(x => x.c);
+  document.getElementById("weak-list").innerHTML = weak.length
+    ? weak.map(({ c, cnt }) => `<button class="weak-chip" onclick="openCountryModal('${c.code}')"><img src="https://flagcdn.com/w40/${c.code.toLowerCase()}.png" alt=""><span>${c.name}</span><span style="opacity:0.75">×${cnt}</span></button>`).join("")
+    : `<span style="font-size:13px;color:var(--muted);">Пока нет ошибок — отличный результат!</span>`;
 }
 
 function inspectCountryOnGlobe(code) {
@@ -2035,7 +2253,32 @@ function openCountryModal(code) {
     `<div class="deck-badge"><span>${lbl}</span>${stMap[st] || "Новая"}</div>`
   ).join("");
   document.getElementById("am-globe-btn").onclick = () => { playTap(620); renderModalMiniGlobe(c); };
+  loadCountryFacts(c.code);
   document.getElementById("atlas-modal").classList.add("open");
+}
+const factsCache = {};
+async function loadCountryFacts(code) {
+  const el = document.getElementById("am-facts");
+  if (!el) return;
+  const k = code.toLowerCase();
+  if (factsCache[k]) { el.innerHTML = factsCache[k]; return; }
+  el.innerHTML = `<div class="fact-pill" style="grid-column:1/-1;text-align:center;color:var(--muted);">Загрузка фактов...</div>`;
+  try {
+    const r = await fetch(`https://restcountries.com/v3.1/alpha/${encodeURIComponent(k)}`);
+    const arr = await r.json();
+    const d = Array.isArray(arr) ? arr[0] : arr;
+    const pop = d.population ? (d.population / 1e6 >= 1 ? (d.population / 1e6).toFixed(1) + " млн" : d.population.toLocaleString("ru-RU")) : "—";
+    const area = d.area ? Math.round(d.area).toLocaleString("ru-RU") + " км²" : "—";
+    const cur = d.currencies ? Object.values(d.currencies).map(x => x.name).slice(0, 1).join("") : "—";
+    const lang = d.languages ? Object.values(d.languages).slice(0, 2).join(", ") : "—";
+    const html = `
+      <div class="fact-pill"><span>Население</span>${pop}</div>
+      <div class="fact-pill"><span>Площадь</span>${area}</div>
+      <div class="fact-pill"><span>Валюта</span>${cur}</div>
+      <div class="fact-pill"><span>Язык</span>${lang}</div>`;
+    factsCache[k] = html;
+    el.innerHTML = html;
+  } catch (e) { el.innerHTML = ""; }
 }
 
 async function loadAtlas() {
@@ -2054,17 +2297,64 @@ async function loadAtlas() {
 document.getElementById("typing-input").addEventListener("keydown", (e) => {
   if (e.key === "Enter") submitTyping();
 });
+function openCmdPalette() {
+  playTap(580);
+  document.getElementById("cmd-palette").classList.add("open");
+  const inp = document.getElementById("cmd-input");
+  inp.value = "";
+  renderCmdResults();
+  setTimeout(() => inp.focus(), 30);
+}
+function closeCmdPalette() {
+  document.getElementById("cmd-palette").classList.remove("open");
+}
+function renderCmdResults() {
+  const q = (document.getElementById("cmd-input").value || "").trim().toLowerCase();
+  const actions = [
+    { label: "Открыть Столицы", run: () => switchTab("capital") },
+    { label: "Открыть Флаги", run: () => switchTab("flag") },
+    { label: "Открыть Силуэты", run: () => switchTab("silhouette") },
+    { label: "Открыть 3D-глобус", run: () => switchTab("map") },
+    { label: "Открыть Прогресс", run: () => switchTab("srs") },
+    { label: "Открыть Справочник", run: () => switchTab("atlas") },
+    { label: "Zen-режим (вкл/выкл)", run: () => toggleZenMode() },
+    { label: "Тема: Lavender Air", run: () => setTheme("lavender") },
+    { label: "Тема: Nordic Dark", run: () => setTheme("nordic") },
+    { label: "Тема: GeoPulse Pro", run: () => setTheme("geopulse") },
+    { label: "Тема: Editorial Atlas", run: () => setTheme("editorial") },
+    { label: "Кабинет и синхронизация", run: () => openStorage(1) },
+    { label: "Обновления", run: () => openUpdates() },
+  ];
+  const matchedActs = actions.filter(a => !q || a.label.toLowerCase().includes(q)).slice(0, 6);
+  const matchedCountries = q
+    ? state.countries.filter(c => c.name.toLowerCase().includes(q) || c.capital.toLowerCase().includes(q)).slice(0, 6)
+    : [];
+  const el = document.getElementById("cmd-results");
+  el.innerHTML = "";
+  matchedActs.forEach(a => {
+    const b = document.createElement("button");
+    b.className = "menu-item";
+    b.textContent = a.label;
+    b.onclick = () => { closeCmdPalette(); a.run(); };
+    el.appendChild(b);
+  });
+  matchedCountries.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "menu-item";
+    b.textContent = `${c.name} — ${c.capital} (${c.region})`;
+    b.onclick = () => { closeCmdPalette(); openCountryModal(c.code); };
+    el.appendChild(b);
+  });
+}
+
 window.addEventListener("keydown", (e) => {
-  // macOS Cmd+1..5 tab switching & Cmd+K quick Atlas search
+  if (e.key === "Escape") { closeCmdPalette(); closeAtlasModal(); closePop(); return; }
+  // macOS Cmd+1..6 tab switching, Cmd+. Zen mode, Cmd+K Command Palette
   if (e.metaKey || e.ctrlKey) {
     const tabMap = { "1": "capital", "2": "flag", "3": "silhouette", "4": "map", "5": "srs", "6": "atlas" };
     if (tabMap[e.key]) { e.preventDefault(); switchTab(tabMap[e.key]); return; }
-    if (e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      switchTab("atlas");
-      setTimeout(() => { const inp = document.getElementById("atlas-search"); if (inp) inp.focus(); }, 60);
-      return;
-    }
+    if (e.key === ".") { e.preventDefault(); toggleZenMode(); return; }
+    if (e.key.toLowerCase() === "k") { e.preventDefault(); openCmdPalette(); return; }
   }
   if (document.activeElement.tagName === "INPUT") return;
   if (["1","2","3","4"].includes(e.key)) {
@@ -2092,6 +2382,13 @@ window.addEventListener("keydown", (e) => {
   document.getElementById("mode-choice").classList.toggle("active", state.inputMode === "choice");
   document.getElementById("mode-typing").classList.toggle("active", state.inputMode === "typing");
   document.getElementById("btn-sfx").textContent = uiPrefs.sfx ? "Вкл" : "Выкл";
+  document.getElementById("btn-grid").textContent = uiPrefs.globeGrid ? "Вкл" : "Выкл";
+  document.getElementById("btn-night").textContent = uiPrefs.globeNight ? "Вкл" : "Выкл";
+  if (uiPrefs.customAccent) {
+    setCustomAccent(uiPrefs.customAccent);
+    const inp = document.getElementById("inp-accent");
+    if (inp) inp.value = uiPrefs.customAccent;
+  }
   const curLim = Number(s.dailyNewLimit ?? 20);
   document.querySelectorAll(".limit-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.lim) === curLim));
   refreshTelemetry();

@@ -164,6 +164,13 @@ class GeoMasterWindow(QMainWindow):
         self.prefs["winW"] = g.width()
         self.prefs["winH"] = g.height()
         save_ui_prefs(self.prefs)
+        # 7.1 Auto-sync to Firebase on window close if logged in
+        if self.cloud.is_logged_in:
+            try:
+                raw = self.api.export_geomaster()
+                self.cloud.push_state(json.loads(raw.decode("utf-8")))
+            except Exception:
+                pass
         super().closeEvent(event)
 
 
