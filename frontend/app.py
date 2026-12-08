@@ -73,7 +73,6 @@ class GeoMasterWindow(QMainWindow):
         self.exit_code = 0
 
         self.dark_theme = True
-        self.sound_enabled = True
         self.current_tab = "capital"  # capital | flag | map | srs | atlas
         self.session_mode = "srs"  # srs | free
         self.input_mode = "choice"  # choice | typing
@@ -162,12 +161,6 @@ class GeoMasterWindow(QMainWindow):
         self.btn_save_pill.setObjectName("SavePill")
         self.btn_save_pill.clicked.connect(lambda: self._open_storage_modal(0))
         h_lay.addWidget(self.btn_save_pill)
-
-        self.btn_sound = QPushButton("🔊")
-        self.btn_sound.setToolTip("Озвучка голосом (вкл/выкл)")
-        self.btn_sound.setFixedWidth(40)
-        self.btn_sound.clicked.connect(self._toggle_sound)
-        h_lay.addWidget(self.btn_sound)
 
         self.btn_theme = QPushButton("☀️")
         self.btn_theme.setToolTip("Светлая / тёмная тема")
@@ -300,11 +293,7 @@ class GeoMasterWindow(QMainWindow):
         self.lbl_q_prompt = QLabel("—")
         self.lbl_q_prompt.setStyleSheet("font-size: 28px; font-weight: 800;")
         self.lbl_q_prompt.setAlignment(Qt.AlignCenter)
-        self.btn_q_speak = QPushButton("🔊")
-        self.btn_q_speak.setFixedSize(38, 38)
-        self.btn_q_speak.clicked.connect(self._speak_current_question)
         prompt_row.addWidget(self.lbl_q_prompt)
-        prompt_row.addWidget(self.btn_q_speak)
         c_lay.addLayout(prompt_row)
 
         # 4 choices grid
@@ -394,13 +383,9 @@ class GeoMasterWindow(QMainWindow):
         lbl_find.setStyleSheet("font-size: 14px; color: #94a3b8; font-weight: 600;")
         self.lbl_map_target = QLabel("—")
         self.lbl_map_target.setStyleSheet("font-size: 22px; font-weight: 800; color: #38bdf8;")
-        btn_map_speak = QPushButton("🔊")
-        btn_map_speak.setFixedSize(36, 36)
-        btn_map_speak.clicked.connect(self._speak_map_target)
 
         t_lay.addWidget(lbl_find)
         t_lay.addWidget(self.lbl_map_target)
-        t_lay.addWidget(btn_map_speak)
         t_lay.addStretch()
 
         self.btn_map_hint = QPushButton("💡 Подсказка")
@@ -542,13 +527,12 @@ class GeoMasterWindow(QMainWindow):
         top.addWidget(self.inp_atlas_search)
         lay.addLayout(top)
 
-        self.atlas_table = QTableWidget(0, 5)
-        self.atlas_table.setHorizontalHeaderLabels(["Страна", "Столица", "Регион", "Код", "Озвучка"])
+        self.atlas_table = QTableWidget(0, 4)
+        self.atlas_table.setHorizontalHeaderLabels(["Страна", "Столица", "Регион", "Код"])
         self.atlas_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.atlas_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         self.atlas_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
         self.atlas_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
-        self.atlas_table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
         self.atlas_table.setAlternatingRowColors(True)
         self.atlas_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.atlas_table.verticalHeader().setVisible(False)
@@ -651,10 +635,6 @@ class GeoMasterWindow(QMainWindow):
             pass
         self._sync_filter_buttons()
 
-    def _toggle_sound(self) -> None:
-        self.sound_enabled = not self.sound_enabled
-        self.btn_sound.setText("🔊" if self.sound_enabled else "🔇")
-
     def _toggle_theme(self) -> None:
         self.dark_theme = not self.dark_theme
         self.apply_theme(self.dark_theme)
@@ -690,8 +670,6 @@ class GeoMasterWindow(QMainWindow):
         if self.current_tab == "capital":
             self.lbl_q_prompt.setText(country.get("name", "—"))
             self._set_flag_image(code)
-            if self.sound_enabled:
-                speak_russian(country.get("name", ""))
         else:
             self.lbl_q_prompt.setText("Чей это флаг?")
             self._set_flag_image(code)
@@ -730,7 +708,7 @@ class GeoMasterWindow(QMainWindow):
             try:
                 url = f"https://flagcdn.com/w320/{code.lower()}.png"
                 req = urllib.request.Request(url, headers={"User-Agent": "GeoMaster/1.0"})
-                with urllib.request.urlopen(req, timeout=5) as resp:
+                with urllib.request.urlopen(req, timeout=8, context=SSL_CTX) as resp:
                     data = resp.read()
                 with open(local_path, "wb") as f:
                     f.write(data)
@@ -745,12 +723,6 @@ class GeoMasterWindow(QMainWindow):
             pix = QPixmap(path)
             if not pix.isNull():
                 self.lbl_flag_img.setPixmap(pix.scaledToHeight(115, Qt.SmoothTransformation))
-
-    def _speak_current_question(self) -> None:
-        if not self.current_question:
-            return
-        c = self.current_question.get("country", {})
-        speak_russian(c.get("name", ""))
 
     def _submit_choice(self, idx: int) -> None:
         if self.answered or not self.current_question:
@@ -843,12 +815,6 @@ class GeoMasterWindow(QMainWindow):
         self.map_question = q
         c = q.get("country", {})
         self.lbl_map_target.setText(c.get("name", "—"))
-        if self.sound_enabled:
-            speak_russian(c.get("name", ""))
-
-    def _speak_map_target(self) -> None:
-        if self.map_question:
-            speak_russian(self.map_question.get("country", {}).get("name", ""))
 
     def _map_hint(self) -> None:
         if not self.map_question or self.map_answered:
@@ -958,10 +924,6 @@ class GeoMasterWindow(QMainWindow):
             self.atlas_table.setItem(i, 1, QTableWidgetItem(c.get("capital", "")))
             self.atlas_table.setItem(i, 2, QTableWidgetItem(c.get("region", "")))
             self.atlas_table.setItem(i, 3, QTableWidgetItem(c.get("code", "").upper()))
-            btn = QPushButton("🔊")
-            btn.setFixedWidth(44)
-            btn.clicked.connect(lambda checked=False, name=c.get("name", ""): speak_russian(name))
-            self.atlas_table.setCellWidget(i, 4, btn)
 
     # ── MODALS ───────────────────────────────────────────────────────────────
     def _open_storage_modal(self, tab_idx: int) -> None:
