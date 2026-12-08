@@ -6,7 +6,7 @@
 <title>ГеоМастер — 195 стран · SM-2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
@@ -136,7 +136,7 @@
     --shadow-pill: 0 8px 20px rgba(20,33,61,0.20);
   }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: inherit; }
   ::-webkit-scrollbar { width: 7px; height: 7px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
@@ -711,15 +711,22 @@
 
   /* Atlas view */
   .atlas-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; }
-  .atlas-table-wrap { flex: 1; overflow-y: auto; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .atlas-table-wrap {
+    flex: 1; overflow-y: auto; border-radius: 22px; border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
+    backdrop-filter: blur(var(--glass-blur));
+    box-shadow: var(--shadow);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th {
     position: sticky; top: 0; background: var(--surface-2); color: var(--muted);
-    text-align: left; padding: 11px 16px; font-size: 12px; font-weight: 700;
+    text-align: left; padding: 13px 18px; font-size: 11.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em;
     border-bottom: 1px solid var(--border);
   }
-  td { padding: 10px 16px; border-bottom: 1px solid var(--border); }
-  tr:hover td { background: var(--surface-2); }
+  td { padding: 12px 18px; border-bottom: 1px solid var(--border); font-weight: 500; }
+  td:first-child { font-weight: 700; }
+  tr:hover td { background: color-mix(in srgb, var(--surface-hover) 60%, transparent); }
   .mini-flag { width: 28px; height: 19px; object-fit: cover; border-radius: 3px; vertical-align: middle; margin-right: 10px; border: 1px solid var(--border); }
 </style>
 </head>
