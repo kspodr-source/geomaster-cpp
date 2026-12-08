@@ -23,7 +23,8 @@ from theme import build_qss
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UI_INDEX_PATH = os.path.join(ROOT_DIR, "frontend", "ui", "index.html")
-WORLD_TOPO_PATH = os.path.join(ROOT_DIR, "data", "world-110m.json")
+WORLD_TOPO_50M = os.path.join(ROOT_DIR, "data", "world-50m.json")
+WORLD_TOPO_PATH = WORLD_TOPO_50M if os.path.isfile(WORLD_TOPO_50M) else os.path.join(ROOT_DIR, "data", "world-110m.json")
 
 
 class UiBridge(QObject):

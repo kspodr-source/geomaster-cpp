@@ -457,7 +457,8 @@
   .country-path {
     fill: var(--land);
     stroke: var(--land-stroke);
-    stroke-width: 0.6;
+    stroke-width: 1.05;
+    stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
     cursor: pointer;
     transition: fill 0.14s ease;
@@ -466,16 +467,6 @@
   .country-path.correct { fill: var(--emerald); }
   .country-path.wrong { fill: var(--rose); }
   .country-path.hint { fill: var(--amber); }
-  .micro-pin {
-    fill: var(--primary);
-    stroke: var(--bg);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
-    cursor: pointer;
-  }
-  .micro-pin.correct { fill: var(--emerald); }
-  .micro-pin.wrong { fill: var(--rose); }
-  .micro-pin.hint { fill: var(--amber); }
   .map-controls {
     position: absolute; right: 16px; bottom: 16px;
     display: flex; gap: 6px;
@@ -846,31 +837,83 @@ async function rateQuiz(qVal) {
   loadQuizQuestion();
 }
 
-/* Interactive SVG World Map with macOS trackpad 2-finger pan + pinch-to-zoom */
-let mapTf = { x: 0, y: 0, k: 1 };
-function applyMapTf() {
-  document.getElementById("map-viewport").setAttribute("transform", `translate(${mapTf.x},${mapTf.y}) scale(${mapTf.k})`);
+/* Interactive 3D Orthographic Globe with crisp 50m borders, zero dots, trackpad rotate & deep pinch-zoom */
+const DEG = Math.PI / 180;
+let globe = { lon: 20, lat: 25, scale: 225, features: [], states: {} };
+const GLOBE_CX = 500, GLOBE_CY = 250;
+
+function orthoProject(lonDeg, latDeg) {
+  const lam = (lonDeg - globe.lon) * DEG;
+  const phi = latDeg * DEG;
+  const phi0 = globe.lat * DEG;
+  const cosPhi = Math.cos(phi), sinPhi = Math.sin(phi);
+  const cosPhi0 = Math.cos(phi0), sinPhi0 = Math.sin(phi0);
+  const cosLam = Math.cos(lam), sinLam = Math.sin(lam);
+  const cosC = sinPhi0 * sinPhi + cosPhi0 * cosPhi * cosLam;
+  const x = GLOBE_CX + globe.scale * cosPhi * sinLam;
+  const y = GLOBE_CY - globe.scale * (cosPhi0 * sinPhi - sinPhi0 * cosPhi * cosLam);
+  return [x, y, cosC >= -0.02];
 }
-function zoomMap(factor, cx = 500, cy = 250) {
-  const nk = Math.max(0.85, Math.min(14, mapTf.k * factor));
-  const ratio = nk / mapTf.k;
-  mapTf.x = cx - (cx - mapTf.x) * ratio;
-  mapTf.y = cy - (cy - mapTf.y) * ratio;
-  mapTf.k = nk;
-  applyMapTf();
+
+function renderGlobe() {
+  const vp = document.getElementById("map-viewport");
+  let sphere = document.getElementById("globe-sphere");
+  if (!sphere) {
+    sphere = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    sphere.id = "globe-sphere";
+    sphere.setAttribute("cx", GLOBE_CX);
+    sphere.setAttribute("cy", GLOBE_CY);
+    sphere.setAttribute("fill", "url(#oceanGrad)");
+    sphere.setAttribute("stroke", "var(--border-strong)");
+    sphere.setAttribute("stroke-width", "1.4");
+    vp.insertBefore(sphere, vp.firstChild);
+  }
+  sphere.setAttribute("r", globe.scale.toFixed(1));
+
+  for (const f of globe.features) {
+    let d = "";
+    for (const ring of f.rings) {
+      let penDown = false;
+      for (let i = 0; i < ring.length; i++) {
+        const [x, y, vis] = orthoProject(ring[i][0], ring[i][1]);
+        if (vis) {
+          d += (penDown ? "L" : "M") + `${x.toFixed(1)},${y.toFixed(1)}`;
+          penDown = true;
+        } else {
+          penDown = false;
+        }
+      }
+      if (penDown) d += "Z";
+    }
+    f.el.setAttribute("d", d);
+  }
 }
-function resetMapView() { mapTf = { x: 0, y: 0, k: 1 }; applyMapTf(); }
+
+function zoomMap(factor) {
+  globe.scale = Math.max(150, Math.min(5200, globe.scale * factor));
+  renderGlobe();
+}
+function resetMapView() {
+  globe.lon = 20; globe.lat = 25; globe.scale = 225;
+  renderGlobe();
+}
 
 function buildWorldMap() {
   state.mapBuilt = true;
-  const vp = document.getElementById("map-viewport");
   const svg = document.getElementById("world-svg");
+  const vp = document.getElementById("map-viewport");
+
+  // Ocean sphere radial gradient
+  const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+  defs.innerHTML = `<radialGradient id="oceanGrad" cx="38%" cy="32%" r="70%">
+    <stop offset="0%" stop-color="var(--ocean-1)" />
+    <stop offset="100%" stop-color="var(--ocean-2)" />
+  </radialGradient>`;
+  svg.insertBefore(defs, vp);
+
   const topo = window.WORLD_TOPO;
   const byNum = {};
   state.countries.forEach(c => { if (c.num) byNum[String(c.num).padStart(3, "0")] = c; });
-  const rendered = new Set();
-
-  const proj = (lon, lat) => [(lon + 180) / 360 * 1000, (90 - lat) / 180 * 500];
 
   if (topo && topo.arcs) {
     const sc = topo.transform.scale, tr = topo.transform.translate;
@@ -892,72 +935,46 @@ function buildWorldMap() {
       const c = byNum[id];
       const rings = g.type === "Polygon" ? g.arcs.map(stitch)
         : g.type === "MultiPolygon" ? g.arcs.flat().map(stitch) : [];
-      let d = "";
-      for (const ring of rings) {
-        if (ring.length < 2) continue;
-        let prevLon = ring[0][0];
-        const [x0, y0] = proj(ring[0][0], ring[0][1]);
-        d += `M${x0.toFixed(1)},${y0.toFixed(1)}`;
-        for (let i = 1; i < ring.length; i++) {
-          const [lon, lat] = ring[i];
-          const [x, y] = proj(lon, lat);
-          d += (Math.abs(lon - prevLon) > 180 ? "M" : "L") + `${x.toFixed(1)},${y.toFixed(1)}`;
-          prevLon = lon;
-        }
-        d += "Z";
-      }
+      if (!rings.length) continue;
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", d);
       path.setAttribute("class", "country-path");
       if (c) {
         path.dataset.code = c.code;
         path.onclick = () => onMapClick(c.code);
-        rendered.add(c.code);
       }
       vp.appendChild(path);
+      globe.features.push({ code: c ? c.code : "", rings, el: path });
     }
   }
 
-  for (const c of state.countries) {
-    if (c.small || !rendered.has(c.code)) {
-      const [x, y] = proj(c.lon || 0, c.lat || 0);
-      const pin = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-      pin.setAttribute("cx", x.toFixed(1));
-      pin.setAttribute("cy", y.toFixed(1));
-      pin.setAttribute("r", "3.2");
-      pin.setAttribute("class", "micro-pin");
-      pin.dataset.code = c.code;
-      pin.onclick = () => onMapClick(c.code);
-      vp.appendChild(pin);
-    }
-  }
+  renderGlobe();
 
-  // Trackpad 2-finger pan + pinch-to-zoom (ctrlKey on macOS)
+  // Trackpad 2-finger rotate + pinch-to-zoom (ctrlKey on macOS)
   svg.addEventListener("wheel", (e) => {
     e.preventDefault();
-    const rect = svg.getBoundingClientRect();
-    const cx = (e.clientX - rect.left) / rect.width * 1000;
-    const cy = (e.clientY - rect.top) / rect.height * 500;
     if (e.ctrlKey) {
-      zoomMap(Math.exp(-e.deltaY * 0.01), cx, cy);
+      zoomMap(Math.exp(-e.deltaY * 0.012));
     } else {
-      mapTf.x -= e.deltaX * (1000 / rect.width);
-      mapTf.y -= e.deltaY * (500 / rect.height);
-      applyMapTf();
+      const sens = 55 / globe.scale;
+      globe.lon = ((globe.lon + e.deltaX * sens + 540) % 360) - 180;
+      globe.lat = Math.max(-85, Math.min(85, globe.lat - e.deltaY * sens));
+      renderGlobe();
     }
   }, { passive: false });
 
-  // Mouse drag pan
-  let dragging = false, sx = 0, sy = 0;
-  svg.addEventListener("mousedown", (e) => { dragging = true; sx = e.clientX; sy = e.clientY; });
+  // Mouse drag to rotate globe
+  let dragging = false, moved = false, sx = 0, sy = 0;
+  svg.addEventListener("mousedown", (e) => { dragging = true; moved = false; sx = e.clientX; sy = e.clientY; });
   window.addEventListener("mouseup", () => { dragging = false; });
   window.addEventListener("mousemove", (e) => {
     if (!dragging) return;
-    const rect = svg.getBoundingClientRect();
-    mapTf.x += (e.clientX - sx) * (1000 / rect.width);
-    mapTf.y += (e.clientY - sy) * (500 / rect.height);
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+    const sens = 65 / globe.scale;
+    globe.lon = ((globe.lon - dx * sens + 540) % 360) - 180;
+    globe.lat = Math.max(-85, Math.min(85, globe.lat + dy * sens));
     sx = e.clientX; sy = e.clientY;
-    applyMapTf();
+    renderGlobe();
   });
 }
 
@@ -971,11 +988,10 @@ function markMap(code, cls) {
 }
 function flyToCountry(c) {
   if (!c) return;
-  const x = (c.lon + 180) / 360 * 1000, y = (90 - c.lat) / 180 * 500;
-  mapTf.k = 3.2;
-  mapTf.x = 500 - x * mapTf.k;
-  mapTf.y = 250 - y * mapTf.k;
-  applyMapTf();
+  globe.lon = c.lon || 0;
+  globe.lat = Math.max(-85, Math.min(85, c.lat || 0));
+  globe.scale = c.small ? 1800 : 620;
+  renderGlobe();
 }
 
 async function loadMapQuestion() {
