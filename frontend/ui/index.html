@@ -1280,10 +1280,14 @@ async function loadCountryPhoto(country) {
 }
 
 let topoFeaturesByNum = null;
+let allTopoFeatures = null;
+let silProjState = null;
+
 function getCountryFeature(country) {
   if (!topoFeaturesByNum && window.WORLD_TOPO && typeof topojson !== "undefined") {
     topoFeaturesByNum = {};
     const fc = topojson.feature(window.WORLD_TOPO, window.WORLD_TOPO.objects.countries);
+    allTopoFeatures = fc.features;
     fc.features.forEach(f => { topoFeaturesByNum[String(f.id || "").padStart(3, "0")] = f; });
   }
   if (!topoFeaturesByNum || !country || !country.num) return null;
@@ -1295,15 +1299,68 @@ function renderSilhouette(country) {
   svg.selectAll("*").remove();
   const feat = getCountryFeature(country);
   if (!feat) return false;
-  const proj = d3.geoMercator().fitExtent([[16, 12], [244, 142]], feat);
+  const proj = d3.geoMercator().fitExtent([[18, 12], [242, 142]], feat);
+  silProjState = {
+    feat,
+    scale: proj.scale(),
+    translate: proj.translate(),
+  };
   const path = d3.geoPath(proj)(feat);
+  svg.append("g").attr("class", "sil-neighbors").attr("opacity", 0);
   svg.append("path")
+    .attr("class", "sil-target")
     .attr("d", path)
     .attr("fill", "var(--primary)")
     .attr("stroke", "var(--text)")
-    .attr("stroke-opacity", "0.25")
+    .attr("stroke-opacity", "0.28")
     .attr("stroke-width", "1.1");
   return true;
+}
+
+function revealSilhouetteContext(country, ok) {
+  if (!silProjState || !allTopoFeatures) return;
+  const svg = d3.select("#q-silhouette");
+  const { feat, scale: s0, translate: t0 } = silProjState;
+  const targetColor = ok ? "var(--emerald)" : "var(--rose)";
+  const s1 = Math.max(38, s0 * 0.38);
+  const cx = 130, cy = 77;
+  const t1 = [cx - (cx - t0[0]) * (s1 / s0), cy - (cy - t0[1]) * (s1 / s0)];
+
+  // Pre-filter nearby features within reasonable geographic distance for 60fps animation
+  const [cLon, cLat] = d3.geoCentroid(feat);
+  const nearby = allTopoFeatures.filter(f => {
+    if (f === feat) return false;
+    const [fl, fa] = d3.geoCentroid(f);
+    return Math.abs(fl - cLon) < 55 && Math.abs(fa - cLat) < 40;
+  });
+
+  const nbGroup = svg.select("g.sil-neighbors");
+  const nbPaths = nbGroup.selectAll("path")
+    .data(nearby)
+    .enter()
+    .append("path")
+    .attr("fill", "var(--land)")
+    .attr("stroke", "var(--land-stroke)")
+    .attr("stroke-width", "0.85");
+
+  const targetPath = svg.select("path.sil-target").attr("fill", targetColor);
+  const start = performance.now();
+  const dur = 580;
+
+  function step(now) {
+    const raw = Math.min(1, (now - start) / dur);
+    const ease = 1 - Math.pow(1 - raw, 3);
+    const sc = s0 + (s1 - s0) * ease;
+    const tx = t0[0] + (t1[0] - t0[0]) * ease;
+    const ty = t0[1] + (t1[1] - t0[1]) * ease;
+    const p = d3.geoMercator().scale(sc).translate([tx, ty]);
+    const pg = d3.geoPath(p);
+    targetPath.attr("d", pg(feat));
+    nbPaths.attr("d", pg);
+    nbGroup.attr("opacity", (ease * 0.92).toFixed(2));
+    if (raw < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
 }
 
 async function loadQuizQuestion() {
@@ -1382,6 +1439,7 @@ async function finishQuizAnswer(extra, clickedIdx) {
       const norm = s => s.toLowerCase().replace(/ё/g, "е").replace(/[^а-яa-z0-9]/g, "");
       ok = norm(extra.typedText) === norm(c.name);
     }
+    revealSilhouetteContext(c, ok);
   } else {
     const res = await apiPost("/api/answer", { deck: state.tab, countryCode: c.code, ...extra });
     ok = !!(res.isOk ?? res.correct);
