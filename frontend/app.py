@@ -13,7 +13,7 @@ import sys
 
 from PySide6.QtCore import QObject, QUrl, Slot
 from PySide6.QtWebChannel import QWebChannel
-from PySide6.QtWebEngineCore import QWebEngineScript
+from PySide6.QtWebEngineCore import QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication, QMainWindow
 
@@ -54,6 +54,9 @@ class GeoMasterWindow(QMainWindow):
         self.setStyleSheet(build_qss("nordic"))
 
         self.web = QWebEngineView(self)
+        s = self.web.settings()
+        s.setAttribute(QWebEngineSettings.LocalContentCanAccessRemoteUrls, True)
+        s.setAttribute(QWebEngineSettings.LocalContentCanAccessFileUrls, True)
         self.setCentralWidget(self.web)
 
         self.channel = QWebChannel(self.web.page())
