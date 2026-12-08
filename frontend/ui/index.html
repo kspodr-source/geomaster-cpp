@@ -1339,9 +1339,10 @@ let allTopoFeatures = null;
 let silProjState = null;
 
 function getCountryFeature(country) {
-  if (!topoFeaturesByNum && window.WORLD_TOPO && typeof topojson !== "undefined") {
+  const srcTopo = window.WORLD_TOPO_10M || window.WORLD_TOPO;
+  if (!topoFeaturesByNum && srcTopo && typeof topojson !== "undefined") {
     topoFeaturesByNum = {};
-    const fc = topojson.feature(window.WORLD_TOPO, window.WORLD_TOPO.objects.countries);
+    const fc = topojson.feature(srcTopo, srcTopo.objects.countries);
     allTopoFeatures = fc.features;
     fc.features.forEach(f => { topoFeaturesByNum[String(f.id || "").padStart(3, "0")] = f; });
   }

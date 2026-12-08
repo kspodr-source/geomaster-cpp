@@ -24,6 +24,7 @@ from theme import build_qss
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UI_INDEX_PATH = os.path.join(ROOT_DIR, "frontend", "ui", "index.html")
 WORLD_TOPO_50M = os.path.join(ROOT_DIR, "data", "world-50m.json")
+WORLD_TOPO_10M = os.path.join(ROOT_DIR, "data", "world-10m.json")
 WORLD_TOPO_PATH = WORLD_TOPO_50M if os.path.isfile(WORLD_TOPO_50M) else os.path.join(ROOT_DIR, "data", "world-110m.json")
 UI_PREFS_PATH = os.path.join(ROOT_DIR, "data", "ui_prefs.json")
 
@@ -120,11 +121,16 @@ class GeoMasterWindow(QMainWindow):
         if os.path.isfile(WORLD_TOPO_PATH):
             with open(WORLD_TOPO_PATH, "r", encoding="utf-8") as f:
                 topo_json = f.read()
+        topo10_json = "null"
+        if os.path.isfile(WORLD_TOPO_10M):
+            with open(WORLD_TOPO_10M, "r", encoding="utf-8") as f:
+                topo10_json = f.read()
 
         js = (
             f"window.GEOMASTER_API_URL = {json.dumps(self.api_url)};\n"
             f"window.UI_PREFS = {json.dumps(self.prefs, ensure_ascii=False)};\n"
             f"window.WORLD_TOPO = {topo_json};\n"
+            f"window.WORLD_TOPO_10M = {topo10_json};\n"
         )
         script = QWebEngineScript()
         script.setName("geomaster_bootstrap")
