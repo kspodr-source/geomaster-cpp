@@ -773,7 +773,7 @@ async function finishQuizAnswer(extra, clickedIdx) {
   state.answered = true;
   const c = state.quizQ.country || {};
   const res = await apiPost("/api/answer", { deck: state.tab, countryCode: c.code, ...extra });
-  const ok = !!res.correct;
+  const ok = !!(res.isOk ?? res.correct);
 
   document.querySelectorAll(".choice-btn").forEach((btn, i) => {
     btn.disabled = true;
@@ -955,7 +955,7 @@ async function finishMap(clickedCode, giveUp) {
   const res = await apiPost("/api/answer", {
     deck: "map", countryCode: c.code, clickedCode, giveUp, usedHint: state.mapUsedHint
   });
-  const ok = !!res.correct;
+  const ok = !!(res.isOk ?? res.correct);
   markMap(c.code, "correct");
   if (!ok && clickedCode && clickedCode !== c.code) markMap(clickedCode, "wrong");
   if (giveUp) flyToCountry(c);
