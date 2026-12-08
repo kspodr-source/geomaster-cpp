@@ -1223,8 +1223,12 @@ async function setRegion(r) {
   state.region = r;
   renderRegions();
   await apiPost("/api/settings", { region: r });
-  if (state.tab === "capital" || state.tab === "flag") loadQuizQuestion();
-  else if (state.tab === "map") loadMapQuestion();
+  if (state.tab === "capital" || state.tab === "flag" || state.tab === "silhouette") loadQuizQuestion();
+  else if (state.tab === "map") {
+    const cam = REGION_CAMERA[r] || REGION_CAMERA.ALL;
+    animateGlobeTo(cam.lon, cam.lat, cam.scale, 720);
+    loadMapQuestion();
+  }
   else if (state.tab === "atlas") loadAtlas();
   refreshTelemetry();
 }
@@ -1497,9 +1501,43 @@ function zoomMap(factor, svgX = GLOBE_CX, svgY = GLOBE_CY) {
   }
   renderGlobe();
 }
+const REGION_CAMERA = {
+  "ALL": { lon: 20, lat: 25, scale: 225 },
+  "Европа": { lon: 15, lat: 52, scale: 620 },
+  "Азия": { lon: 88, lat: 32, scale: 360 },
+  "Африка": { lon: 20, lat: 2, scale: 390 },
+  "Северная Америка": { lon: -96, lat: 40, scale: 380 },
+  "Южная Америка": { lon: -60, lat: -18, scale: 420 },
+  "Океания": { lon: 148, lat: -22, scale: 440 },
+};
+
+let globeAnimId = 0;
+function animateGlobeTo(targetLon, targetLat, targetScale, dur = 680) {
+  if (!globe.proj) {
+    globe.lon = targetLon; globe.lat = targetLat; globe.scale = targetScale;
+    return;
+  }
+  cancelAnimationFrame(globeAnimId);
+  const lon0 = globe.lon, lat0 = globe.lat, sc0 = globe.scale;
+  let dLon = ((targetLon - lon0 + 540) % 360) - 180;
+  const dLat = Math.max(-85, Math.min(85, targetLat)) - lat0;
+  const dSc = targetScale - sc0;
+  const start = performance.now();
+  function tick(now) {
+    const raw = Math.min(1, (now - start) / dur);
+    const ease = 1 - Math.pow(1 - raw, 3);
+    globe.lon = ((lon0 + dLon * ease + 540) % 360) - 180;
+    globe.lat = lat0 + dLat * ease;
+    globe.scale = sc0 + dSc * ease;
+    renderGlobe();
+    if (raw < 1) globeAnimId = requestAnimationFrame(tick);
+  }
+  globeAnimId = requestAnimationFrame(tick);
+}
+
 function resetMapView() {
-  globe.lon = 20; globe.lat = 25; globe.scale = 225;
-  renderGlobe();
+  const cam = REGION_CAMERA[state.region] || REGION_CAMERA.ALL;
+  animateGlobeTo(cam.lon, cam.lat, cam.scale, 620);
 }
 
 function buildWorldMap() {
@@ -1619,10 +1657,7 @@ function markMap(code, cls) {
 }
 function flyToCountry(c) {
   if (!c) return;
-  globe.lon = c.lon || 0;
-  globe.lat = Math.max(-85, Math.min(85, c.lat || 0));
-  globe.scale = c.small ? 1800 : 620;
-  renderGlobe();
+  animateGlobeTo(c.lon || 0, Math.max(-85, Math.min(85, c.lat || 0)), c.small ? 1800 : 620, 650);
 }
 
 async function loadMapQuestion() {
@@ -1727,11 +1762,34 @@ async function loadStatsDashboard() {
   }).join("");
 }
 
+function inspectCountryOnGlobe(code) {
+  const c = state.countries.find(x => x.code === code);
+  if (!c) return;
+  playTap(600);
+  state.tab = "map";
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "map"));
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-map").classList.add("active");
+  if (!state.mapBuilt) buildWorldMap();
+  state.mapAnswered = true;
+  clearMapClasses();
+  markMap(c.code, "correct");
+  flyToCountry(c);
+  document.getElementById("map-target").textContent = c.name;
+  document.getElementById("btn-map-hint").disabled = true;
+  document.getElementById("btn-map-skip").disabled = true;
+  document.getElementById("btn-map-next").style.display = "inline-block";
+  const fb = document.getElementById("map-fb");
+  fb.textContent = `Атлас: ${c.name} — столица ${c.capital} (${c.region})`;
+  fb.style.color = "var(--primary)";
+  fb.classList.add("show");
+}
+
 async function loadAtlas() {
   const q = encodeURIComponent(document.getElementById("atlas-search").value.trim());
   const rows = await apiGet(`/api/countries?region=${encodeURIComponent(state.region)}&q=${q}`);
   document.getElementById("atlas-body").innerHTML = rows.map(c =>
-    `<tr><td><img class="mini-flag" src="https://flagcdn.com/w40/${c.code.toLowerCase()}.png" alt="">${c.name}</td><td>${c.capital}</td><td>${c.region}</td><td style="color:var(--muted)">${c.code.toUpperCase()}</td></tr>`
+    `<tr style="cursor:pointer" title="Показать на 3D-глобусе" onclick="inspectCountryOnGlobe('${c.code}')"><td><img class="mini-flag" src="https://flagcdn.com/w40/${c.code.toLowerCase()}.png" alt="">${c.name}</td><td>${c.capital}</td><td>${c.region}</td><td style="color:var(--muted)">${c.code.toUpperCase()}</td></tr>`
   ).join("");
 }
 
