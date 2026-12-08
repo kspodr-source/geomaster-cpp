@@ -1064,6 +1064,9 @@
       <div style="font-size:14px;color:var(--muted);margin-top:3px;" id="am-capital">—</div>
     </div>
     <div class="deck-badges" id="am-decks"></div>
+    <div id="am-globe-wrap" style="display:none; border-radius:16px; overflow:hidden; border:1px solid var(--border); background:radial-gradient(circle at 50% 50%, #090e1f 0%, #03050c 100%);">
+      <svg id="am-mini-globe" width="368" height="205" viewBox="0 0 368 205" style="width:100%;height:205px;display:block;cursor:grab;"></svg>
+    </div>
     <button class="btn btn-primary" style="width:100%;height:40px;" id="am-globe-btn">Показать на 3D-глобусе</button>
   </div>
 </div>
@@ -1858,10 +1861,55 @@ function toggleAtlasUnlearned() {
 function closeAtlasModal() {
   document.getElementById("atlas-modal").classList.remove("open");
 }
+function renderModalMiniGlobe(c) {
+  const wrap = document.getElementById("am-globe-wrap");
+  wrap.style.display = "block";
+  const svg = d3.select("#am-mini-globe");
+  svg.selectAll("*").remove();
+  if (!allTopoFeatures) getCountryFeature(c);
+  if (!allTopoFeatures) return;
+
+  let mLon = c.lon || 0, mLat = Math.max(-85, Math.min(85, c.lat || 0));
+  const mScale = c.small ? 420 : 185;
+  const proj = d3.geoOrthographic().translate([184, 102]).scale(mScale).clipAngle(90).rotate([-mLon, -mLat]);
+  const pg = d3.geoPath(proj);
+  const targetNum = String(c.num || "").padStart(3, "0");
+
+  const sphere = svg.append("path").attr("fill", "var(--ocean-2)").attr("stroke", "var(--border-strong)").attr("stroke-width", "1.1");
+  const paths = svg.selectAll("path.mg-c")
+    .data(allTopoFeatures)
+    .enter()
+    .append("path")
+    .attr("fill", d => String(d.id || "").padStart(3, "0") === targetNum ? "var(--emerald)" : "var(--land)")
+    .attr("stroke", "var(--land-stroke)")
+    .attr("stroke-width", "0.75");
+
+  const redraw = () => {
+    proj.rotate([-mLon, -mLat]);
+    sphere.attr("d", pg({ type: "Sphere" }));
+    paths.attr("d", pg);
+  };
+  redraw();
+
+  const node = document.getElementById("am-mini-globe");
+  let drag = false, sx = 0, sy = 0;
+  node.onmousedown = (e) => { drag = true; sx = e.clientX; sy = e.clientY; };
+  node.onmouseup = () => { drag = false; };
+  node.onmouseleave = () => { drag = false; };
+  node.onmousemove = (e) => {
+    if (!drag) return;
+    mLon = ((mLon - (e.clientX - sx) * 0.45 + 540) % 360) - 180;
+    mLat = Math.max(-85, Math.min(85, mLat + (e.clientY - sy) * 0.45));
+    sx = e.clientX; sy = e.clientY;
+    redraw();
+  };
+}
+
 function openCountryModal(code) {
   const c = state.countries.find(x => x.code === code);
   if (!c) return;
   playTap(600);
+  document.getElementById("am-globe-wrap").style.display = "none";
   document.getElementById("am-region").textContent = c.region || "—";
   document.getElementById("am-flag").src = `https://flagcdn.com/w320/${c.code.toLowerCase()}.png`;
   document.getElementById("am-name").textContent = c.name;
@@ -1871,7 +1919,7 @@ function openCountryModal(code) {
   document.getElementById("am-decks").innerHTML = decks.map(([lbl, st]) =>
     `<div class="deck-badge"><span>${lbl}</span>${stMap[st] || "Новая"}</div>`
   ).join("");
-  document.getElementById("am-globe-btn").onclick = () => { closeAtlasModal(); inspectCountryOnGlobe(c.code); };
+  document.getElementById("am-globe-btn").onclick = () => { playTap(620); renderModalMiniGlobe(c); };
   document.getElementById("atlas-modal").classList.add("open");
 }
 
