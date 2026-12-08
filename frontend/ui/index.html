@@ -565,10 +565,31 @@
       radial-gradient(circle at 50% 50%, #151936 0%, #0a0d1f 100%);
   }
   @keyframes twinkle {
-    0%, 100% { opacity: 0.28; }
-    50% { opacity: 0.95; }
+    0%, 100% { opacity: 0.22; transform: scale(0.9); }
+    50% { opacity: 1; transform: scale(1.15); }
   }
-  .star-dot { fill: #ffffff; animation: twinkle 3.8s ease-in-out infinite; }
+  @keyframes nebulaFloat {
+    0%, 100% { transform: translate(0px, 0px) scale(1); opacity: 0.55; }
+    50% { transform: translate(18px, -12px) scale(1.08); opacity: 0.85; }
+  }
+  @keyframes meteorStreak {
+    0% { stroke-dashoffset: 160; opacity: 0; }
+    6% { opacity: 0.95; }
+    22% { stroke-dashoffset: -160; opacity: 0; }
+    100% { stroke-dashoffset: -160; opacity: 0; }
+  }
+  .star-dot { animation: twinkle 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .nebula-cloud { animation: nebulaFloat 16s ease-in-out infinite; filter: blur(36px); pointer-events: none; }
+  .meteor-line {
+    stroke: #ffffff;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-dasharray: 42 160;
+    stroke-dashoffset: 160;
+    opacity: 0;
+    animation: meteorStreak 9s linear infinite;
+    pointer-events: none;
+  }
   #world-svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
   #world-svg:active { cursor: grabbing; }
   .country-path {
@@ -1019,6 +1040,8 @@ function renderGlobe() {
   globe.proj.rotate([-globe.lon, -globe.lat]).scale(globe.scale);
   if (globe.sphereEl) globe.sphereEl.attr("d", globe.pathGen({ type: "Sphere" }));
   if (globe.countryPaths) globe.countryPaths.attr("d", globe.pathGen);
+  const sf = document.querySelector("g.starfield");
+  if (sf) sf.setAttribute("transform", `translate(${(-globe.lon * 0.14).toFixed(1)},${(globe.lat * 0.14).toFixed(1)})`);
 }
 
 function zoomMap(factor) {
@@ -1043,19 +1066,36 @@ function buildWorldMap() {
   grad.append("stop").attr("offset", "0%").attr("stop-color", "var(--ocean-1)");
   grad.append("stop").attr("offset", "100%").attr("stop-color", "var(--ocean-2)");
 
-  // Deep-space twinkling starfield behind the 3D globe
+  // Alive deep-space background: drifting nebulae + multi-color parallax starfield + occasional meteors
   const stars = svg.insert("g", "#map-viewport").attr("class", "starfield");
-  for (let i = 0; i < 110; i++) {
-    const sx = ((i * 197.3) % 1000);
-    const sy = ((i * 313.7) % 500);
-    const sr = (i % 7 === 0) ? 1.5 : (i % 3 === 0 ? 1.0 : 0.65);
+  stars.append("ellipse").attr("class", "nebula-cloud")
+    .attr("cx", 210).attr("cy", 130).attr("rx", 210).attr("ry", 110)
+    .attr("fill", "var(--violet)").attr("opacity", "0.22");
+  stars.append("ellipse").attr("class", "nebula-cloud")
+    .attr("cx", 810).attr("cy", 380).attr("rx", 230).attr("ry", 120)
+    .attr("fill", "var(--primary)").attr("opacity", "0.18")
+    .style("animation-delay", "-7s");
+
+  const starColors = ["#ffffff", "#dbeafe", "#e9d5ff", "#fef3c7", "#bae6fd"];
+  for (let i = 0; i < 165; i++) {
+    const sx = ((i * 197.3 + 41) % 1000);
+    const sy = ((i * 313.7 + 17) % 500);
+    const sr = (i % 13 === 0) ? 1.85 : (i % 4 === 0 ? 1.15 : 0.65);
     stars.append("circle")
       .attr("class", "star-dot")
       .attr("cx", sx.toFixed(1))
       .attr("cy", sy.toFixed(1))
       .attr("r", sr)
-      .style("animation-delay", ((i * 0.37) % 4).toFixed(2) + "s");
+      .attr("fill", starColors[i % starColors.length])
+      .style("animation-duration", (2.4 + (i % 5) * 0.9).toFixed(1) + "s")
+      .style("animation-delay", ((i * 0.29) % 5).toFixed(2) + "s");
   }
+  stars.append("line").attr("class", "meteor-line")
+    .attr("x1", 120).attr("y1", 40).attr("x2", 260).attr("y2", 115)
+    .style("animation-delay", "1.5s");
+  stars.append("line").attr("class", "meteor-line")
+    .attr("x1", 860).attr("y1", 65).attr("x2", 720).attr("y2", 145)
+    .style("animation-delay", "6.2s");
 
   globe.proj = d3.geoOrthographic()
     .translate([GLOBE_CX, GLOBE_CY])
