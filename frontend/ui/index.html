@@ -1874,7 +1874,7 @@ function renderModalMiniGlobe(c) {
   if (!modalGlobeFeatures) return;
 
   let mLon = c.lon || 0, mLat = Math.max(-85, Math.min(85, c.lat || 0));
-  const mScale = c.small ? 420 : 185;
+  let mScale = 92;
   const proj = d3.geoOrthographic().translate([184, 102]).scale(mScale).clipAngle(90).precision(0.6).rotate([-mLon, -mLat]);
   const pg = d3.geoPath(proj);
   const targetNum = String(c.num || "").padStart(3, "0");
@@ -1891,7 +1891,7 @@ function renderModalMiniGlobe(c) {
   let rafPending = false;
   const redraw = () => {
     rafPending = false;
-    proj.rotate([-mLon, -mLat]);
+    proj.rotate([-mLon, -mLat]).scale(mScale);
     sphere.attr("d", pg({ type: "Sphere" }));
     paths.attr("d", pg);
   };
@@ -1904,9 +1904,15 @@ function renderModalMiniGlobe(c) {
   node.onmouseleave = () => { drag = false; };
   node.onmousemove = (e) => {
     if (!drag) return;
-    mLon = ((mLon - (e.clientX - sx) * 0.45 + 540) % 360) - 180;
-    mLat = Math.max(-85, Math.min(85, mLat + (e.clientY - sy) * 0.45));
+    const sens = 50 / mScale;
+    mLon = ((mLon - (e.clientX - sx) * sens + 540) % 360) - 180;
+    mLat = Math.max(-85, Math.min(85, mLat + (e.clientY - sy) * sens));
     sx = e.clientX; sy = e.clientY;
+    if (!rafPending) { rafPending = true; requestAnimationFrame(redraw); }
+  };
+  node.onwheel = (e) => {
+    e.preventDefault();
+    mScale = Math.max(70, Math.min(900, mScale * Math.exp(-e.deltaY * 0.008)));
     if (!rafPending) { rafPending = true; requestAnimationFrame(redraw); }
   };
 }
