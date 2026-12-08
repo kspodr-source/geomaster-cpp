@@ -748,6 +748,26 @@
   .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), var(--emerald)); transition: width 0.4s ease; }
 
   /* Atlas view */
+  .atlas-modal-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 1200;
+    background: rgba(0,0,0,0.45); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center;
+  }
+  .atlas-modal-backdrop.open { display: flex; }
+  .atlas-modal {
+    width: 420px; max-width: 92vw; padding: 26px;
+    display: flex; flex-direction: column; gap: 16px;
+    animation: fadeUp 0.2s ease;
+  }
+  .deck-badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .deck-badge {
+    padding: 9px 8px; border-radius: 12px; text-align: center;
+    background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 11.5px; font-weight: 700;
+  }
+  .deck-badge span { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+  th.sortable { cursor: pointer; user-select: none; }
+  th.sortable:hover { color: var(--text); }
   .atlas-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; }
   .atlas-table-wrap {
     flex: 1; overflow-y: auto; border-radius: 22px; border: 1px solid var(--border);
@@ -1008,16 +1028,44 @@
   <section class="view" id="view-atlas">
     <div class="atlas-top">
       <div class="quiz-title">Справочник стран мира (195)</div>
-      <input id="atlas-search" class="text-input" style="max-width:300px" placeholder="Поиск по стране или столице..." oninput="loadAtlas()" />
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn" id="btn-atlas-unlearned" onclick="toggleAtlasUnlearned()">Только невыученные</button>
+        <input id="atlas-search" class="text-input" style="width:260px" placeholder="Поиск по стране или столице..." oninput="loadAtlas()" />
+      </div>
     </div>
     <div class="atlas-table-wrap">
       <table>
-        <thead><tr><th>Страна</th><th>Столица</th><th>Регион</th><th>Код</th></tr></thead>
+        <thead>
+          <tr>
+            <th class="sortable" onclick="sortAtlas('name')">Страна <span id="sort-name">↑</span></th>
+            <th class="sortable" onclick="sortAtlas('capital')">Столица <span id="sort-capital"></span></th>
+            <th class="sortable" onclick="sortAtlas('region')">Регион <span id="sort-region"></span></th>
+            <th class="sortable" onclick="sortAtlas('code')">Код <span id="sort-code"></span></th>
+          </tr>
+        </thead>
         <tbody id="atlas-body"></tbody>
       </table>
     </div>
   </section>
 </main>
+</div>
+
+<div class="atlas-modal-backdrop" id="atlas-modal" onclick="closeAtlasModal()">
+  <div class="card atlas-modal" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="badge-region" id="am-region">—</span>
+      <button class="btn" style="height:28px;padding:0 11px;font-size:12px;" onclick="closeAtlasModal()">Закрыть</button>
+    </div>
+    <div style="display:flex;justify-content:center;">
+      <img id="am-flag" class="flag-img" style="height:104px;" alt="" />
+    </div>
+    <div style="text-align:center;">
+      <div style="font-size:24px;font-weight:800;" id="am-name">—</div>
+      <div style="font-size:14px;color:var(--muted);margin-top:3px;" id="am-capital">—</div>
+    </div>
+    <div class="deck-badges" id="am-decks"></div>
+    <button class="btn btn-primary" style="width:100%;height:40px;" id="am-globe-btn">Показать на 3D-глобусе</button>
+  </div>
 </div>
 
 <script>
@@ -1790,11 +1838,53 @@ function inspectCountryOnGlobe(code) {
   fb.classList.add("show");
 }
 
+let atlasSort = { col: "name", asc: true, onlyUnlearned: false };
+function sortAtlas(col) {
+  playTap(540);
+  if (atlasSort.col === col) atlasSort.asc = !atlasSort.asc;
+  else { atlasSort.col = col; atlasSort.asc = true; }
+  ["name", "capital", "region", "code"].forEach(k => {
+    const el = document.getElementById("sort-" + k);
+    if (el) el.textContent = k === atlasSort.col ? (atlasSort.asc ? "↑" : "↓") : "";
+  });
+  loadAtlas();
+}
+function toggleAtlasUnlearned() {
+  playTap(580);
+  atlasSort.onlyUnlearned = !atlasSort.onlyUnlearned;
+  document.getElementById("btn-atlas-unlearned").classList.toggle("btn-primary", atlasSort.onlyUnlearned);
+  loadAtlas();
+}
+function closeAtlasModal() {
+  document.getElementById("atlas-modal").classList.remove("open");
+}
+function openCountryModal(code) {
+  const c = state.countries.find(x => x.code === code);
+  if (!c) return;
+  playTap(600);
+  document.getElementById("am-region").textContent = c.region || "—";
+  document.getElementById("am-flag").src = `https://flagcdn.com/w320/${c.code.toLowerCase()}.png`;
+  document.getElementById("am-name").textContent = c.name;
+  document.getElementById("am-capital").textContent = `Столица: ${c.capital} · ${c.code.toUpperCase()}`;
+  const stMap = { mastered: "Освоена", review: "Повтор", learning: "Изучается", new: "Новая" };
+  const decks = [["Столицы", c.capitalState || "new"], ["Флаги", c.flagState || "new"], ["Карта", c.mapState || "new"]];
+  document.getElementById("am-decks").innerHTML = decks.map(([lbl, st]) =>
+    `<div class="deck-badge"><span>${lbl}</span>${stMap[st] || "Новая"}</div>`
+  ).join("");
+  document.getElementById("am-globe-btn").onclick = () => { closeAtlasModal(); inspectCountryOnGlobe(c.code); };
+  document.getElementById("atlas-modal").classList.add("open");
+}
+
 async function loadAtlas() {
   const q = encodeURIComponent(document.getElementById("atlas-search").value.trim());
-  const rows = await apiGet(`/api/countries?region=${encodeURIComponent(state.region)}&q=${q}`);
+  let rows = await apiGet(`/api/countries?region=${encodeURIComponent(state.region)}&q=${q}`);
+  if (atlasSort.onlyUnlearned) {
+    rows = rows.filter(c => !(c.capitalState === "mastered" && c.flagState === "mastered" && c.mapState === "mastered"));
+  }
+  const col = atlasSort.col, dir = atlasSort.asc ? 1 : -1;
+  rows.sort((a, b) => String(a[col] || "").localeCompare(String(b[col] || ""), "ru") * dir);
   document.getElementById("atlas-body").innerHTML = rows.map(c =>
-    `<tr style="cursor:pointer" title="Показать на 3D-глобусе" onclick="inspectCountryOnGlobe('${c.code}')"><td><img class="mini-flag" src="https://flagcdn.com/w40/${c.code.toLowerCase()}.png" alt="">${c.name}</td><td>${c.capital}</td><td>${c.region}</td><td style="color:var(--muted)">${c.code.toUpperCase()}</td></tr>`
+    `<tr style="cursor:pointer" title="Открыть карточку страны" onclick="openCountryModal('${c.code}')"><td><img class="mini-flag" src="https://flagcdn.com/w40/${c.code.toLowerCase()}.png" alt="">${c.name}</td><td>${c.capital}</td><td>${c.region}</td><td style="color:var(--muted)">${c.code.toUpperCase()}</td></tr>`
   ).join("");
 }
 
