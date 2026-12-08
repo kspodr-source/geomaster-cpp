@@ -125,10 +125,10 @@ class GeoMasterWindow(QMainWindow):
 
         brand_box = QVBoxLayout()
         brand_box.setSpacing(0)
-        lbl_logo = QLabel("🌍 ГеоМастер")
-        lbl_logo.setStyleSheet("font-size: 18px; font-weight: 800;")
+        lbl_logo = QLabel("ГЕОМАСТЕР")
+        lbl_logo.setStyleSheet("font-size: 18px; font-weight: 800; letter-spacing: 1px; color: #7be82e;")
         lbl_sub = QLabel("195 стран · SM-2 · C++17")
-        lbl_sub.setStyleSheet("font-size: 11px; color: #64748b;")
+        lbl_sub.setStyleSheet("font-size: 11px; color: #a5b4fc;")
         brand_box.addWidget(lbl_logo)
         brand_box.addWidget(lbl_sub)
         h_lay.addLayout(brand_box)
@@ -157,14 +157,13 @@ class GeoMasterWindow(QMainWindow):
 
         h_lay.addStretch(1)
 
-        self.btn_save_pill = QPushButton("💾 Сохранено")
+        self.btn_save_pill = QPushButton("Память")
         self.btn_save_pill.setObjectName("SavePill")
         self.btn_save_pill.clicked.connect(lambda: self._open_storage_modal(0))
         h_lay.addWidget(self.btn_save_pill)
 
-        self.btn_theme = QPushButton("☀️")
+        self.btn_theme = QPushButton("Светлая")
         self.btn_theme.setToolTip("Светлая / тёмная тема")
-        self.btn_theme.setFixedWidth(40)
         self.btn_theme.clicked.connect(self._toggle_theme)
         h_lay.addWidget(self.btn_theme)
 
@@ -173,7 +172,7 @@ class GeoMasterWindow(QMainWindow):
         self.btn_updates.clicked.connect(self._open_updates_modal)
         h_lay.addWidget(self.btn_updates)
 
-        btn_cloud = QPushButton("☁️ Облако")
+        btn_cloud = QPushButton("Кабинет")
         btn_cloud.clicked.connect(lambda: self._open_storage_modal(1))
         h_lay.addWidget(btn_cloud)
 
@@ -388,12 +387,12 @@ class GeoMasterWindow(QMainWindow):
         t_lay.addWidget(self.lbl_map_target)
         t_lay.addStretch()
 
-        self.btn_map_hint = QPushButton("💡 Подсказка")
+        self.btn_map_hint = QPushButton("Подсказка")
         self.btn_map_hint.setObjectName("HintBtn")
         self.btn_map_hint.clicked.connect(self._map_hint)
         self.btn_map_skip = QPushButton("Показать ответ")
         self.btn_map_skip.clicked.connect(self._map_reveal)
-        self.btn_map_next = QPushButton("Дальше →")
+        self.btn_map_next = QPushButton("Дальше")
         self.btn_map_next.setObjectName("PrimaryBtn")
         self.btn_map_next.clicked.connect(self._load_next_map_question)
         self.btn_map_next.hide()
@@ -403,28 +402,15 @@ class GeoMasterWindow(QMainWindow):
         t_lay.addWidget(self.btn_map_next)
         lay.addWidget(top_card)
 
-        # Map feedback bar
+        # Map feedback bar (Auto-SRS on Map: no 4 manual rating buttons)
         self.map_fb_box = QFrame()
         self.map_fb_box.setObjectName("Card")
-        mfb_lay = QVBoxLayout(self.map_fb_box)
+        mfb_lay = QHBoxLayout(self.map_fb_box)
         mfb_lay.setContentsMargins(14, 10, 14, 10)
         mfb_lay.setSpacing(8)
         self.lbl_map_fb = QLabel("")
         self.lbl_map_fb.setStyleSheet("font-size: 14px; font-weight: 700;")
-        mfb_lay.addWidget(self.lbl_map_fb)
-
-        self.map_srs_row = QWidget()
-        msrs_lay = QHBoxLayout(self.map_srs_row)
-        msrs_lay.setContentsMargins(0, 0, 0, 0)
-        msrs_lay.setSpacing(8)
-        self.map_srs_btns: List[QPushButton] = []
-        for q_idx, (q_val, label) in enumerate([(1, "1 · Снова"), (2, "2 · Трудно"), (3, "3 · Хорошо"), (4, "4 · Легко")]):
-            b = QPushButton(label)
-            b.setObjectName(f"SrsBtn{q_idx+1}")
-            b.clicked.connect(lambda checked=False, qv=q_val: self._rate_map(qv))
-            msrs_lay.addWidget(b)
-            self.map_srs_btns.append(b)
-        mfb_lay.addWidget(self.map_srs_row)
+        mfb_lay.addWidget(self.lbl_map_fb, 1)
         self.map_fb_box.hide()
         lay.addWidget(self.map_fb_box)
 
@@ -641,7 +627,7 @@ class GeoMasterWindow(QMainWindow):
 
     def apply_theme(self, dark: bool) -> None:
         self.setStyleSheet(build_qss(dark))
-        self.btn_theme.setText("☀️" if dark else "🌙")
+        self.btn_theme.setText("Светлая" if dark else "Тёмная")
         if hasattr(self, "map_widget"):
             self.map_widget.apply_theme(dark)
 
@@ -780,7 +766,7 @@ class GeoMasterWindow(QMainWindow):
         self.inp_typing.setEnabled(False)
         self.btn_typing_check.setEnabled(False)
 
-        self.lbl_fb_title.setText("✅ Верно!" if correct else "❌ Ошибка")
+        self.lbl_fb_title.setText("Верно" if correct else "Ошибка")
         self.lbl_fb_detail.setText(f"{country.get('name', '')} — столица {country.get('capital', '')} ({country.get('region', '')})")
         self.quiz_srs_row.setVisible(self.session_mode == "srs")
         self.quiz_feedback_box.show()
@@ -860,11 +846,10 @@ class GeoMasterWindow(QMainWindow):
         self.btn_map_skip.setEnabled(False)
         self.btn_map_next.show()
         self.lbl_map_fb.setText(
-            f"✅ Верно! {c.get('name', '')} — столица {c.get('capital', '')}"
+            f"Верно: {c.get('name', '')} — столица {c.get('capital', '')}"
             if correct
-            else f"❌ Это {c.get('name', '')} (столица: {c.get('capital', '')}, {c.get('region', '')})"
+            else f"Ответ: {c.get('name', '')} (столица: {c.get('capital', '')}, {c.get('region', '')})"
         )
-        self.map_srs_row.setVisible(self.session_mode == "srs")
         self.map_fb_box.show()
         self._refresh_stats_strip()
 
