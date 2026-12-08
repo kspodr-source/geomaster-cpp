@@ -1047,8 +1047,17 @@ function renderGlobe() {
   if (sf) sf.setAttribute("transform", `translate(${(-globe.lon * 0.14).toFixed(1)},${(globe.lat * 0.14).toFixed(1)})`);
 }
 
-function zoomMap(factor) {
-  globe.scale = Math.max(150, Math.min(5200, globe.scale * factor));
+function zoomMap(factor, svgX = GLOBE_CX, svgY = GLOBE_CY) {
+  const before = globe.proj ? globe.proj.invert([svgX, svgY]) : null;
+  globe.scale = Math.max(150, Math.min(5500, globe.scale * factor));
+  globe.proj.scale(globe.scale);
+  if (before && isFinite(before[0]) && isFinite(before[1])) {
+    const after = globe.proj.invert([svgX, svgY]);
+    if (after && isFinite(after[0]) && isFinite(after[1])) {
+      globe.lon = ((globe.lon + (before[0] - after[0]) + 540) % 360) - 180;
+      globe.lat = Math.max(-85, Math.min(85, globe.lat + (before[1] - after[1])));
+    }
+  }
   renderGlobe();
 }
 function resetMapView() {
@@ -1128,17 +1137,26 @@ function buildWorldMap() {
   renderGlobe();
 
   const svgNode = document.getElementById("world-svg");
+  const getSvgCoords = (e) => {
+    const rect = svgNode.getBoundingClientRect();
+    return [(e.clientX - rect.left) / rect.width * 1000, (e.clientY - rect.top) / rect.height * 500];
+  };
   svgNode.addEventListener("wheel", (e) => {
     e.preventDefault();
     if (e.ctrlKey) {
-      zoomMap(Math.exp(-e.deltaY * 0.012));
+      const [mx, my] = getSvgCoords(e);
+      zoomMap(Math.exp(-e.deltaY * 0.015), mx, my);
     } else {
-      const sens = 55 / globe.scale;
+      const sens = 48 / globe.scale;
       globe.lon = ((globe.lon + e.deltaX * sens + 540) % 360) - 180;
       globe.lat = Math.max(-85, Math.min(85, globe.lat - e.deltaY * sens));
       renderGlobe();
     }
   }, { passive: false });
+  svgNode.addEventListener("dblclick", (e) => {
+    const [mx, my] = getSvgCoords(e);
+    zoomMap(1.85, mx, my);
+  });
 
   let dragging = false, sx = 0, sy = 0;
   svgNode.addEventListener("mousedown", (e) => { dragging = true; sx = e.clientX; sy = e.clientY; });
