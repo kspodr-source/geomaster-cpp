@@ -1,0 +1,10 @@
+{
+  "appId": "com.geomaster.app",
+  "appName": "GeoMaster",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0b1120"
+  }
+}
