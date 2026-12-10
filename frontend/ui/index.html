@@ -1663,13 +1663,25 @@ async function rateQuiz(qVal) {
 
 /* Interactive 3D Orthographic Globe using d3.geoOrthographic() with exact spherical horizon clipping */
 let globe = { lon: 20, lat: 25, scale: 225, proj: null, pathGen: null, countryPaths: null, sphereEl: null };
+let flatCam = { tx: 0, ty: 0, k: 1 };
 const GLOBE_CX = 500, GLOBE_CY = 250;
+
+function applyFlatTransform() {
+  const vp = document.getElementById("map-viewport");
+  if (!vp) return;
+  if (uiPrefs.mapProj === "flat") {
+    vp.setAttribute("transform", `translate(${flatCam.tx.toFixed(1)},${flatCam.ty.toFixed(1)}) scale(${flatCam.k.toFixed(4)})`);
+  } else {
+    vp.removeAttribute("transform");
+  }
+}
 
 function createMapProjection(mode) {
   if (mode === "flat") {
     return d3.geoNaturalEarth1()
+      .rotate([0, 0])
       .translate([GLOBE_CX, GLOBE_CY])
-      .scale(globe.scale)
+      .scale(185)
       .precision(0.4);
   }
   return d3.geoOrthographic()
@@ -1689,7 +1701,7 @@ function setMapProjection(mode) {
   if (bf) bf.classList.toggle("active", uiPrefs.mapProj === "flat");
   if (!globe.proj) return;
   if (uiPrefs.mapProj === "flat") {
-    globe.lon = 0; globe.lat = 0; globe.scale = 175;
+    flatCam = { tx: 0, ty: 0, k: 1 };
   } else {
     const cam = REGION_CAMERA[state.region] || REGION_CAMERA.ALL;
     globe.lon = cam.lon; globe.lat = cam.lat; globe.scale = cam.scale;
@@ -1704,8 +1716,9 @@ function setMapProjection(mode) {
 function renderGlobe() {
   if (!globe.proj) return;
   if (uiPrefs.mapProj === "flat") {
-    globe.proj.rotate([-globe.lon, 0]).scale(globe.scale).translate([GLOBE_CX, GLOBE_CY + globe.lat * (globe.scale / 95)]);
+    applyFlatTransform();
   } else {
+    applyFlatTransform();
     globe.proj.rotate([-globe.lon, -globe.lat]).scale(globe.scale).translate([GLOBE_CX, GLOBE_CY]);
   }
   if (globe.sphereEl) globe.sphereEl.attr("d", globe.pathGen({ type: "Sphere" }));
@@ -1728,6 +1741,16 @@ function renderGlobe() {
 }
 
 function zoomMap(factor, svgX = GLOBE_CX, svgY = GLOBE_CY) {
+  if (uiPrefs.mapProj === "flat") {
+    const oldK = flatCam.k;
+    const newK = Math.max(0.85, Math.min(24, oldK * factor));
+    const ratio = newK / oldK;
+    flatCam.tx = svgX - (svgX - flatCam.tx) * ratio;
+    flatCam.ty = svgY - (svgY - flatCam.ty) * ratio;
+    flatCam.k = newK;
+    applyFlatTransform();
+    return;
+  }
   const before = globe.proj ? globe.proj.invert([svgX, svgY]) : null;
   globe.scale = Math.max(150, Math.min(5500, globe.scale * factor));
   globe.proj.scale(globe.scale);
@@ -1775,6 +1798,11 @@ function animateGlobeTo(targetLon, targetLat, targetScale, dur = 680) {
 }
 
 function resetMapView() {
+  if (uiPrefs.mapProj === "flat") {
+    flatCam = { tx: 0, ty: 0, k: 1 };
+    applyFlatTransform();
+    return;
+  }
   const cam = REGION_CAMERA[state.region] || REGION_CAMERA.ALL;
   animateGlobeTo(cam.lon, cam.lat, cam.scale, 620);
 }
@@ -1902,10 +1930,16 @@ function buildWorldMap() {
       const [mx, my] = getSvgCoords(e);
       zoomMap(Math.exp(-e.deltaY * 0.015), mx, my);
     } else {
-      const sens = 48 / globe.scale;
-      globe.lon = ((globe.lon + e.deltaX * sens + 540) % 360) - 180;
-      globe.lat = Math.max(-85, Math.min(85, globe.lat - e.deltaY * sens));
-      renderGlobe();
+      if (uiPrefs.mapProj === "flat") {
+        flatCam.tx -= e.deltaX * 0.9;
+        flatCam.ty -= e.deltaY * 0.9;
+        applyFlatTransform();
+      } else {
+        const sens = 48 / globe.scale;
+        globe.lon = ((globe.lon + e.deltaX * sens + 540) % 360) - 180;
+        globe.lat = Math.max(-85, Math.min(85, globe.lat - e.deltaY * sens));
+        renderGlobe();
+      }
     }
   }, { passive: false });
   svgNode.addEventListener("dblclick", (e) => {
@@ -1919,11 +1953,18 @@ function buildWorldMap() {
   window.addEventListener("mousemove", (e) => {
     if (!dragging) return;
     const dx = e.clientX - sx, dy = e.clientY - sy;
-    const sens = 65 / globe.scale;
-    globe.lon = ((globe.lon - dx * sens + 540) % 360) - 180;
-    globe.lat = Math.max(-85, Math.min(85, globe.lat + dy * sens));
+    if (uiPrefs.mapProj === "flat") {
+      const rect = svgNode.getBoundingClientRect();
+      flatCam.tx += dx * (1000 / rect.width);
+      flatCam.ty += dy * (500 / rect.height);
+      applyFlatTransform();
+    } else {
+      const sens = 65 / globe.scale;
+      globe.lon = ((globe.lon - dx * sens + 540) % 360) - 180;
+      globe.lat = Math.max(-85, Math.min(85, globe.lat + dy * sens));
+      renderGlobe();
+    }
     sx = e.clientX; sy = e.clientY;
-    renderGlobe();
   });
 }
 
