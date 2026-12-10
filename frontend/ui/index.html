@@ -1698,10 +1698,21 @@ let globe = { lon: 20, lat: 25, scale: 225, proj: null, pathGen: null, countryPa
 let flatCam = { tx: 0, ty: 0, k: 1 };
 const GLOBE_CX = 500, GLOBE_CY = 250;
 
+function clampFlatCam() {
+  flatCam.k = Math.max(1.0, Math.min(24, flatCam.k));
+  const minTx = 1000 - 1000 * flatCam.k - 60;
+  const maxTx = 60;
+  const minTy = 500 - 580 * flatCam.k;
+  const maxTy = 90 * flatCam.k;
+  flatCam.tx = Math.max(minTx, Math.min(maxTx, flatCam.tx));
+  flatCam.ty = Math.max(minTy, Math.min(maxTy, flatCam.ty));
+}
+
 function applyFlatTransform() {
   const vp = document.getElementById("map-viewport");
   if (!vp) return;
   if (uiPrefs.mapProj === "flat") {
+    clampFlatCam();
     vp.setAttribute("transform", `translate(${flatCam.tx.toFixed(1)},${flatCam.ty.toFixed(1)}) scale(${flatCam.k.toFixed(4)})`);
   } else {
     vp.removeAttribute("transform");
