@@ -1178,8 +1178,59 @@ if (typeof QWebChannel !== "undefined" && window.qt && window.qt.webChannelTrans
     }
   });
 }
+const APP_VERSION = "2.1.0";
+const GH_RELEASES_API = "https://api.github.com/repos/kspodr-source/geomaster-cpp/releases/latest";
+
+function showUpdateBanner(tag, url, assetName) {
+  let el = document.getElementById("gm-update-toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "gm-update-toast";
+    el.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:9999;max-width:340px;padding:14px 16px;border-radius:18px;background:var(--card-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border);box-shadow:0 16px 40px rgba(0,0,0,0.28);display:flex;flex-direction:column;gap:8px;color:var(--text);font-size:13px;";
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <strong style="font-size:14px;">Доступно обновление ${tag}</strong>
+      <button onclick="document.getElementById('gm-update-toast').remove()" style="background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:16px;line-height:1;">×</button>
+    </div>
+    <div style="color:var(--text-dim);font-size:12px;">Новая версия GeoMaster готова к установке (${assetName}).</div>
+    <div style="display:flex;gap:8px;margin-top:2px;">
+      <a href="${url}" target="_blank" rel="noopener" onclick="localStorage.setItem('gm_seen_release','${tag}')" class="btn btn-primary" style="text-decoration:none;flex:1;text-align:center;padding:8px 12px;font-size:12px;">Скачать и обновить</a>
+    </div>
+  `;
+}
+
+async function checkGitHubReleaseUpdate(manual = false) {
+  try {
+    const res = await fetch(GH_RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
+    if (!res.ok) return;
+    const rel = await res.json();
+    const tag = (rel.tag_name || "").trim();
+    const latestVer = tag.replace(/^v/i, "");
+    if (!latestVer) return;
+    const seen = localStorage.getItem("gm_seen_release") || "";
+    const isNewer = latestVer !== APP_VERSION && (manual || seen !== tag);
+    if (!isNewer) return;
+
+    const ua = navigator.userAgent || "";
+    const isAndroid = /Android/i.test(ua);
+    const isWin = /Windows/i.test(ua);
+    const assets = Array.isArray(rel.assets) ? rel.assets : [];
+    let match = null;
+    if (isAndroid) match = assets.find(a => /\.apk$/i.test(a.name));
+    else if (isWin) match = assets.find(a => /windows.*\.zip$|\.exe$/i.test(a.name));
+    const url = (match && match.browser_download_url) || rel.html_url;
+    const assetName = (match && match.name) || tag;
+    if (url) showUpdateBanner(tag, url, assetName);
+  } catch (_) {}
+}
+
 function openStorage(tab) { if (qtBridge) qtBridge.openStorage(tab); }
-function openUpdates() { if (qtBridge) qtBridge.openUpdates(); }
+function openUpdates() {
+  if (qtBridge) qtBridge.openUpdates();
+  checkGitHubReleaseUpdate(true);
+}
 
 function closePop() {
   const p1 = document.getElementById("appear-popover");
@@ -2261,6 +2312,7 @@ window.addEventListener("keydown", (e) => {
   document.querySelectorAll(".limit-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.lim) === curLim));
   refreshTelemetry();
   loadQuizQuestion();
+  setTimeout(() => checkGitHubReleaseUpdate(false), 3800);
   setTimeout(() => {
     const sp = document.getElementById("splash-screen");
     if (sp) sp.classList.add("hide");
