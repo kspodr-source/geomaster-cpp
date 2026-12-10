@@ -16,6 +16,16 @@ if [ ! -d "android" ]; then
   npx cap add android
 fi
 
+echo "[GeoMaster Android] Установка иконки GeoMaster..."
+RES_DIR="android/app/src/main/res"
+rm -rf "$RES_DIR/mipmap-anydpi-v26"
+for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+  mkdir -p "$RES_DIR/mipmap-$d"
+  cp "icons/ic_launcher_${d}.png" "$RES_DIR/mipmap-$d/ic_launcher.png"
+  cp "icons/ic_launcher_${d}.png" "$RES_DIR/mipmap-$d/ic_launcher_round.png"
+  cp "icons/ic_launcher_${d}.png" "$RES_DIR/mipmap-$d/ic_launcher_foreground.png"
+done
+
 npx cap sync android
 
 echo "[GeoMaster Android] Сборка APK..."
