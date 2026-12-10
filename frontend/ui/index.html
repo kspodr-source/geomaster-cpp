@@ -1493,16 +1493,193 @@ let state = {
   mapQ: null, mapAnswered: false, mapUsedHint: false, mapBuilt: false
 };
 
+/* Automatic Offline JS SM-2 Engine (used on Android / iOS / Web when C++ backend is absent) */
+let useOfflineEngine = !window.GEOMASTER_API_URL;
+const offlineDB = {
+  loaded: false,
+  countries: [],
+  cards: {},
+  settings: { region: "ALL", sessionMode: "srs", inputMode: "choice", dailyNewLimit: 20 },
+  streak: 0,
+  totalAnswered: 0,
+  totalCorrect: 0,
+};
+
+function saveOfflineDB() {
+  try {
+    localStorage.setItem("gm_offline_v1", JSON.stringify({
+      cards: offlineDB.cards,
+      settings: offlineDB.settings,
+      streak: offlineDB.streak,
+      totalAnswered: offlineDB.totalAnswered,
+      totalCorrect: offlineDB.totalCorrect,
+    }));
+  } catch (_) {}
+}
+
+async function ensureOfflineLoaded() {
+  if (offlineDB.loaded) return;
+  offlineDB.loaded = true;
+  try {
+    const saved = JSON.parse(localStorage.getItem("gm_offline_v1") || "null");
+    if (saved) {
+      if (saved.cards) offlineDB.cards = saved.cards;
+      if (saved.settings) Object.assign(offlineDB.settings, saved.settings);
+      offlineDB.streak = saved.streak || 0;
+      offlineDB.totalAnswered = saved.totalAnswered || 0;
+      offlineDB.totalCorrect = saved.totalCorrect || 0;
+    }
+  } catch (_) {}
+  try {
+    const cr = await fetch("data/countries.json");
+    if (cr.ok) offlineDB.countries = await cr.json();
+  } catch (_) {}
+  if (!window.WORLD_TOPO) {
+    try {
+      const tr = await fetch("data/world-50m.json");
+      if (tr.ok) window.WORLD_TOPO = await tr.json();
+    } catch (_) {}
+  }
+}
+
+function getCard(deck, code) {
+  const key = deck + ":" + code;
+  return offlineDB.cards[key] || { reps: 0, interval: 0, ef: 2.5, dueAt: 0 };
+}
+
+function buildOfflineState() {
+  const now = Date.now();
+  const decks = ["capital", "flag", "map"];
+  let due = 0, mastered = 0, totalCards = offlineDB.countries.length * decks.length;
+  const regions = {};
+  const forecast = Array.from({ length: 7 }, (_, i) => ({ day: i, count: 0 }));
+  offlineDB.countries.forEach(c => {
+    const reg = c.region || "Другое";
+    if (!regions[reg]) regions[reg] = { total: 0, mastered: 0 };
+    regions[reg].total += 1;
+    let cMastered = 0;
+    decks.forEach(d => {
+      const card = getCard(d, c.code);
+      if (card.reps >= 2) { mastered++; cMastered++; }
+      if (card.reps > 0 && card.dueAt <= now) due++;
+      if (card.reps > 0 && card.dueAt > now) {
+        const daysAhead = Math.floor((card.dueAt - now) / 86400000);
+        if (daysAhead >= 0 && daysAhead < 7) forecast[daysAhead].count++;
+      }
+    });
+    if (cMastered >= 2) regions[reg].mastered += 1;
+  });
+  return {
+    settings: offlineDB.settings,
+    stats: {
+      total: totalCards,
+      mastered,
+      due,
+      streak: offlineDB.streak,
+      accuracy: offlineDB.totalAnswered ? Math.round((offlineDB.totalCorrect / offlineDB.totalAnswered) * 100) : 0,
+      regions,
+      forecast,
+    },
+  };
+}
+
+async function offlineGet(path) {
+  await ensureOfflineLoaded();
+  if (path.startsWith("/api/state")) return buildOfflineState();
+  if (path.startsWith("/api/countries")) {
+    const m = path.match(/region=([^&]+)/);
+    const reg = m ? decodeURIComponent(m[1]) : "ALL";
+    const list = reg === "ALL" ? offlineDB.countries : offlineDB.countries.filter(c => c.region === reg);
+    return list.map(c => ({
+      ...c,
+      capitalReps: getCard("capital", c.code).reps,
+      flagReps: getCard("flag", c.code).reps,
+      mapReps: getCard("map", c.code).reps,
+    }));
+  }
+  if (path.startsWith("/api/question")) {
+    const m = path.match(/deck=([^&]+)/);
+    const deck = m ? decodeURIComponent(m[1]) : "capital";
+    const reg = offlineDB.settings.region || "ALL";
+    const pool = reg === "ALL" ? offlineDB.countries : offlineDB.countries.filter(c => c.region === reg);
+    if (!pool.length) return { country: {}, choices: [], card: { reps: 0 } };
+    const now = Date.now();
+    const duePool = pool.filter(c => { const k = getCard(deck, c.code); return k.reps > 0 && k.dueAt <= now; });
+    const pickFrom = (offlineDB.settings.sessionMode === "srs" && duePool.length) ? duePool : pool;
+    const target = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+    const others = offlineDB.countries.filter(c => c.code !== target.code).sort(() => Math.random() - 0.5).slice(0, 3);
+    const choices = [target, ...others].sort(() => Math.random() - 0.5).map(c => ({
+      code: c.code,
+      label: deck === "capital" ? c.capital : c.name,
+    }));
+    return { country: target, choices, card: getCard(deck, target.code) };
+  }
+  return {};
+}
+
+async function offlinePost(path, body) {
+  await ensureOfflineLoaded();
+  const b = body || {};
+  if (path === "/api/settings") {
+    Object.assign(offlineDB.settings, b);
+    saveOfflineDB();
+    return { ok: true, settings: offlineDB.settings };
+  }
+  if (path === "/api/answer") {
+    const c = offlineDB.countries.find(x => x.code === b.countryCode) || {};
+    let ok = false;
+    if (b.clickedCode) ok = b.clickedCode === c.code;
+    else if (b.typedText) {
+      const norm = s => (s || "").toLowerCase().replace(/ё/g, "е").replace(/[^а-яa-z0-9]/g, "");
+      const targetTxt = b.deck === "capital" ? c.capital : c.name;
+      ok = norm(b.typedText) === norm(targetTxt);
+    }
+    offlineDB.totalAnswered++;
+    if (ok) { offlineDB.totalCorrect++; offlineDB.streak++; }
+    else { offlineDB.streak = 0; }
+    saveOfflineDB();
+    return { isOk: ok, correct: ok };
+  }
+  if (path === "/api/rate") {
+    const key = (b.deck || "capital") + ":" + (b.countryCode || "");
+    const prev = offlineDB.cards[key] || { reps: 0, interval: 0, ef: 2.5, dueAt: 0 };
+    const q = Number(b.quality || 3);
+    let reps = prev.reps, interval = prev.interval, ef = prev.ef || 2.5;
+    if (q < 2) { reps = 0; interval = 0; }
+    else {
+      reps += 1;
+      interval = reps === 1 ? 1 : (reps === 2 ? 4 : Math.round((interval || 1) * ef));
+      ef = Math.max(1.3, ef + (0.1 - (4 - q) * (0.08 + (4 - q) * 0.02)));
+    }
+    offlineDB.cards[key] = { reps, interval, ef, dueAt: Date.now() + interval * 86400000 };
+    saveOfflineDB();
+    return { ok: true };
+  }
+  return { ok: true };
+}
+
 async function apiGet(path) {
-  const r = await fetch(API + path);
-  return r.json();
+  if (useOfflineEngine) return offlineGet(path);
+  try {
+    const r = await fetch(API + path);
+    return await r.json();
+  } catch (_) {
+    useOfflineEngine = true;
+    return offlineGet(path);
+  }
 }
 async function apiPost(path, body) {
-  const r = await fetch(API + path, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body || {})
-  });
-  return r.json();
+  if (useOfflineEngine) return offlinePost(path, body);
+  try {
+    const r = await fetch(API + path, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    });
+    return await r.json();
+  } catch (_) {
+    useOfflineEngine = true;
+    return offlinePost(path, body);
+  }
 }
 
 function renderRegions() {
@@ -2440,6 +2617,10 @@ window.addEventListener("keydown", (e) => {
 });
 
 (async function init() {
+  setTimeout(() => {
+    const sp = document.getElementById("splash-screen");
+    if (sp) { sp.classList.add("hide"); setTimeout(() => sp.remove(), 750); }
+  }, 2100);
   const st = await apiGet("/api/state");
   const s = st.settings || {};
   state.region = s.region || "ALL";
