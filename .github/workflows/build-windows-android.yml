@@ -72,9 +72,29 @@ jobs:
           name: GeoMaster-Android-APK
           path: android/android/app/build/outputs/apk/debug/app-debug.apk
 
+  build-macos:
+    name: Build macOS (.dmg)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build macOS DMG
+        run: |
+          mkdir -p dmg_stage
+          cp -R GeoMaster.app dmg_stage/
+          ln -s /Applications dmg_stage/Applications
+          hdiutil create -volname "GeoMaster" -srcfolder dmg_stage -ov -format UDZO GeoMaster-macOS.dmg
+
+      - name: Upload macOS DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeoMaster-macOS-DMG
+          path: GeoMaster-macOS.dmg
+
   publish-release:
     name: Publish GitHub Release
-    needs: [build-windows, build-android]
+    needs: [build-windows, build-android, build-macos]
     runs-on: ubuntu-latest
     steps:
       - name: Download Windows Artifact
@@ -89,6 +109,12 @@ jobs:
           name: GeoMaster-Android-APK
           path: release-files
 
+      - name: Download macOS Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: GeoMaster-macOS-DMG
+          path: release-files
+
       - name: Rename APK
         run: mv release-files/app-debug.apk release-files/GeoMaster-Android.apk
 
@@ -100,3 +126,4 @@ jobs:
           files: |
             release-files/GeoMaster-Windows.zip
             release-files/GeoMaster-Android.apk
+            release-files/GeoMaster-macOS.dmg
