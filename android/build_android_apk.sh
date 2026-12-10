@@ -29,6 +29,8 @@ done
 npx cap sync android
 
 echo "[GeoMaster Android] Сборка APK..."
+mkdir -p "$HOME/.android"
+cp debug.keystore "$HOME/.android/debug.keystore"
 cd android
 ./gradlew assembleDebug
 
