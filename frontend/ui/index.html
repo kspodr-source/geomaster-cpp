@@ -676,6 +676,38 @@
       linear-gradient(128deg, transparent 22%, rgba(130, 165, 235, 0.06) 48%, rgba(165, 145, 225, 0.04) 56%, transparent 78%),
       radial-gradient(circle at 50% 50%, #090e1f 0%, #03050c 100%);
   }
+  .map-stage.flat-mode {
+    background: var(--ocean-1) !important;
+  }
+  [data-theme="lavender"] .map-stage.flat-mode {
+    background: #aad3df !important;
+  }
+  [data-theme="editorial"] .map-stage.flat-mode {
+    background: #c8dce6 !important;
+  }
+  [data-theme="nordic"] .map-stage.flat-mode {
+    background: #17263c !important;
+  }
+  [data-theme="geopulse"] .map-stage.flat-mode {
+    background: #0e1e36 !important;
+  }
+  .map-stage.flat-mode .country-path {
+    fill: #e8ecef;
+    stroke: #9aa7b4;
+    stroke-width: 0.9;
+  }
+  [data-theme="nordic"] .map-stage.flat-mode .country-path,
+  [data-theme="geopulse"] .map-stage.flat-mode .country-path {
+    fill: #24344d;
+    stroke: #4c6282;
+  }
+  .map-stage.flat-mode .country-path:hover {
+    fill: color-mix(in srgb, var(--primary) 30%, #e8ecef);
+  }
+  [data-theme="nordic"] .map-stage.flat-mode .country-path:hover,
+  [data-theme="geopulse"] .map-stage.flat-mode .country-path:hover {
+    fill: color-mix(in srgb, var(--primary) 35%, #24344d);
+  }
   @keyframes twinkle {
     0%, 100% { opacity: 0.22; transform: scale(0.9); }
     50% { opacity: 1; transform: scale(1.15); }
@@ -1678,10 +1710,10 @@ function applyFlatTransform() {
 
 function createMapProjection(mode) {
   if (mode === "flat") {
-    return d3.geoNaturalEarth1()
+    return d3.geoMercator()
       .rotate([0, 0])
-      .translate([GLOBE_CX, GLOBE_CY])
-      .scale(185)
+      .translate([GLOBE_CX, GLOBE_CY + 38])
+      .scale(155)
       .precision(0.4);
   }
   return d3.geoOrthographic()
@@ -1699,6 +1731,8 @@ function setMapProjection(mode) {
   const bf = document.getElementById("btn-proj-flat");
   if (bg) bg.classList.toggle("active", uiPrefs.mapProj === "globe");
   if (bf) bf.classList.toggle("active", uiPrefs.mapProj === "flat");
+  const st = document.querySelector(".map-stage");
+  if (st) st.classList.toggle("flat-mode", uiPrefs.mapProj === "flat");
   if (!globe.proj) return;
   if (uiPrefs.mapProj === "flat") {
     flatCam = { tx: 0, ty: 0, k: 1 };
@@ -1710,6 +1744,7 @@ function setMapProjection(mode) {
   globe.pathGen = d3.geoPath(globe.proj);
   const sf = document.querySelector("g.starfield");
   if (sf) sf.style.display = uiPrefs.mapProj === "flat" ? "none" : "block";
+  if (globe.sphereEl) globe.sphereEl.style("display", uiPrefs.mapProj === "flat" ? "none" : "block");
   renderGlobe();
 }
 
@@ -1850,6 +1885,8 @@ function buildWorldMap() {
   if (bf) bf.classList.toggle("active", mode === "flat");
   const sfInit = document.querySelector("g.starfield");
   if (sfInit) sfInit.style.display = mode === "flat" ? "none" : "block";
+  const stInit = document.querySelector(".map-stage");
+  if (stInit) stInit.classList.toggle("flat-mode", mode === "flat");
   globe.proj = createMapProjection(mode);
   globe.pathGen = d3.geoPath(globe.proj);
 
@@ -1857,7 +1894,8 @@ function buildWorldMap() {
     .attr("id", "globe-sphere")
     .attr("fill", "url(#oceanGrad)")
     .attr("stroke", "var(--border-strong)")
-    .attr("stroke-width", "1.4");
+    .attr("stroke-width", "1.4")
+    .style("display", mode === "flat" ? "none" : "block");
 
   globe.gratEl = vp.append("path")
     .attr("fill", "none")
