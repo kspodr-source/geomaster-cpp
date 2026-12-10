@@ -1042,7 +1042,11 @@
         <span class="map-target-lbl">Найдите на карте:</span>
         <span class="map-target-name" id="map-target">—</span>
       </div>
-      <div style="display:flex; gap:8px;">
+      <div style="display:flex; gap:8px; align-items:center;">
+        <div class="seg" style="padding:3px;">
+          <button class="seg-btn active" id="btn-proj-globe" onclick="setMapProjection('globe')">Глобус</button>
+          <button class="seg-btn" id="btn-proj-flat" onclick="setMapProjection('flat')">Карта</button>
+        </div>
         <button class="btn" id="btn-map-explore" onclick="toggleMapExplore()">Обзор</button>
         <button class="btn" id="btn-filter-map" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
         <button class="btn btn-hint" id="btn-map-hint" onclick="mapHint()">Подсказка</button>
@@ -1266,7 +1270,7 @@ window.addEventListener("wheel", (e) => {
 window.addEventListener("gesturestart", (e) => e.preventDefault());
 window.addEventListener("gesturechange", (e) => e.preventDefault());
 
-let uiPrefs = Object.assign({ theme: "lavender", alpha: 84, blur: 24, winOpacity: 100, sfx: true, globeGrid: false, globeNight: false, activity: {}, mistakes: {} }, window.UI_PREFS || {});
+let uiPrefs = Object.assign({ theme: "lavender", alpha: 84, blur: 24, winOpacity: 100, sfx: true, globeGrid: false, globeNight: false, mapProj: "globe", activity: {}, mistakes: {} }, window.UI_PREFS || {});
 if (!uiPrefs.activity || typeof uiPrefs.activity !== "object") uiPrefs.activity = {};
 if (!uiPrefs.mistakes || typeof uiPrefs.mistakes !== "object") uiPrefs.mistakes = {};
 function toggleGlobeGrid() {
@@ -1648,9 +1652,49 @@ async function rateQuiz(qVal) {
 let globe = { lon: 20, lat: 25, scale: 225, proj: null, pathGen: null, countryPaths: null, sphereEl: null };
 const GLOBE_CX = 500, GLOBE_CY = 250;
 
+function createMapProjection(mode) {
+  if (mode === "flat") {
+    return d3.geoNaturalEarth1()
+      .translate([GLOBE_CX, GLOBE_CY])
+      .scale(globe.scale)
+      .precision(0.4);
+  }
+  return d3.geoOrthographic()
+    .translate([GLOBE_CX, GLOBE_CY])
+    .scale(globe.scale)
+    .clipAngle(90)
+    .precision(0.4);
+}
+
+function setMapProjection(mode) {
+  playTap(600);
+  uiPrefs.mapProj = mode === "flat" ? "flat" : "globe";
+  persistUiPrefs();
+  const bg = document.getElementById("btn-proj-globe");
+  const bf = document.getElementById("btn-proj-flat");
+  if (bg) bg.classList.toggle("active", uiPrefs.mapProj === "globe");
+  if (bf) bf.classList.toggle("active", uiPrefs.mapProj === "flat");
+  if (!globe.proj) return;
+  if (uiPrefs.mapProj === "flat") {
+    globe.lon = 0; globe.lat = 0; globe.scale = 175;
+  } else {
+    const cam = REGION_CAMERA[state.region] || REGION_CAMERA.ALL;
+    globe.lon = cam.lon; globe.lat = cam.lat; globe.scale = cam.scale;
+  }
+  globe.proj = createMapProjection(uiPrefs.mapProj);
+  globe.pathGen = d3.geoPath(globe.proj);
+  const sf = document.querySelector("g.starfield");
+  if (sf) sf.style.display = uiPrefs.mapProj === "flat" ? "none" : "block";
+  renderGlobe();
+}
+
 function renderGlobe() {
   if (!globe.proj) return;
-  globe.proj.rotate([-globe.lon, -globe.lat]).scale(globe.scale);
+  if (uiPrefs.mapProj === "flat") {
+    globe.proj.rotate([-globe.lon, 0]).scale(globe.scale).translate([GLOBE_CX, GLOBE_CY + globe.lat * (globe.scale / 95)]);
+  } else {
+    globe.proj.rotate([-globe.lon, -globe.lat]).scale(globe.scale).translate([GLOBE_CX, GLOBE_CY]);
+  }
   if (globe.sphereEl) globe.sphereEl.attr("d", globe.pathGen({ type: "Sphere" }));
   if (globe.gratEl) {
     globe.gratEl.style("display", uiPrefs.globeGrid ? "block" : "none");
@@ -1757,11 +1801,15 @@ function buildWorldMap() {
     .attr("x1", 140).attr("y1", 35).attr("x2", 265).attr("y2", 100)
     .style("animation-delay", "2.5s");
 
-  globe.proj = d3.geoOrthographic()
-    .translate([GLOBE_CX, GLOBE_CY])
-    .scale(globe.scale)
-    .clipAngle(90)
-    .precision(0.4);
+  const mode = uiPrefs.mapProj === "flat" ? "flat" : "globe";
+  if (mode === "flat") { globe.lon = 0; globe.lat = 0; globe.scale = 175; }
+  const bg = document.getElementById("btn-proj-globe");
+  const bf = document.getElementById("btn-proj-flat");
+  if (bg) bg.classList.toggle("active", mode === "globe");
+  if (bf) bf.classList.toggle("active", mode === "flat");
+  const sfInit = document.querySelector("g.starfield");
+  if (sfInit) sfInit.style.display = mode === "flat" ? "none" : "block";
+  globe.proj = createMapProjection(mode);
   globe.pathGen = d3.geoPath(globe.proj);
 
   globe.sphereEl = vp.append("path")
