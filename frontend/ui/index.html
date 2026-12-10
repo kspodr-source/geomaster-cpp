@@ -1702,8 +1702,8 @@ function clampFlatCam() {
   flatCam.k = Math.max(1.0, Math.min(24, flatCam.k));
   const minTx = 1000 - 1000 * flatCam.k - 60;
   const maxTx = 60;
-  const minTy = 500 - 580 * flatCam.k;
-  const maxTy = 90 * flatCam.k;
+  const minTy = 500 - 670 * flatCam.k;
+  const maxTy = 190 * flatCam.k;
   flatCam.tx = Math.max(minTx, Math.min(maxTx, flatCam.tx));
   flatCam.ty = Math.max(minTy, Math.min(maxTy, flatCam.ty));
 }
