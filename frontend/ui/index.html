@@ -822,8 +822,8 @@
     fill: color-mix(in srgb, var(--primary) 35%, #24344d);
   }
   @keyframes twinkle {
-    0%, 100% { opacity: 0.22; transform: scale(0.9); }
-    50% { opacity: 1; transform: scale(1.15); }
+    0%, 100% { opacity: 0.24; }
+    50% { opacity: 1; }
   }
   @keyframes nebulaFloat {
     0%, 100% { transform: translate(0px, 0px) scale(1); opacity: 0.55; }
@@ -835,7 +835,8 @@
     22% { stroke-dashoffset: -160; opacity: 0; }
     100% { stroke-dashoffset: -160; opacity: 0; }
   }
-  .star-dot { animation: twinkle 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .star-dot { animation: twinkle 4s ease-in-out infinite; }
+  #world-svg.is-moving { shape-rendering: optimizeSpeed; }
   .nebula-cloud { animation: nebulaFloat 16s ease-in-out infinite; filter: blur(36px); pointer-events: none; }
   .meteor-line {
     stroke: #ffffff;
@@ -2531,31 +2532,113 @@ function setMapProjection(mode) {
   renderGlobe();
 }
 
-function renderGlobe() {
-  if (!globe.proj) return;
-  if (uiPrefs.mapProj === "flat") {
-    applyFlatTransform();
-  } else {
-    applyFlatTransform();
-    globe.proj.rotate([-globe.lon, -globe.lat]).scale(globe.scale).translate([GLOBE_CX, GLOBE_CY]);
+let globeRafId = 0;
+let globeSettleTimer = 0;
+let globeFastMode = false;
+let globeCachedGrat = null;
+let globeCachedNightMin = -1;
+let globeCachedNightGeo = null;
+
+function scheduleGlobeRender(fast = true) {
+  if (fast) {
+    globeFastMode = true;
+    clearTimeout(globeSettleTimer);
+    globeSettleTimer = setTimeout(() => {
+      globeFastMode = false;
+      const svgEl = document.getElementById("world-svg");
+      if (svgEl) svgEl.classList.remove("is-moving");
+      renderGlobe(false);
+    }, 130);
   }
-  if (globe.sphereEl) globe.sphereEl.attr("d", globe.pathGen({ type: "Sphere" }));
+  if (globeRafId) return;
+  globeRafId = requestAnimationFrame(() => {
+    globeRafId = 0;
+    renderGlobe(globeFastMode);
+  });
+}
+
+function renderGlobe(fast = false) {
+  if (!globe.proj) return;
+  const svgEl = document.getElementById("world-svg");
+  if (uiPrefs.mapProj === "flat") {
+    if (svgEl) svgEl.classList.remove("is-moving");
+    applyFlatTransform();
+    if (globe.gratEl) {
+      globe.gratEl.style("display", uiPrefs.globeGrid ? "block" : "none");
+      if (uiPrefs.globeGrid) {
+        if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
+        globe.gratEl.attr("d", globe.pathGen(globeCachedGrat));
+      }
+    }
+    if (globe.countryItems) {
+      for (let i = 0; i < globe.countryItems.length; i++) {
+        const it = globe.countryItems[i];
+        it.node.style.display = "";
+        it.node.setAttribute("d", globe.pathGen(it.feat) || "");
+      }
+    }
+    if (globe.nightEl) globe.nightEl.style("display", "none");
+    return;
+  }
+
+  applyFlatTransform();
+  if (svgEl) svgEl.classList.toggle("is-moving", !!fast);
+  globe.proj.precision(fast ? 1.5 : 0.35).rotate([-globe.lon, -globe.lat]).scale(globe.scale).translate([GLOBE_CX, GLOBE_CY]);
+
+  if (globe.sphereCircle) {
+    globe.sphereCircle.setAttribute("r", globe.scale.toFixed(1));
+  }
   if (globe.gratEl) {
     globe.gratEl.style("display", uiPrefs.globeGrid ? "block" : "none");
-    if (uiPrefs.globeGrid) globe.gratEl.attr("d", globe.pathGen(d3.geoGraticule10()));
+    if (uiPrefs.globeGrid) {
+      if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
+      globe.gratEl.attr("d", globe.pathGen(globeCachedGrat));
+    }
   }
-  if (globe.countryPaths) globe.countryPaths.attr("d", globe.pathGen);
+
+  // Fast O(1) back-hemisphere spherical culling — skips ~50% of invisible countries every frame!
+  if (globe.countryItems) {
+    const D2R = Math.PI / 180;
+    const clat = globe.lat * D2R;
+    const clon = globe.lon * D2R;
+    const sinCLat = Math.sin(clat), cosCLat = Math.cos(clat);
+    const items = globe.countryItems;
+    const pg = globe.pathGen;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (!it.alwaysVisible) {
+        const cosDist = sinCLat * it.sinLat + cosCLat * it.cosLat * Math.cos(it.lonR - clon);
+        if (cosDist < it.minCos) {
+          if (!it.hidden) { it.node.style.display = "none"; it.hidden = true; }
+          continue;
+        }
+      }
+      const dStr = pg(it.feat);
+      if (!dStr) {
+        if (!it.hidden) { it.node.style.display = "none"; it.hidden = true; }
+      } else {
+        if (it.hidden) { it.node.style.display = ""; it.hidden = false; }
+        it.node.setAttribute("d", dStr);
+      }
+    }
+  }
+
   if (globe.nightEl) {
     globe.nightEl.style("display", uiPrefs.globeNight ? "block" : "none");
     if (uiPrefs.globeNight) {
       const now = new Date();
-      const sunLon = -((now.getUTCHours() + now.getUTCMinutes() / 60 - 12) * 15);
-      const nightCircle = d3.geoCircle().center([((sunLon + 180 + 540) % 360) - 180, -12]).radius(90)();
-      globe.nightEl.attr("d", globe.pathGen(nightCircle));
+      const curMin = now.getUTCHours() * 60 + now.getUTCMinutes();
+      if (curMin !== globeCachedNightMin || !globeCachedNightGeo) {
+        globeCachedNightMin = curMin;
+        const sunLon = -((curMin / 60 - 12) * 15);
+        globeCachedNightGeo = d3.geoCircle().center([((sunLon + 180 + 540) % 360) - 180, -12]).radius(90)();
+      }
+      globe.nightEl.attr("d", globe.pathGen(globeCachedNightGeo));
     }
   }
-  const sf = document.querySelector("g.starfield");
-  if (sf) sf.setAttribute("transform", `translate(${(-globe.lon * 0.14).toFixed(1)},${(globe.lat * 0.14).toFixed(1)})`);
+  if (globe.starfieldEl) {
+    globe.starfieldEl.setAttribute("transform", `translate(${(-globe.lon * 0.14).toFixed(1)},${(globe.lat * 0.14).toFixed(1)})`);
+  }
 }
 
 function zoomMap(factor, svgX = GLOBE_CX, svgY = GLOBE_CY) {
@@ -2579,7 +2662,7 @@ function zoomMap(factor, svgX = GLOBE_CX, svgY = GLOBE_CY) {
       globe.lat = Math.max(-85, Math.min(85, globe.lat + (before[1] - after[1])));
     }
   }
-  renderGlobe();
+  scheduleGlobeRender(true);
 }
 const REGION_CAMERA = {
   "ALL": { lon: 20, lat: 25, scale: 225 },
@@ -2609,7 +2692,7 @@ function animateGlobeTo(targetLon, targetLat, targetScale, dur = 680) {
     globe.lon = ((lon0 + dLon * ease + 540) % 360) - 180;
     globe.lat = lat0 + dLat * ease;
     globe.scale = sc0 + dSc * ease;
-    renderGlobe();
+    renderGlobe(raw < 1);
     if (raw < 1) globeAnimId = requestAnimationFrame(tick);
   }
   globeAnimId = requestAnimationFrame(tick);
@@ -2638,23 +2721,24 @@ function buildWorldMap() {
   grad.append("stop").attr("offset", "0%").attr("stop-color", "var(--ocean-1)");
   grad.append("stop").attr("offset", "100%").attr("stop-color", "var(--ocean-2)");
 
-  // Realistic deep-space starfield (260 stars with astronomical magnitude distribution, no cartoon blobs)
+  // Optimized deep-space starfield (150 stars, pure opacity twinkle, zero SVG scale reflow)
   const stars = svg.insert("g", "#map-viewport").attr("class", "starfield");
+  globe.starfieldEl = stars.node();
   const starColors = ["#ffffff", "#ffffff", "#cad8ff", "#fff4d6", "#ffd2a1", "#e2e8f0"];
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 150; i++) {
     const sx = ((i * 197.37 + (i % 17) * 23.1) % 1000);
     const sy = ((i * 313.73 + (i % 13) * 19.7) % 500);
-    const sr = (i % 29 === 0) ? 1.35 : (i % 9 === 0 ? 0.9 : (i % 3 === 0 ? 0.6 : 0.4));
-    const op = (i % 29 === 0) ? 0.95 : (i % 9 === 0 ? 0.72 : 0.42);
+    const sr = (i % 23 === 0) ? 1.35 : (i % 7 === 0 ? 0.9 : (i % 3 === 0 ? 0.6 : 0.4));
+    const op = (i % 23 === 0) ? 0.95 : (i % 7 === 0 ? 0.72 : 0.42);
     stars.append("circle")
-      .attr("class", i % 5 === 0 ? "star-dot" : "")
+      .attr("class", i % 6 === 0 ? "star-dot" : "")
       .attr("cx", sx.toFixed(1))
       .attr("cy", sy.toFixed(1))
       .attr("r", sr)
       .attr("fill", starColors[i % starColors.length])
       .attr("opacity", op)
-      .style("animation-duration", (3.2 + (i % 6) * 1.1).toFixed(1) + "s")
-      .style("animation-delay", ((i * 0.31) % 6).toFixed(2) + "s");
+      .style("animation-duration", (3.6 + (i % 5) * 1.2).toFixed(1) + "s")
+      .style("animation-delay", ((i * 0.37) % 6).toFixed(2) + "s");
   }
   stars.append("line").attr("class", "meteor-line")
     .attr("x1", 140).attr("y1", 35).attr("x2", 265).attr("y2", 100)
@@ -2666,19 +2750,22 @@ function buildWorldMap() {
   const bf = document.getElementById("btn-proj-flat");
   if (bg) bg.classList.toggle("active", mode === "globe");
   if (bf) bf.classList.toggle("active", mode === "flat");
-  const sfInit = document.querySelector("g.starfield");
-  if (sfInit) sfInit.style.display = mode === "flat" ? "none" : "block";
+  if (globe.starfieldEl) globe.starfieldEl.style.display = mode === "flat" ? "none" : "block";
   const stInit = document.querySelector(".map-stage");
   if (stInit) stInit.classList.toggle("flat-mode", mode === "flat");
   globe.proj = createMapProjection(mode);
   globe.pathGen = d3.geoPath(globe.proj);
 
-  globe.sphereEl = vp.append("path")
+  globe.sphereEl = vp.append("circle")
     .attr("id", "globe-sphere")
+    .attr("cx", GLOBE_CX)
+    .attr("cy", GLOBE_CY)
+    .attr("r", globe.scale)
     .attr("fill", "url(#oceanGrad)")
     .attr("stroke", "var(--border-strong)")
     .attr("stroke-width", "1.4")
     .style("display", mode === "flat" ? "none" : "block");
+  globe.sphereCircle = globe.sphereEl.node();
 
   globe.gratEl = vp.append("path")
     .attr("fill", "none")
@@ -2732,6 +2819,32 @@ function buildWorldMap() {
       .on("mouseleave", () => {
         document.getElementById("globe-tooltip").classList.remove("show");
       });
+
+    // Precompute spherical bounding cone for each country for O(1) back-hemisphere culling
+    const D2R = Math.PI / 180;
+    globe.countryItems = [];
+    const nodes = globe.countryPaths.nodes();
+    for (let i = 0; i < fc.features.length; i++) {
+      const feat = fc.features[i];
+      const centroid = d3.geoCentroid(feat);
+      const b = d3.geoBounds(feat);
+      const spanLon = Math.abs(b[1][0] - b[0][0]);
+      const spanLat = Math.abs(b[1][1] - b[0][1]);
+      const alwaysVisible = spanLon > 140 || spanLat > 65 || !isFinite(centroid[0]) || !isFinite(centroid[1]);
+      const radDeg = Math.min(85, Math.hypot(spanLon, spanLat) * 0.65 + 6);
+      const latR = (centroid[1] || 0) * D2R;
+      const lonR = (centroid[0] || 0) * D2R;
+      globe.countryItems.push({
+        feat,
+        node: nodes[i],
+        sinLat: Math.sin(latR),
+        cosLat: Math.cos(latR),
+        lonR,
+        minCos: -Math.sin(radDeg * D2R),
+        alwaysVisible,
+        hidden: false,
+      });
+    }
   }
 
   globe.nightEl = vp.append("path")
@@ -2759,7 +2872,7 @@ function buildWorldMap() {
         const sens = 48 / globe.scale;
         globe.lon = ((globe.lon + e.deltaX * sens + 540) % 360) - 180;
         globe.lat = Math.max(-85, Math.min(85, globe.lat - e.deltaY * sens));
-        renderGlobe();
+        scheduleGlobeRender(true);
       }
     }
   }, { passive: false });
@@ -2783,7 +2896,7 @@ function buildWorldMap() {
       const sens = 65 / globe.scale;
       globe.lon = ((globe.lon - dx * sens + 540) % 360) - 180;
       globe.lat = Math.max(-85, Math.min(85, globe.lat + dy * sens));
-      renderGlobe();
+      scheduleGlobeRender(true);
     }
     sx = e.clientX; sy = e.clientY;
   });
@@ -2817,7 +2930,7 @@ function buildWorldMap() {
         const sens = 65 / globe.scale;
         globe.lon = ((globe.lon - dx * sens + 540) % 360) - 180;
         globe.lat = Math.max(-85, Math.min(85, globe.lat + dy * sens));
-        renderGlobe();
+        scheduleGlobeRender(true);
       }
       tLastX = e.touches[0].clientX;
       tLastY = e.touches[0].clientY;
