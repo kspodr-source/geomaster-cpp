@@ -1279,14 +1279,28 @@
   </div>
 </header>
 
-<div class="appear-popover" id="filter-popover" style="right: 26px; top: 132px; width: 250px;" onclick="event.stopPropagation()">
-  <div class="pop-title">Режим</div>
-  <div class="seg-toggle">
-    <button class="seg-btn active" id="sess-srs" onclick="setSessionMode('srs')">SRS</button>
-    <button class="seg-btn" id="sess-free" onclick="setSessionMode('free')">Свободный</button>
+<div class="appear-popover" id="filter-popover" style="right: 26px; top: 132px; width: 270px;" onclick="event.stopPropagation()">
+  <div id="fp-country-sec" style="display:flex;flex-direction:column;gap:8px;">
+    <div class="pop-title">Режим</div>
+    <div class="seg-toggle">
+      <button class="seg-btn active" id="sess-srs" onclick="setSessionMode('srs')">SRS</button>
+      <button class="seg-btn" id="sess-free" onclick="setSessionMode('free')">Свободный</button>
+    </div>
+    <div class="pop-title">Регион</div>
+    <div class="region-list" id="region-pills"></div>
+    <div class="menu-sep"></div>
   </div>
-  <div class="pop-title">Регион</div>
-  <div class="region-list" id="region-pills"></div>
+  <div class="pop-title" id="fp-limit-title">Лимит новых / день</div>
+  <div class="limit-row" id="limit-row">
+    <button class="limit-btn" data-lim="10" onclick="setDailyLimit(10)">10</button>
+    <button class="limit-btn" data-lim="20" onclick="setDailyLimit(20)">20</button>
+    <button class="limit-btn" data-lim="50" onclick="setDailyLimit(50)">50</button>
+    <button class="limit-btn" data-lim="0" onclick="setDailyLimit(0)">∞</button>
+  </div>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <input id="inp-daily-limit" type="number" min="0" max="999" placeholder="Своё число (0 = ∞)" class="text-input" style="padding:7px 11px;font-size:12.5px;" onchange="setDailyLimit(this.value)" />
+    <button class="btn" style="height:32px;padding:0 12px;font-size:12px;" onclick="setDailyLimit(document.getElementById('inp-daily-limit').value)">ОК</button>
+  </div>
 </div>
 
 <div class="appear-popover" id="appear-popover" onclick="event.stopPropagation()">
@@ -1317,18 +1331,6 @@
     <input type="range" id="rng-win" min="70" max="100" value="100" oninput="setWinOpacity(this.value)" />
   </div>
   <div class="menu-sep"></div>
-  <div class="pop-title">Лимит новых карточек / день по колодам</div>
-  <div class="deck-lim-pills" id="deck-lim-pills"></div>
-  <div class="limit-row" id="limit-row">
-    <button class="limit-btn" data-lim="10" onclick="setDailyLimit(10)">10</button>
-    <button class="limit-btn" data-lim="20" onclick="setDailyLimit(20)">20</button>
-    <button class="limit-btn" data-lim="50" onclick="setDailyLimit(50)">50</button>
-    <button class="limit-btn" data-lim="0" onclick="setDailyLimit(0)">∞</button>
-  </div>
-  <div style="display:flex;gap:6px;align-items:center;">
-    <input id="inp-daily-limit" type="number" min="0" max="999" placeholder="Своё число (0 = ∞)" class="text-input" style="padding:7px 11px;font-size:12.5px;" onchange="setDailyLimit(this.value)" />
-    <button class="btn" style="height:32px;padding:0 12px;font-size:12px;" onclick="setDailyLimit(document.getElementById('inp-daily-limit').value)">ОК</button>
-  </div>
   <div class="toggle-row">
     <span>Звуки интерфейса</span>
     <button class="btn" style="height:28px;padding:0 12px;font-size:11.5px;" id="btn-sfx" onclick="toggleSfx()">Вкл</button>
@@ -1482,6 +1484,7 @@
           <option value="Южная Америка">Южная Америка</option>
           <option value="Океания">Океания</option>
         </select>
+        <button class="btn" id="btn-city-limit" onclick="toggleFilterPopover(event, 'cities')">Лимит: 20/д</button>
         <button class="btn" id="btn-city-explore" onclick="toggleCityExplore()">Обзор</button>
         <button class="btn btn-hint" onclick="cityHint()">Подсказка</button>
         <button class="btn" onclick="cityReveal()">Ответ</button>
@@ -1538,6 +1541,7 @@
           <option value="Южная Америка">Южная Америка</option>
           <option value="Океания">Океания</option>
         </select>
+        <button class="btn" id="btn-river-limit" onclick="toggleFilterPopover(event, 'rivers')">Лимит: 20/д</button>
         <button class="btn btn-hint" onclick="riverHint()">Подсказка</button>
         <button class="btn" onclick="riverReveal()">Показать ответ</button>
       </div>
@@ -1785,32 +1789,40 @@ function toggleAppearPopover(e) {
   e.stopPropagation();
   const p2 = document.getElementById("filter-popover");
   if (p2) p2.classList.remove("open");
-  const pop = document.getElementById("appear-popover");
-  const opening = !pop.classList.contains("open");
-  pop.classList.toggle("open");
-  if (opening && ["capital", "flag", "map", "cities", "rivers"].includes(state.tab)) {
-    activeLimitDeck = state.tab;
-    renderDeckLimitUI();
-  }
+  document.getElementById("appear-popover").classList.toggle("open");
 }
-function toggleFilterPopover(e) {
+function toggleFilterPopover(e, forcedDeck) {
   e.stopPropagation();
   const p1 = document.getElementById("appear-popover");
   if (p1) p1.classList.remove("open");
-  document.getElementById("filter-popover").classList.toggle("open");
+  const pop = document.getElementById("filter-popover");
+  const deck = forcedDeck || (["capital", "flag", "map", "cities", "rivers"].includes(state.tab) ? state.tab : "capital");
+  const isCountryDeck = (deck === "capital" || deck === "flag" || deck === "map");
+  const cSec = document.getElementById("fp-country-sec");
+  if (cSec) cSec.style.display = isCountryDeck ? "flex" : "none";
+  activeLimitDeck = deck;
+  renderDeckLimitUI();
+  pop.classList.toggle("open");
 }
 function updateFilterChip() {
   const lbl = (REGIONS.find(([k]) => k === state.region) || REGIONS[0])[1];
   const m = state.sessionMode === "srs" ? "SRS" : "Свободный";
-  const txt = `${lbl} · ${m}`;
+  const curDeck = ["capital", "flag", "map"].includes(state.tab) ? state.tab : "capital";
+  const lim = getDeckLimit(curDeck);
+  const limTxt = lim === 0 ? "∞" : `${lim}/д`;
+  const txt = `${lbl} · ${m} · ${limTxt}`;
   ["btn-filter-quiz", "btn-filter-map"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.textContent = txt;
   });
+  const bc = document.getElementById("btn-city-limit");
+  if (bc) { const lc = getDeckLimit("cities"); bc.textContent = "Лимит: " + (lc === 0 ? "∞" : `${lc}/д`); }
+  const br = document.getElementById("btn-river-limit");
+  if (br) { const lr = getDeckLimit("rivers"); br.textContent = "Лимит: " + (lr === 0 ? "∞" : `${lr}/д`); }
 }
 window.addEventListener("click", closePop);
 window.addEventListener("wheel", (e) => {
-  if (e.ctrlKey && !e.target.closest("#world-svg")) e.preventDefault();
+  if (e.ctrlKey && !e.target.closest("#world-svg") && !e.target.closest("#cities-svg")) e.preventDefault();
 }, { passive: false });
 window.addEventListener("gesturestart", (e) => e.preventDefault());
 window.addEventListener("gesturechange", (e) => e.preventDefault());
@@ -1986,18 +1998,14 @@ function selectLimitDeck(deck) {
 
 function renderDeckLimitUI() {
   ensureDeckLimits();
-  const pills = document.getElementById("deck-lim-pills");
-  if (pills) {
-    pills.innerHTML = LIMIT_DECKS.map(([k, lbl]) => {
-      const lim = uiPrefs.deckLimits[k];
-      const txt = lim === 0 ? "∞" : String(lim);
-      return `<button class="deck-lim-pill ${activeLimitDeck === k ? 'active' : ''}" onclick="selectLimitDeck('${k}')">${lbl} · ${txt}</button>`;
-    }).join("");
-  }
+  const deckPair = LIMIT_DECKS.find(([k]) => k === activeLimitDeck) || LIMIT_DECKS[0];
+  const titleEl = document.getElementById("fp-limit-title");
+  if (titleEl) titleEl.textContent = `Лимит новых / день — ${deckPair[1]}`;
   const cur = uiPrefs.deckLimits[activeLimitDeck];
   document.querySelectorAll(".limit-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.lim) === cur));
   const inp = document.getElementById("inp-daily-limit");
   if (inp) inp.value = cur === 0 ? "" : String(cur);
+  updateFilterChip();
 }
 
 async function setDailyLimit(lim) {
@@ -2275,7 +2283,12 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
 
 function switchTab(tab) {
   playTap(560);
+  closePop();
   state.tab = tab;
+  if (["capital", "flag", "map", "cities", "rivers"].includes(tab)) {
+    activeLimitDeck = tab;
+    updateFilterChip();
+  }
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   if (tab === "capital" || tab === "flag") {
