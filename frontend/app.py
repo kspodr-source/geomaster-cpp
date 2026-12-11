@@ -26,6 +26,7 @@ UI_INDEX_PATH = os.path.join(ROOT_DIR, "frontend", "ui", "index.html")
 WORLD_TOPO_50M = os.path.join(ROOT_DIR, "data", "world-50m.json")
 WORLD_TOPO_PATH = WORLD_TOPO_50M if os.path.isfile(WORLD_TOPO_50M) else os.path.join(ROOT_DIR, "data", "world-110m.json")
 RIVERS_DATA_PATH = os.path.join(ROOT_DIR, "data", "rivers.json")
+CITIES_DATA_PATH = os.path.join(ROOT_DIR, "data", "cities.json")
 UI_PREFS_PATH = os.path.join(ROOT_DIR, "data", "ui_prefs.json")
 
 
@@ -126,12 +127,17 @@ class GeoMasterWindow(QMainWindow):
         if os.path.isfile(RIVERS_DATA_PATH):
             with open(RIVERS_DATA_PATH, "r", encoding="utf-8") as f:
                 rivers_json = f.read()
+        cities_json = "[]"
+        if os.path.isfile(CITIES_DATA_PATH):
+            with open(CITIES_DATA_PATH, "r", encoding="utf-8") as f:
+                cities_json = f.read()
 
         js = (
             f"window.GEOMASTER_API_URL = {json.dumps(self.api_url)};\n"
             f"window.UI_PREFS = {json.dumps(self.prefs, ensure_ascii=False)};\n"
             f"window.WORLD_TOPO = {topo_json};\n"
             f"window.RIVERS_DATA = {rivers_json};\n"
+            f"window.CITIES_DATA = {cities_json};\n"
         )
         script = QWebEngineScript()
         script.setName("geomaster_bootstrap")
