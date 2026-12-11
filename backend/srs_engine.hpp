@@ -49,6 +49,7 @@ struct Settings {
     bool voice = false;
     bool voiceSetByUser = false;
     int dailyNewLimit = 20;
+    std::map<std::string, int> deckLimits = {{"capital", 20}, {"flag", 20}, {"map", 20}};
     std::string inputMode = "choice";   // "choice" | "type"
     std::string sessionMode = "srs";    // "srs" | "free" | "mistakes"
     std::string region = "ALL";
@@ -316,6 +317,14 @@ public:
         if (patch.has("dailyNewLimit") && patch.get("dailyNewLimit").isNumber()) {
             int lim = patch.get("dailyNewLimit").asInt(20);
             settings_.dailyNewLimit = std::max(0, std::min(999, lim));
+        }
+        if (patch.has("deckLimits") && patch.get("deckLimits").isObject()) {
+            const Json& dl = patch.get("deckLimits");
+            for (const auto& d : DECKS) {
+                if (dl.has(d) && dl.get(d).isNumber()) {
+                    settings_.deckLimits[d] = std::max(0, std::min(999, dl.get(d).asInt(20)));
+                }
+            }
         }
         if (patch.has("voice") && patch.get("voice").isBool()) {
             settings_.voice = patch.get("voice").asBool();
@@ -887,11 +896,20 @@ private:
         return j;
     }
 
+    int getDeckLimitLocked(const std::string& deck) const {
+        auto it = settings_.deckLimits.find(deck);
+        if (it != settings_.deckLimits.end()) return it->second;
+        return settings_.dailyNewLimit;
+    }
+
     Json settingsToJsonLocked() const {
         Json s = Json::object();
         s["voice"] = settings_.voice;
         s["voiceSetByUser"] = settings_.voiceSetByUser;
         s["dailyNewLimit"] = settings_.dailyNewLimit;
+        Json dl = Json::object();
+        for (const auto& d : DECKS) dl[d] = getDeckLimitLocked(d);
+        s["deckLimits"] = dl;
         s["inputMode"] = settings_.inputMode;
         s["sessionMode"] = settings_.sessionMode;
         s["region"] = settings_.region;
@@ -904,6 +922,16 @@ private:
         settings_.voice = settings_.voiceSetByUser ? s.get("voice").asBool(false) : false;
         int lim = s.get("dailyNewLimit").asInt(20);
         settings_.dailyNewLimit = std::max(0, std::min(999, lim));
+        if (s.has("deckLimits") && s.get("deckLimits").isObject()) {
+            const Json& dl = s.get("deckLimits");
+            for (const auto& d : DECKS) {
+                if (dl.has(d) && dl.get(d).isNumber()) {
+                    settings_.deckLimits[d] = std::max(0, std::min(999, dl.get(d).asInt(settings_.dailyNewLimit)));
+                }
+            }
+        } else {
+            for (const auto& d : DECKS) settings_.deckLimits[d] = settings_.dailyNewLimit;
+        }
         std::string im = s.get("inputMode").asString("choice");
         if (im == "choice" || im == "type") settings_.inputMode = im;
         std::string sm = s.get("sessionMode").asString("srs");
@@ -1009,7 +1037,8 @@ private:
             else if (card.state == "learning") cLearn++; // All learning cards counted!
             else if (card.state == "review" && card.due <= now) cDue++;
         }
-        int remNew = std::max(0, settings_.dailyNewLimit - getDailyNewUsedLocked(deck));
+        int deckLim = getDeckLimitLocked(deck);
+        int remNew = (deckLim == 0) ? cNew : std::max(0, deckLim - getDailyNewUsedLocked(deck));
         return {std::min(cNew, remNew), cNew, cLearn, cDue};
     }
 
@@ -1125,8 +1154,9 @@ private:
             return revDue.front();
         }
 
-        // 3. Prioritized new cards (within daily limit)
-        if (getDailyNewUsedLocked(deck) < settings_.dailyNewLimit) {
+        // 3. Prioritized new cards (within per-deck daily limit; 0 = unlimited)
+        int deckLim = getDeckLimitLocked(deck);
+        if (deckLim == 0 || getDailyNewUsedLocked(deck) < deckLim) {
             const Country* pickedNew = pickPriorityNewCountryLocked(deck, list, avoidCode);
             if (pickedNew) return pickedNew;
         }

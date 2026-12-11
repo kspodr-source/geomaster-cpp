@@ -918,6 +918,29 @@
     background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
   }
   .limit-btn.active { background: var(--primary); color: var(--primary-text); border-color: transparent; }
+  .deck-lim-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+  .deck-lim-pill {
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .deck-lim-pill:hover { border-color: var(--border-strong); color: var(--text); }
+  .deck-lim-pill.active {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
   .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; }
   .ach-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .ach-card {
@@ -1294,7 +1317,8 @@
     <input type="range" id="rng-win" min="70" max="100" value="100" oninput="setWinOpacity(this.value)" />
   </div>
   <div class="menu-sep"></div>
-  <div class="pop-title">Лимит новых карточек / день</div>
+  <div class="pop-title">Лимит новых карточек / день по колодам</div>
+  <div class="deck-lim-pills" id="deck-lim-pills"></div>
   <div class="limit-row" id="limit-row">
     <button class="limit-btn" data-lim="10" onclick="setDailyLimit(10)">10</button>
     <button class="limit-btn" data-lim="20" onclick="setDailyLimit(20)">20</button>
@@ -1302,7 +1326,7 @@
     <button class="limit-btn" data-lim="0" onclick="setDailyLimit(0)">∞</button>
   </div>
   <div style="display:flex;gap:6px;align-items:center;">
-    <input id="inp-daily-limit" type="number" min="0" max="585" placeholder="Своё число (0 = ∞)" class="text-input" style="padding:7px 11px;font-size:12.5px;" onchange="setDailyLimit(this.value)" />
+    <input id="inp-daily-limit" type="number" min="0" max="999" placeholder="Своё число (0 = ∞)" class="text-input" style="padding:7px 11px;font-size:12.5px;" onchange="setDailyLimit(this.value)" />
     <button class="btn" style="height:32px;padding:0 12px;font-size:12px;" onclick="setDailyLimit(document.getElementById('inp-daily-limit').value)">ОК</button>
   </div>
   <div class="toggle-row">
@@ -1761,7 +1785,13 @@ function toggleAppearPopover(e) {
   e.stopPropagation();
   const p2 = document.getElementById("filter-popover");
   if (p2) p2.classList.remove("open");
-  document.getElementById("appear-popover").classList.toggle("open");
+  const pop = document.getElementById("appear-popover");
+  const opening = !pop.classList.contains("open");
+  pop.classList.toggle("open");
+  if (opening && ["capital", "flag", "map", "cities", "rivers"].includes(state.tab)) {
+    activeLimitDeck = state.tab;
+    renderDeckLimitUI();
+  }
 }
 function toggleFilterPopover(e) {
   e.stopPropagation();
@@ -1909,13 +1939,82 @@ function toggleSfx() {
   }
   persistUiPrefs();
 }
-async function setDailyLimit(lim) {
-  const v = Math.max(0, Math.min(585, parseInt(lim, 10) || 0));
-  playTap(580);
-  document.querySelectorAll(".limit-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.lim) === v));
+const LIMIT_DECKS = [
+  ["capital", "Столицы"],
+  ["flag", "Флаги"],
+  ["map", "Карта"],
+  ["cities", "Города"],
+  ["rivers", "Реки"],
+];
+let activeLimitDeck = "capital";
+
+function ensureDeckLimits() {
+  if (!uiPrefs.deckLimits || typeof uiPrefs.deckLimits !== "object") uiPrefs.deckLimits = {};
+  LIMIT_DECKS.forEach(([k]) => {
+    if (typeof uiPrefs.deckLimits[k] !== "number" || !isFinite(uiPrefs.deckLimits[k])) {
+      uiPrefs.deckLimits[k] = 20;
+    }
+  });
+}
+
+function getDeckDailyUsed(deck) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!uiPrefs.deckDailyUsed || uiPrefs.deckDailyUsed.date !== today) {
+    uiPrefs.deckDailyUsed = { date: today, counts: {} };
+  }
+  return uiPrefs.deckDailyUsed.counts[deck] || 0;
+}
+
+function incDeckDailyUsed(deck) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!uiPrefs.deckDailyUsed || uiPrefs.deckDailyUsed.date !== today) {
+    uiPrefs.deckDailyUsed = { date: today, counts: {} };
+  }
+  uiPrefs.deckDailyUsed.counts[deck] = (uiPrefs.deckDailyUsed.counts[deck] || 0) + 1;
+}
+
+function getDeckLimit(deck) {
+  ensureDeckLimits();
+  return uiPrefs.deckLimits[deck] ?? 20;
+}
+
+function selectLimitDeck(deck) {
+  playTap(540);
+  activeLimitDeck = deck;
+  renderDeckLimitUI();
+}
+
+function renderDeckLimitUI() {
+  ensureDeckLimits();
+  const pills = document.getElementById("deck-lim-pills");
+  if (pills) {
+    pills.innerHTML = LIMIT_DECKS.map(([k, lbl]) => {
+      const lim = uiPrefs.deckLimits[k];
+      const txt = lim === 0 ? "∞" : String(lim);
+      return `<button class="deck-lim-pill ${activeLimitDeck === k ? 'active' : ''}" onclick="selectLimitDeck('${k}')">${lbl} · ${txt}</button>`;
+    }).join("");
+  }
+  const cur = uiPrefs.deckLimits[activeLimitDeck];
+  document.querySelectorAll(".limit-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.lim) === cur));
   const inp = document.getElementById("inp-daily-limit");
-  if (inp) inp.value = v === 0 ? "" : String(v);
-  await apiPost("/api/settings", { dailyNewLimit: v });
+  if (inp) inp.value = cur === 0 ? "" : String(cur);
+}
+
+async function setDailyLimit(lim) {
+  ensureDeckLimits();
+  const v = Math.max(0, Math.min(999, parseInt(lim, 10) || 0));
+  playTap(580);
+  uiPrefs.deckLimits[activeLimitDeck] = v;
+  persistUiPrefs();
+  renderDeckLimitUI();
+  await apiPost("/api/settings", {
+    deckLimits: {
+      capital: uiPrefs.deckLimits.capital,
+      flag: uiPrefs.deckLimits.flag,
+      map: uiPrefs.deckLimits.map,
+    }
+  });
+  refreshTelemetry();
 }
 function setTheme(key) {
   playTap(620);
@@ -1969,7 +2068,7 @@ const offlineDB = {
   loaded: false,
   countries: [],
   cards: {},
-  settings: { region: "ALL", sessionMode: "srs", inputMode: "choice", dailyNewLimit: 20 },
+  settings: { region: "ALL", sessionMode: "srs", inputMode: "choice", dailyNewLimit: 20, deckLimits: { capital: 20, flag: 20, map: 20 } },
   streak: 0,
   totalAnswered: 0,
   totalCorrect: 0,
@@ -2075,7 +2174,12 @@ async function offlineGet(path) {
     if (!pool.length) return { country: {}, choices: [], card: { reps: 0 } };
     const now = Date.now();
     const duePool = pool.filter(c => { const k = getCard(deck, c.code); return k.reps > 0 && k.dueAt <= now; });
-    const pickFrom = (offlineDB.settings.sessionMode === "srs" && duePool.length) ? duePool : pool;
+    const startedPool = pool.filter(c => getCard(deck, c.code).reps > 0);
+    const deckLim = getDeckLimit(deck);
+    const allowNew = deckLim === 0 || getDeckDailyUsed(deck) < deckLim;
+    const pickFrom = (offlineDB.settings.sessionMode === "srs" && duePool.length)
+      ? duePool
+      : ((!allowNew && startedPool.length) ? startedPool : pool);
     const target = pickFrom[Math.floor(Math.random() * pickFrom.length)];
     const others = offlineDB.countries.filter(c => c.code !== target.code).sort(() => Math.random() - 0.5).slice(0, 3);
     const choices = [target, ...others].sort(() => Math.random() - 0.5).map(c => ({
@@ -2111,8 +2215,10 @@ async function offlinePost(path, body) {
     return { isOk: ok, correct: ok };
   }
   if (path === "/api/rate") {
-    const key = (b.deck || "capital") + ":" + (b.countryCode || "");
+    const deckName = b.deck || "capital";
+    const key = deckName + ":" + (b.countryCode || "");
     const prev = offlineDB.cards[key] || { reps: 0, interval: 0, ef: 2.5, dueAt: 0 };
+    if (prev.reps === 0) { incDeckDailyUsed(deckName); persistUiPrefs(); }
     const q = Number(b.quality || 3);
     let reps = prev.reps, interval = prev.interval, ef = prev.ef || 2.5;
     if (q < 2) { reps = 0; interval = 0; }
@@ -3886,7 +3992,10 @@ function loadCityQuestion(forcedCity = null) {
   let next = forcedCity;
   if (!next) {
     const duePool = pool.filter(c => { const k = uiPrefs.citySrs[c.id]; return k && k.reps > 0 && k.dueAt <= now; });
-    const pickFrom = duePool.length ? duePool : pool;
+    const startedPool = pool.filter(c => { const k = uiPrefs.citySrs[c.id]; return k && k.reps > 0; });
+    const lim = getDeckLimit("cities");
+    const allowNew = lim === 0 || getDeckDailyUsed("cities") < lim;
+    const pickFrom = duePool.length ? duePool : ((!allowNew && startedPool.length) ? startedPool : pool);
     next = pickFrom[Math.floor(Math.random() * pickFrom.length)];
     if (pickFrom.length > 1 && currentCity && next.id === currentCity.id) {
       next = pickFrom[(pickFrom.indexOf(next) + 1) % pickFrom.length];
@@ -3994,6 +4103,7 @@ function rateCity(qVal) {
   playTap(480 + qVal * 95);
   if (!uiPrefs.citySrs) uiPrefs.citySrs = {};
   const prev = uiPrefs.citySrs[currentCity.id] || { reps: 0, interval: 0 };
+  if (prev.reps === 0) incDeckDailyUsed("cities");
   const nextReps = qVal === 1 ? 0 : prev.reps + 1;
   const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * (qVal === 4 ? 2.5 : 1.8)));
   uiPrefs.citySrs[currentCity.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
@@ -4148,7 +4258,10 @@ async function loadRiverQuestion() {
 
   const now = Date.now();
   const duePool = pool.filter(r => { const c = uiPrefs.riverSrs[r.id]; return c && c.reps > 0 && c.dueAt <= now; });
-  const pickFrom = duePool.length ? duePool : pool;
+  const startedPool = pool.filter(r => { const c = uiPrefs.riverSrs[r.id]; return c && c.reps > 0; });
+  const rLim = getDeckLimit("rivers");
+  const rAllowNew = rLim === 0 || getDeckDailyUsed("rivers") < rLim;
+  const pickFrom = duePool.length ? duePool : ((!rAllowNew && startedPool.length) ? startedPool : pool);
   let next = pickFrom[Math.floor(Math.random() * pickFrom.length)];
   if (pickFrom.length > 1 && currentRiver && next.id === currentRiver.id) {
     next = pickFrom[(pickFrom.indexOf(next) + 1) % pickFrom.length];
@@ -4214,6 +4327,7 @@ function rateRiver(qVal) {
   playTap(480 + qVal * 95);
   if (!uiPrefs.riverSrs) uiPrefs.riverSrs = {};
   const prev = uiPrefs.riverSrs[currentRiver.id] || { reps: 0, interval: 0 };
+  if (prev.reps === 0) incDeckDailyUsed("rivers");
   const nextReps = qVal === 1 ? 0 : prev.reps + 1;
   const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * (qVal === 4 ? 2.5 : 1.8)));
   uiPrefs.riverSrs[currentRiver.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
@@ -4245,8 +4359,15 @@ function rateRiver(qVal) {
     const inp = document.getElementById("inp-accent");
     if (inp) inp.value = uiPrefs.customAccent;
   }
-  const curLim = Number(s.dailyNewLimit ?? 20);
-  document.querySelectorAll(".limit-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.lim) === curLim));
+  ensureDeckLimits();
+  if (s.deckLimits && typeof s.deckLimits === "object") {
+    ["capital", "flag", "map"].forEach(d => {
+      if (typeof s.deckLimits[d] === "number") uiPrefs.deckLimits[d] = s.deckLimits[d];
+    });
+  } else if (typeof s.dailyNewLimit === "number") {
+    ["capital", "flag", "map"].forEach(d => { uiPrefs.deckLimits[d] = s.dailyNewLimit; });
+  }
+  renderDeckLimitUI();
   refreshTelemetry();
   loadQuizQuestion();
   ensureCitiesLoaded();
