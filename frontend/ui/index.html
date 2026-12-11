@@ -929,19 +929,31 @@
 
   /* Mobile & Android Responsive Layout */
   @media (max-width: 768px) {
+    html, body {
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
     body {
       padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+    main {
+      overflow-x: hidden;
+      padding: 0;
     }
     header {
       padding: 6px 8px;
       gap: 6px;
       margin-bottom: 10px;
+      justify-content: space-between;
     }
-    .brand { display: none; }
+    .brand { display: none !important; }
     .nav-pills {
-      position: static;
-      transform: none;
+      position: static !important;
+      left: auto !important;
+      transform: none !important;
       flex: 1;
+      min-width: 0;
+      max-width: 100%;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
@@ -956,13 +968,14 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .quiz-layout {
-      grid-template-columns: 1fr;
+    .quiz-grid {
+      grid-template-columns: 1fr !important;
       gap: 12px;
     }
     .quiz-card {
       padding: 16px 14px;
       border-radius: 22px;
+      min-width: 0;
     }
     .quiz-head {
       flex-direction: column;
@@ -970,10 +983,10 @@
       gap: 10px;
     }
     .quiz-title { font-size: 18px; }
-    .flag-img { height: 118px; }
+    .flag-img { height: 118px; max-width: 100%; }
     .quiz-prompt { font-size: 22px; margin: 10px 0 14px; }
     .choices-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr !important;
       gap: 9px;
     }
     .choice-btn {
@@ -981,8 +994,11 @@
       font-size: 15px;
       min-height: 48px;
     }
-    .kbd { display: none; }
-    .side-card { padding: 16px 14px; }
+    .kbd { display: none !important; }
+    .side-card {
+      padding: 16px 14px;
+      min-width: 0;
+    }
     .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .analytics-grid { grid-template-columns: 1fr; gap: 12px; }
     .ach-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -1006,15 +1022,21 @@
     }
     .map-target-name { font-size: 18px; }
     .map-controls { right: 10px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-    .popover {
+    .appear-popover {
+      position: fixed !important;
+      top: calc(64px + env(safe-area-inset-top, 0px)) !important;
       right: 10px !important;
       left: 10px !important;
       width: auto !important;
-      max-width: calc(100vw - 20px);
+      max-width: calc(100vw - 20px) !important;
+      max-height: calc(100vh - 90px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
     }
     .modal-card {
       width: calc(100vw - 20px) !important;
       max-height: 88vh;
+      overflow-y: auto;
       padding: 16px;
     }
   }
