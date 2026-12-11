@@ -1621,8 +1621,13 @@
           <button class="seg-btn active" id="btn-smode-type" onclick="setSeaPlayMode('type')">Ввод</button>
           <button class="seg-btn" id="btn-smode-find" onclick="setSeaPlayMode('find')">Найти</button>
         </div>
+        <select id="sea-type-sel" class="btn" onchange="onSeaFilterChange()" style="cursor:pointer;">
+          <option value="ALL">Все (97)</option>
+          <option value="sea">Только моря (83)</option>
+          <option value="gulf">Только заливы (14)</option>
+        </select>
         <select id="sea-ocean-sel" class="btn" onchange="onSeaFilterChange()" style="cursor:pointer;">
-          <option value="ALL">Все океаны (70)</option>
+          <option value="ALL">Все океаны</option>
           <option value="Атлантический океан">Атлантический</option>
           <option value="Тихий океан">Тихий</option>
           <option value="Индийский океан">Индийский</option>
@@ -1719,7 +1724,7 @@
           <button class="seg-btn active" id="btn-atlas-countries" onclick="setAtlasMode('countries')">Страны (195)</button>
           <button class="seg-btn" id="btn-atlas-cities" onclick="setAtlasMode('cities')">Города (527)</button>
           <button class="seg-btn" id="btn-atlas-rivers" onclick="setAtlasMode('rivers')">Реки (97)</button>
-          <button class="seg-btn" id="btn-atlas-seas" onclick="setAtlasMode('seas')">Моря (70)</button>
+          <button class="seg-btn" id="btn-atlas-seas" onclick="setAtlasMode('seas')">Моря (97)</button>
         </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
@@ -3426,6 +3431,7 @@ let atlasCityRegion = "ALL";
 let atlasCityScope = "ALL";
 let atlasCitySort = { col: "pop", asc: false };
 let atlasSeaOcean = "ALL";
+let atlasSeaType = "ALL";
 let atlasSeaSort = { col: "area", asc: false };
 
 function setAtlasMode(mode) {
@@ -3453,6 +3459,7 @@ function setAtlasMode(mode) {
 }
 
 function setAtlasSeaOcean(oc) { playTap(540); atlasSeaOcean = oc; loadAtlasSeas(); }
+function setAtlasSeaType(tp) { playTap(540); atlasSeaType = tp; loadAtlasSeas(); }
 function sortAtlasSeas(col) {
   playTap(520);
   if (atlasSeaSort.col === col) atlasSeaSort.asc = !atlasSeaSort.asc;
@@ -3577,11 +3584,14 @@ async function loadAtlasSeas() {
     pillsEl.innerHTML = ocOrder.map(([k, lbl]) => {
       const cnt = k === "ALL" ? seasData.length : (ocCounts[k] || 0);
       return `<button class="river-reg-pill ${atlasSeaOcean === k ? 'active' : ''}" onclick="setAtlasSeaOcean('${k}')">${lbl} · ${cnt}</button>`;
-    }).join("");
+    }).join("") +
+    `<button class="river-reg-pill ${atlasSeaType === 'sea' ? 'active' : ''}" onclick="setAtlasSeaType(atlasSeaType==='sea'?'ALL':'sea')">Только моря</button>` +
+    `<button class="river-reg-pill ${atlasSeaType === 'gulf' ? 'active' : ''}" onclick="setAtlasSeaType(atlasSeaType==='gulf'?'ALL':'gulf')">Только заливы</button>`;
   }
 
   let list = seasData.slice();
   if (atlasSeaOcean !== "ALL") list = list.filter(s => s.ocean === atlasSeaOcean);
+  if (atlasSeaType !== "ALL") list = list.filter(s => (s.type || "sea") === atlasSeaType);
   if (atlasSort.onlyUnlearned) list = list.filter(s => !srs[s.id] || (srs[s.id].reps || 0) < 2);
   if (q) {
     list = list.filter(s =>
@@ -3616,7 +3626,7 @@ async function loadAtlasSeas() {
     const cls = reps >= 2 ? "mastered" : (reps > 0 ? "learning" : "new");
     const status = reps >= 2 ? "Освоено" : (reps > 0 ? "Изучается" : "Новое");
     return `<tr style="cursor:pointer" title="Открыть карточку моря" onclick="openSeaModal('${s.id}')">
-      <td>${s.name}</td>
+      <td>${s.name}${s.type === "gulf" ? `<span class="cap-badge">Залив</span>` : ""}</td>
       <td>${s.ocean}</td>
       <td>${(s.area || 0).toLocaleString("ru-RU")} тыс. км²</td>
       <td>${(s.maxDepth || 0).toLocaleString("ru-RU")} м</td>
@@ -4799,7 +4809,12 @@ async function ensureSeasLoaded() {
 
 function getFilteredSeas() {
   const oc = (document.getElementById("sea-ocean-sel") || {}).value || "ALL";
-  return oc === "ALL" ? seasData : seasData.filter(s => s.ocean === oc);
+  const tp = (document.getElementById("sea-type-sel") || {}).value || "ALL";
+  return seasData.filter(s => {
+    if (oc !== "ALL" && s.ocean !== oc) return false;
+    if (tp !== "ALL" && (s.type || "sea") !== tp) return false;
+    return true;
+  });
 }
 
 function clampSeaCam() {
@@ -5229,6 +5244,8 @@ function openSeaFromAtlas(id) {
   seaExplore = false;
   document.getElementById("btn-sea-explore").classList.remove("btn-primary");
   document.getElementById("sea-ocean-sel").value = "ALL";
+  const tpEl = document.getElementById("sea-type-sel");
+  if (tpEl) tpEl.value = "ALL";
   switchTab("seas");
   setTimeout(async () => {
     await ensureSeasLoaded();
