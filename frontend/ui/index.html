@@ -638,7 +638,7 @@
   .stat-row span:last-child { font-weight: 700; }
 
   /* Map view — Full-Screen Canvas */
-  #view-map.active, #view-rivers.active, #view-cities.active, #view-seas.active {
+  #view-map.active, #view-rivers.active, #view-cities.active, #view-seas.active, #view-mountains.active {
     position: fixed;
     inset: 0;
     z-index: 5;
@@ -647,7 +647,49 @@
     flex-direction: column;
     pointer-events: none;
   }
-  #view-map.active > *, #view-rivers.active > *, #view-cities.active > *, #view-seas.active > * { pointer-events: auto; }
+  #view-map.active > *, #view-rivers.active > *, #view-cities.active > *, #view-seas.active > *, #view-mountains.active > * { pointer-events: auto; }
+  .mnt-aura {
+    fill: none;
+    stroke: rgba(180, 83, 9, 0.28);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    cursor: pointer;
+    transition: stroke 0.16s ease;
+  }
+  .mnt-aura:hover { stroke: rgba(217, 119, 6, 0.52); }
+  .mnt-aura.ask-glow { stroke: rgba(245, 158, 11, 0.52) !important; }
+  .mnt-aura.correct { stroke: rgba(16, 185, 129, 0.52) !important; }
+  .mnt-aura.wrong { stroke: rgba(244, 63, 94, 0.48) !important; }
+  .mnt-crest {
+    fill: none;
+    stroke: #b45309;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    cursor: pointer;
+  }
+  [data-theme="nordic"] .mnt-crest,
+  [data-theme="geopulse"] .mnt-crest {
+    stroke: #f59e0b;
+  }
+  .mnt-crest.ask-glow { stroke: #d97706 !important; }
+  .mnt-crest.correct { stroke: var(--emerald) !important; }
+  .mnt-crest.wrong { stroke: var(--rose) !important; }
+  .mnt-tri {
+    fill: #92400e;
+    stroke: #fff7ed;
+    stroke-width: 0.7;
+    vector-effect: non-scaling-stroke;
+    cursor: pointer;
+  }
+  [data-theme="nordic"] .mnt-tri,
+  [data-theme="geopulse"] .mnt-tri {
+    fill: #fbbf24;
+    stroke: #1e293b;
+  }
+  .mnt-tri.ask-glow { fill: #f59e0b !important; }
+  .mnt-tri.correct { fill: var(--emerald) !important; }
+  .mnt-tri.wrong { fill: var(--rose) !important; }
   .sea-basin {
     fill: rgba(14, 165, 233, 0.22);
     stroke: rgba(14, 165, 233, 0.45);
@@ -1222,7 +1264,7 @@
     .river-reg-pill { white-space: nowrap; flex-shrink: 0; }
     .atlas-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     th, td { padding: 10px 10px; font-size: 13px; }
-    #view-map.active, #view-rivers.active, #view-cities.active, #view-seas.active {
+    #view-map.active, #view-rivers.active, #view-cities.active, #view-seas.active, #view-mountains.active {
       padding: calc(64px + env(safe-area-inset-top, 0px)) 8px calc(10px + env(safe-area-inset-bottom, 0px));
     }
     .map-top {
@@ -1305,6 +1347,7 @@
     <button class="nav-btn" data-tab="cities">Города</button>
     <button class="nav-btn" data-tab="rivers">Реки</button>
     <button class="nav-btn" data-tab="seas">Моря</button>
+    <button class="nav-btn" data-tab="mountains">Горы</button>
     <button class="nav-btn" data-tab="srs">Прогресс</button>
     <button class="nav-btn" data-tab="atlas">Справочник</button>
   </nav>
@@ -1674,6 +1717,67 @@
     </div>
   </section>
 
+  <!-- MOUNTAINS VIEW -->
+  <section class="view" id="view-mountains">
+    <div class="card map-top">
+      <div class="map-target-wrap">
+        <span class="map-target-lbl" id="mnt-target-lbl">Назовите горный массив:</span>
+        <span class="map-target-name" id="mnt-target">—</span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <div class="seg" style="padding:3px;">
+          <button class="seg-btn active" id="btn-mmode-type" onclick="setMntPlayMode('type')">Ввод</button>
+          <button class="seg-btn" id="btn-mmode-find" onclick="setMntPlayMode('find')">Найти</button>
+        </div>
+        <select id="mnt-region-sel" class="btn" onchange="onMntFilterChange()" style="cursor:pointer;">
+          <option value="ALL">Все регионы (68)</option>
+          <option value="Европа">Европа</option>
+          <option value="Азия">Азия</option>
+          <option value="Африка">Африка</option>
+          <option value="Северная Америка">Северная Америка</option>
+          <option value="Южная Америка">Южная Америка</option>
+          <option value="Океания">Океания и Антарктида</option>
+        </select>
+        <button class="btn" id="btn-mnt-limit" onclick="toggleFilterPopover(event, 'mountains')">Лимит: 20/д</button>
+        <button class="btn" id="btn-mnt-explore" onclick="toggleMntExplore()">Обзор</button>
+        <button class="btn btn-hint" onclick="mntHint()">Подсказка</button>
+        <button class="btn" onclick="mntReveal()">Ответ</button>
+      </div>
+    </div>
+    <div class="map-stage flat-mode" id="mountains-stage">
+      <div class="globe-tooltip" id="mnt-tooltip">
+        <div>
+          <div style="font-weight:700;" id="mt-name"></div>
+          <div style="font-size:11.5px;color:var(--muted);" id="mt-sub"></div>
+        </div>
+      </div>
+      <svg id="mountains-svg" viewBox="0 0 1000 500" style="width:100%;height:100%;display:block;cursor:grab;touch-action:none;">
+        <g id="mountains-vp"></g>
+      </svg>
+      <div class="map-controls">
+        <button class="map-ctrl-btn" onclick="zoomMntMap(1.5)" title="Приблизить">+</button>
+        <button class="map-ctrl-btn" onclick="zoomMntMap(0.67)" title="Отдалить">−</button>
+        <button class="map-ctrl-btn" onclick="resetMntMap()" title="Сбросить вид">⟲</button>
+      </div>
+    </div>
+    <div class="card river-bottom-bar" id="mnt-bottom-bar">
+      <div id="mnt-fb" style="display:none; font-size:14px; font-weight:700;"></div>
+      <div class="river-input-row" id="mnt-input-row">
+        <input id="mnt-input" class="text-input" placeholder="Введите название горного массива и нажмите Enter..." onkeydown="if(event.key==='Enter') submitMntTyping()" />
+        <button class="btn btn-primary" onclick="submitMntTyping()">Проверить</button>
+      </div>
+      <div id="mnt-next-row" style="display:none; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+        <div class="srs-grid" style="display:grid; flex:1; margin-top:0;">
+          <button class="srs-btn s1" onclick="rateMnt(1)">Снова</button>
+          <button class="srs-btn s2" onclick="rateMnt(2)">Трудно</button>
+          <button class="srs-btn s3" onclick="rateMnt(3)">Хорошо</button>
+          <button class="srs-btn s4" onclick="rateMnt(4)">Легко</button>
+        </div>
+        <button class="btn btn-primary" onclick="loadMntQuestion()">Дальше</button>
+      </div>
+    </div>
+  </section>
+
   <section class="view" id="view-srs">
     <div class="quiz-head">
       <div class="quiz-title">Прогресс и интервальное повторение (SM-2)</div>
@@ -1725,6 +1829,7 @@
           <button class="seg-btn" id="btn-atlas-cities" onclick="setAtlasMode('cities')">Города (527)</button>
           <button class="seg-btn" id="btn-atlas-rivers" onclick="setAtlasMode('rivers')">Реки (97)</button>
           <button class="seg-btn" id="btn-atlas-seas" onclick="setAtlasMode('seas')">Моря (97)</button>
+          <button class="seg-btn" id="btn-atlas-mountains" onclick="setAtlasMode('mountains')">Горы (68)</button>
         </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
@@ -1797,6 +1902,24 @@
           </tr>
         </thead>
         <tbody id="atlas-seas-body"></tbody>
+      </table>
+    </div>
+    <div class="river-atlas-bar" id="mnt-atlas-bar">
+      <div class="river-reg-pills" id="mnt-reg-pills"></div>
+      <div class="river-stats-chips" id="mnt-stats-chips"></div>
+    </div>
+    <div class="atlas-table-wrap" id="atlas-mountains-wrap" style="display:none;">
+      <table>
+        <thead>
+          <tr>
+            <th class="sortable" onclick="sortAtlasMnts('name')">Горный массив <span id="msort-name"></span></th>
+            <th class="sortable" onclick="sortAtlasMnts('region')">Регион <span id="msort-region"></span></th>
+            <th class="sortable" onclick="sortAtlasMnts('highestPeak')">Высшая точка <span id="msort-highestPeak"></span></th>
+            <th class="sortable" onclick="sortAtlasMnts('maxHeight')">Высота <span id="msort-maxHeight">↓</span></th>
+            <th class="sortable" onclick="sortAtlasMnts('status')">Статус <span id="msort-status"></span></th>
+          </tr>
+        </thead>
+        <tbody id="atlas-mountains-body"></tbody>
       </table>
     </div>
   </section>
@@ -1920,7 +2043,7 @@ function toggleFilterPopover(e, forcedDeck) {
   const p1 = document.getElementById("appear-popover");
   if (p1) p1.classList.remove("open");
   const pop = document.getElementById("filter-popover");
-  const deck = forcedDeck || (["capital", "flag", "map", "cities", "rivers", "seas"].includes(state.tab) ? state.tab : "capital");
+  const deck = forcedDeck || (["capital", "flag", "map", "cities", "rivers", "seas", "mountains"].includes(state.tab) ? state.tab : "capital");
   const isCountryDeck = (deck === "capital" || deck === "flag" || deck === "map");
   const cSec = document.getElementById("fp-country-sec");
   if (cSec) cSec.style.display = isCountryDeck ? "flex" : "none";
@@ -1945,10 +2068,12 @@ function updateFilterChip() {
   if (br) { const lr = getDeckLimit("rivers"); br.textContent = "Лимит: " + (lr === 0 ? "∞" : `${lr}/д`); }
   const bs = document.getElementById("btn-sea-limit");
   if (bs) { const ls = getDeckLimit("seas"); bs.textContent = "Лимит: " + (ls === 0 ? "∞" : `${ls}/д`); }
+  const bm = document.getElementById("btn-mnt-limit");
+  if (bm) { const lm = getDeckLimit("mountains"); bm.textContent = "Лимит: " + (lm === 0 ? "∞" : `${lm}/д`); }
 }
 window.addEventListener("click", closePop);
 window.addEventListener("wheel", (e) => {
-  if (e.ctrlKey && !e.target.closest("#world-svg") && !e.target.closest("#cities-svg") && !e.target.closest("#seas-svg")) e.preventDefault();
+  if (e.ctrlKey && !e.target.closest("#world-svg") && !e.target.closest("#cities-svg") && !e.target.closest("#seas-svg") && !e.target.closest("#mountains-svg")) e.preventDefault();
 }, { passive: false });
 window.addEventListener("gesturestart", (e) => e.preventDefault());
 window.addEventListener("gesturechange", (e) => e.preventDefault());
@@ -2084,6 +2209,7 @@ const LIMIT_DECKS = [
   ["cities", "Города"],
   ["rivers", "Реки"],
   ["seas", "Моря"],
+  ["mountains", "Горы"],
 ];
 let activeLimitDeck = "capital";
 
@@ -2412,7 +2538,7 @@ function switchTab(tab) {
   playTap(560);
   closePop();
   state.tab = tab;
-  if (["capital", "flag", "map", "cities", "rivers", "seas"].includes(tab)) {
+  if (["capital", "flag", "map", "cities", "rivers", "seas", "mountains"].includes(tab)) {
     activeLimitDeck = tab;
     updateFilterChip();
   }
@@ -2436,6 +2562,9 @@ function switchTab(tab) {
   } else if (tab === "seas") {
     document.getElementById("view-seas").classList.add("active");
     openSeasTab();
+  } else if (tab === "mountains") {
+    document.getElementById("view-mountains").classList.add("active");
+    openMountainsTab();
   } else if (tab === "srs") {
     document.getElementById("view-srs").classList.add("active");
     loadStatsDashboard();
@@ -3433,29 +3562,207 @@ let atlasCitySort = { col: "pop", asc: false };
 let atlasSeaOcean = "ALL";
 let atlasSeaType = "ALL";
 let atlasSeaSort = { col: "area", asc: false };
+let atlasMntRegion = "ALL";
+let atlasMntSort = { col: "maxHeight", asc: false };
 
 function setAtlasMode(mode) {
   playTap(580);
-  atlasMode = (mode === "rivers" || mode === "cities" || mode === "seas") ? mode : "countries";
+  atlasMode = (mode === "rivers" || mode === "cities" || mode === "seas" || mode === "mountains") ? mode : "countries";
   document.getElementById("btn-atlas-countries").classList.toggle("active", atlasMode === "countries");
   document.getElementById("btn-atlas-cities").classList.toggle("active", atlasMode === "cities");
   document.getElementById("btn-atlas-rivers").classList.toggle("active", atlasMode === "rivers");
   document.getElementById("btn-atlas-seas").classList.toggle("active", atlasMode === "seas");
+  document.getElementById("btn-atlas-mountains").classList.toggle("active", atlasMode === "mountains");
   document.getElementById("atlas-countries-wrap").style.display = atlasMode === "countries" ? "block" : "none";
   document.getElementById("atlas-cities-wrap").style.display = atlasMode === "cities" ? "block" : "none";
   document.getElementById("atlas-rivers-wrap").style.display = atlasMode === "rivers" ? "block" : "none";
   document.getElementById("atlas-seas-wrap").style.display = atlasMode === "seas" ? "block" : "none";
+  document.getElementById("atlas-mountains-wrap").style.display = atlasMode === "mountains" ? "block" : "none";
   document.getElementById("city-atlas-bar").style.display = atlasMode === "cities" ? "flex" : "none";
   document.getElementById("river-atlas-bar").style.display = atlasMode === "rivers" ? "flex" : "none";
   document.getElementById("sea-atlas-bar").style.display = atlasMode === "seas" ? "flex" : "none";
+  document.getElementById("mnt-atlas-bar").style.display = atlasMode === "mountains" ? "flex" : "none";
   const inp = document.getElementById("atlas-search");
   if (inp) {
     if (atlasMode === "rivers") inp.placeholder = "Поиск по реке, стране или синониму...";
     else if (atlasMode === "cities") inp.placeholder = "Поиск по городу или стране...";
     else if (atlasMode === "seas") inp.placeholder = "Поиск по морю, заливу или океану...";
+    else if (atlasMode === "mountains") inp.placeholder = "Поиск по горному массиву, вершине или стране...";
     else inp.placeholder = "Поиск по стране или столице...";
   }
   loadAtlas();
+}
+
+function setAtlasMntRegion(reg) { playTap(540); atlasMntRegion = reg; loadAtlasMountains(); }
+function sortAtlasMnts(col) {
+  playTap(520);
+  if (atlasMntSort.col === col) atlasMntSort.asc = !atlasMntSort.asc;
+  else { atlasMntSort.col = col; atlasMntSort.asc = (col !== "maxHeight" && col !== "status"); }
+  ["name", "region", "highestPeak", "maxHeight", "status"].forEach(k => {
+    const el = document.getElementById("msort-" + k);
+    if (el) el.textContent = k === atlasMntSort.col ? (atlasMntSort.asc ? "↑" : "↓") : "";
+  });
+  loadAtlasMountains();
+}
+
+function makePeakTrianglePath(cx, cy, s) {
+  return `M${cx.toFixed(1)},${(cy - s * 1.15).toFixed(1)} L${(cx - s).toFixed(1)},${(cy + s * 0.7).toFixed(1)} L${(cx + s).toFixed(1)},${(cy + s * 0.7).toFixed(1)} Z`;
+}
+
+function renderMountainMiniMap(mnt) {
+  const svg = d3.select("#am-river-svg");
+  svg.selectAll("*").remove();
+  if (!riversCountriesFc || !mnt || !mnt.coords || mnt.coords.length < 2) return;
+  const lons = mnt.coords.map(p => p[0]);
+  const lats = mnt.coords.map(p => p[1]);
+  const padLon = Math.max(8, (Math.max(...lons) - Math.min(...lons)) * 0.7);
+  const padLat = Math.max(5.5, (Math.max(...lats) - Math.min(...lats)) * 0.7);
+  const box = {
+    type: "Feature",
+    geometry: {
+      type: "LineString",
+      coordinates: [
+        [Math.max(-175, Math.min(...lons) - padLon), Math.max(-78, Math.min(...lats) - padLat)],
+        [Math.min(175, Math.max(...lons) + padLon), Math.min(82, Math.max(...lats) + padLat)],
+      ],
+    },
+  };
+  const proj = d3.geoMercator().fitExtent([[14, 14], [354, 181]], box);
+  const pg = d3.geoPath(proj);
+  svg.selectAll("path.country-path")
+    .data(riversCountriesFc.features)
+    .enter()
+    .append("path")
+    .attr("class", "country-path")
+    .attr("d", pg)
+    .style("pointer-events", "none");
+
+  const pts = mnt.coords.map(p => proj(p)).filter(Boolean);
+  if (pts.length < 2) return;
+  const dStr = d3.line().curve(d3.curveCatmullRom.alpha(0.5))(pts);
+  svg.append("path").attr("class", "mnt-aura ask-glow").attr("d", dStr).attr("stroke-width", 14);
+  svg.append("path").attr("class", "mnt-crest ask-glow").attr("d", dStr).attr("stroke-width", 2.4);
+  pts.forEach(pt => {
+    svg.append("path").attr("class", "mnt-tri ask-glow").attr("d", makePeakTrianglePath(pt[0], pt[1], 4.5));
+  });
+}
+
+async function openMountainModal(id) {
+  await ensureMountainsLoaded();
+  const m = mountainsData.find(x => x.id === id);
+  if (!m) return;
+  playTap(600);
+  if (!uiPrefs.mountainSrs) uiPrefs.mountainSrs = {};
+  const card = uiPrefs.mountainSrs[m.id] || { reps: 0, interval: 0 };
+  const isMastered = (card.reps || 0) >= 2;
+  const statusTxt = isMastered ? "Освоено" : (card.reps > 0 ? "Изучается" : "Новое");
+
+  document.getElementById("am-flag-row").style.display = "none";
+  document.getElementById("am-globe-wrap").style.display = "none";
+  document.getElementById("am-decks").style.display = "none";
+  document.getElementById("am-river-map-wrap").style.display = "block";
+  document.getElementById("am-region").textContent = m.region || "—";
+  document.getElementById("am-name").textContent = m.name;
+  document.getElementById("am-capital").textContent = m.countries || "—";
+
+  document.getElementById("am-facts").innerHTML = `
+    <div class="fact-pill"><span>Высшая точка</span>${m.highestPeak || "—"}</div>
+    <div class="fact-pill"><span>Макс. высота</span>${(m.maxHeight || 0).toLocaleString("ru-RU")} м</div>
+    <div class="fact-pill"><span>Протяжённость</span>${(m.length || 0).toLocaleString("ru-RU")} км</div>
+    <div class="fact-pill"><span>Статус SM-2</span>${statusTxt}</div>
+  `;
+
+  const btnTrain = document.getElementById("am-globe-btn");
+  btnTrain.textContent = "Тренировать на карте гор";
+  btnTrain.onclick = () => { closeAtlasModal(); openMountainFromAtlas(m.id); };
+
+  const btnMaster = document.getElementById("am-river-master-btn");
+  btnMaster.style.display = "inline-flex";
+  btnMaster.textContent = isMastered ? "Сбросить" : "Освоено";
+  btnMaster.onclick = () => {
+    playTap(580);
+    if (isMastered) delete uiPrefs.mountainSrs[m.id];
+    else uiPrefs.mountainSrs[m.id] = { reps: 3, interval: 14, dueAt: Date.now() + 14 * 86400000 };
+    persistUiPrefs();
+    loadAtlasMountains();
+    openMountainModal(m.id);
+  };
+
+  renderMountainMiniMap(m);
+  document.getElementById("atlas-modal").classList.add("open");
+}
+
+async function loadAtlasMountains() {
+  await ensureMountainsLoaded();
+  const q = (document.getElementById("atlas-search").value || "").trim().toLowerCase();
+  const srs = (uiPrefs && uiPrefs.mountainSrs) || {};
+
+  const regCounts = {};
+  let totalMastered = 0;
+  mountainsData.forEach(m => {
+    regCounts[m.region] = (regCounts[m.region] || 0) + 1;
+    if (((srs[m.id] && srs[m.id].reps) || 0) >= 2) totalMastered++;
+  });
+  const regOrder = ["ALL", "Европа", "Азия", "Африка", "Северная Америка", "Южная Америка", "Океания"];
+  const pillsEl = document.getElementById("mnt-reg-pills");
+  if (pillsEl) {
+    pillsEl.innerHTML = regOrder.map(reg => {
+      const cnt = reg === "ALL" ? mountainsData.length : (regCounts[reg] || 0);
+      const lbl = reg === "ALL" ? "Все" : reg;
+      return `<button class="river-reg-pill ${atlasMntRegion === reg ? 'active' : ''}" onclick="setAtlasMntRegion('${reg}')">${lbl} · ${cnt}</button>`;
+    }).join("");
+  }
+
+  let list = mountainsData.slice();
+  if (atlasMntRegion !== "ALL") list = list.filter(m => m.region === atlasMntRegion);
+  if (atlasSort.onlyUnlearned) list = list.filter(m => !srs[m.id] || (srs[m.id].reps || 0) < 2);
+  if (q) {
+    list = list.filter(m =>
+      m.name.toLowerCase().includes(q) ||
+      (m.highestPeak || "").toLowerCase().includes(q) ||
+      (m.countries || "").toLowerCase().includes(q) ||
+      (m.aliases || []).some(a => a.toLowerCase().includes(q))
+    );
+  }
+
+  const chipsEl = document.getElementById("mnt-stats-chips");
+  if (chipsEl) {
+    chipsEl.innerHTML = `
+      <span class="river-chip">Показано: ${list.length}</span>
+      <span class="river-chip" style="color:var(--emerald)">Освоено: ${totalMastered}/${mountainsData.length}</span>
+    `;
+  }
+
+  const dir = atlasMntSort.asc ? 1 : -1;
+  const col = atlasMntSort.col;
+  list.sort((a, b) => {
+    if (col === "maxHeight") return ((a.maxHeight || 0) - (b.maxHeight || 0)) * dir;
+    if (col === "status") {
+      const sa = (srs[a.id] && srs[a.id].reps) || 0;
+      const sb = (srs[b.id] && srs[b.id].reps) || 0;
+      return (sa - sb) * dir;
+    }
+    return String(a[col] || "").localeCompare(String(b[col] || ""), "ru") * dir;
+  });
+
+  document.getElementById("atlas-mountains-body").innerHTML = list.map(m => {
+    const reps = (srs[m.id] && srs[m.id].reps) || 0;
+    const cls = reps >= 2 ? "mastered" : (reps > 0 ? "learning" : "new");
+    const status = reps >= 2 ? "Освоено" : (reps > 0 ? "Изучается" : "Новое");
+    const pct = Math.max(8, Math.min(100, Math.round(((m.maxHeight || 0) / 8849) * 100)));
+    return `<tr style="cursor:pointer" title="Открыть карточку массива" onclick="openMountainModal('${m.id}')">
+      <td>${m.name}</td>
+      <td>${m.region}</td>
+      <td>${m.highestPeak || "—"}</td>
+      <td>
+        <div class="len-cell">
+          <span>${(m.maxHeight || 0).toLocaleString("ru-RU")} м</span>
+          <div class="len-track"><div class="len-fill" style="width:${pct}%;background:linear-gradient(90deg,#f59e0b,#b45309);"></div></div>
+        </div>
+      </td>
+      <td><span class="river-status-pill ${cls}">${status}</span></td>
+    </tr>`;
+  }).join("");
 }
 
 function setAtlasSeaOcean(oc) { playTap(540); atlasSeaOcean = oc; loadAtlasSeas(); }
@@ -4017,6 +4324,7 @@ async function loadAtlas() {
   if (atlasMode === "rivers") { await loadAtlasRivers(); return; }
   if (atlasMode === "cities") { await loadAtlasCities(); return; }
   if (atlasMode === "seas") { await loadAtlasSeas(); return; }
+  if (atlasMode === "mountains") { await loadAtlasMountains(); return; }
   const q = encodeURIComponent(document.getElementById("atlas-search").value.trim());
   let rows = await apiGet(`/api/countries?region=${encodeURIComponent(state.region)}&q=${q}`);
   if (atlasSort.onlyUnlearned) {
@@ -4052,6 +4360,7 @@ function renderCmdResults() {
     { label: "Открыть Города на карте", run: () => switchTab("cities") },
     { label: "Открыть Реки мира", run: () => switchTab("rivers") },
     { label: "Открыть Моря мира", run: () => switchTab("seas") },
+    { label: "Открыть Горы мира", run: () => switchTab("mountains") },
     { label: "Открыть Прогресс", run: () => switchTab("srs") },
     { label: "Открыть Справочник", run: () => switchTab("atlas") },
     { label: "Zen-режим (вкл/выкл)", run: () => toggleZenMode() },
@@ -4074,6 +4383,9 @@ function renderCmdResults() {
     : [];
   const matchedSeas = q
     ? seasData.filter(s => s.name.toLowerCase().includes(q) || (s.aliases || []).some(a => a.toLowerCase().includes(q))).slice(0, 3)
+    : [];
+  const matchedMountains = q
+    ? mountainsData.filter(m => m.name.toLowerCase().includes(q) || (m.highestPeak || "").toLowerCase().includes(q) || (m.aliases || []).some(a => a.toLowerCase().includes(q))).slice(0, 3)
     : [];
   const el = document.getElementById("cmd-results");
   el.innerHTML = "";
@@ -4112,13 +4424,20 @@ function renderCmdResults() {
     b.onclick = () => { closeCmdPalette(); openSeaModal(s.id); };
     el.appendChild(b);
   });
+  matchedMountains.forEach(m => {
+    const b = document.createElement("button");
+    b.className = "menu-item";
+    b.textContent = `Горы: ${m.name} — ${m.highestPeak} (${m.maxHeight} м)`;
+    b.onclick = () => { closeCmdPalette(); openMountainModal(m.id); };
+    el.appendChild(b);
+  });
 }
 
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { closeCmdPalette(); closeAtlasModal(); closePop(); return; }
-  // macOS Cmd+1..8 tab switching, Cmd+. Zen mode, Cmd+K Command Palette
+  // macOS Cmd+1..9 tab switching, Cmd+. Zen mode, Cmd+K Command Palette
   if (e.metaKey || e.ctrlKey) {
-    const tabMap = { "1": "capital", "2": "flag", "3": "map", "4": "cities", "5": "rivers", "6": "seas", "7": "srs", "8": "atlas" };
+    const tabMap = { "1": "capital", "2": "flag", "3": "map", "4": "cities", "5": "rivers", "6": "seas", "7": "mountains", "8": "srs", "9": "atlas" };
     if (tabMap[e.key]) { e.preventDefault(); switchTab(tabMap[e.key]); return; }
     if (e.key === ".") { e.preventDefault(); toggleZenMode(); return; }
     if (e.key.toLowerCase() === "k") { e.preventDefault(); openCmdPalette(); return; }
@@ -4136,6 +4455,7 @@ window.addEventListener("keydown", (e) => {
     else if (state.tab === "cities" && cityAnswered) { e.preventDefault(); loadCityQuestion(); }
     else if (state.tab === "rivers" && riverAnswered) { e.preventDefault(); loadRiverQuestion(); }
     else if (state.tab === "seas" && seaAnswered) { e.preventDefault(); loadSeaQuestion(); }
+    else if (state.tab === "mountains" && mntAnswered) { e.preventDefault(); loadMntQuestion(); }
   }
 });
 
@@ -5255,6 +5575,432 @@ function openSeaFromAtlas(id) {
   }, 60);
 }
 
+/* === WORLD MOUNTAINS MODE === */
+let mountainsData = Array.isArray(window.MOUNTAINS_DATA) ? window.MOUNTAINS_DATA : [];
+let mntMapBuilt = false;
+let mntProj = null;
+let mntCam = { tx: 0, ty: 0, k: 1 };
+let currentMnt = null;
+let mntAnswered = false;
+let mntExplore = false;
+let mntPlayMode = "type"; // "type" | "find"
+
+async function ensureMountainsLoaded() {
+  if (!mountainsData.length) {
+    try {
+      const r = await fetch("data/mountains.json");
+      if (r.ok) mountainsData = await r.json();
+    } catch (_) {}
+  }
+  await ensureRiversLoaded();
+}
+
+function getFilteredMountains() {
+  const reg = (document.getElementById("mnt-region-sel") || {}).value || "ALL";
+  return reg === "ALL" ? mountainsData : mountainsData.filter(m => m.region === reg);
+}
+
+function clampMntCam() {
+  mntCam.k = Math.max(1.0, Math.min(20, mntCam.k));
+  const minTx = 1000 - 1000 * mntCam.k - 60;
+  const maxTx = 60;
+  const minTy = 500 - 670 * mntCam.k;
+  const maxTy = 190 * mntCam.k;
+  mntCam.tx = Math.max(minTx, Math.min(maxTx, mntCam.tx));
+  mntCam.ty = Math.max(minTy, Math.min(maxTy, mntCam.ty));
+}
+
+function applyMntTransform() {
+  const vp = document.getElementById("mountains-vp");
+  if (!vp) return;
+  clampMntCam();
+  vp.setAttribute("transform", `translate(${mntCam.tx.toFixed(1)},${mntCam.ty.toFixed(1)}) scale(${mntCam.k.toFixed(4)})`);
+  const auraW = Math.max(2.5, 11 / Math.pow(mntCam.k, 0.72));
+  d3.selectAll("#mnt-ridges path.mnt-aura").attr("stroke-width", auraW.toFixed(2));
+  d3.selectAll("#mnt-overlay .city-label-pop").attr("font-size", (12 / Math.pow(mntCam.k, 0.85)).toFixed(2) + "px");
+}
+
+function zoomMntMap(factor, svgX = 500, svgY = 250) {
+  const oldK = mntCam.k;
+  const newK = Math.max(1.0, Math.min(20, oldK * factor));
+  const ratio = newK / oldK;
+  mntCam.tx = svgX - (svgX - mntCam.tx) * ratio;
+  mntCam.ty = svgY - (svgY - mntCam.ty) * ratio;
+  mntCam.k = newK;
+  applyMntTransform();
+}
+
+function focusMntOnMap(mnt) {
+  if (!mntProj || !mnt) return;
+  const pts = (mnt.coords || [[mnt.lon, mnt.lat]]).map(p => mntProj(p)).filter(Boolean);
+  if (!pts.length) return;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const spanX = Math.max(36, Math.max(...xs) - Math.min(...xs));
+  const spanY = Math.max(24, Math.max(...ys) - Math.min(...ys));
+  const targetK = Math.max(2.0, Math.min(10.0, Math.min(460 / spanX, 220 / spanY)));
+  mntCam.k = targetK;
+  mntCam.tx = 500 - cx * targetK;
+  mntCam.ty = 235 - cy * targetK;
+  applyMntTransform();
+}
+
+function resetMntMap() {
+  const reg = (document.getElementById("mnt-region-sel") || {}).value || "ALL";
+  const v = CITY_REGION_VIEW[reg] || CITY_REGION_VIEW.ALL;
+  if (reg === "ALL" || !mntProj) {
+    mntCam = { tx: 0, ty: 0, k: 1 };
+    applyMntTransform();
+    return;
+  }
+  const pt = mntProj([v.lon, v.lat]);
+  if (pt) {
+    mntCam.k = v.k;
+    mntCam.tx = 500 - pt[0] * v.k;
+    mntCam.ty = 250 - pt[1] * v.k;
+  }
+  applyMntTransform();
+}
+
+function renderMountainsLayer() {
+  const rG = d3.select("#mnt-ridges");
+  const ovG = d3.select("#mnt-overlay");
+  if (rG.empty() || !mntProj) return;
+  rG.selectAll("*").remove();
+  ovG.selectAll("*").remove();
+
+  const list = getFilteredMountains();
+  const spline = d3.line().curve(d3.curveCatmullRom.alpha(0.5));
+
+  list.forEach(m => {
+    const pts = (m.coords || []).map(p => mntProj(p)).filter(Boolean);
+    if (pts.length < 2) return;
+    const dStr = spline(pts);
+    const grp = rG.append("g").attr("data-mid", m.id).style("cursor", "pointer")
+      .on("click", (ev) => {
+        ev.stopPropagation();
+        if (mntExplore) {
+          playTap(600);
+          showMntOverlay(m, "correct", true);
+          const fb = document.getElementById("mnt-fb");
+          document.getElementById("mnt-bottom-bar").style.display = "flex";
+          fb.style.display = "block";
+          fb.style.color = "var(--primary)";
+          fb.textContent = `${m.name} — высшая точка: ${m.highestPeak} (${(m.maxHeight || 0).toLocaleString("ru-RU")} м), ${m.countries}`;
+          return;
+        }
+        if (mntPlayMode === "find") onMntClick(m);
+      })
+      .on("mousemove", (ev) => {
+        if (!mntExplore) return;
+        const tip = document.getElementById("mnt-tooltip");
+        const stage = document.getElementById("mountains-stage").getBoundingClientRect();
+        document.getElementById("mt-name").textContent = m.name;
+        document.getElementById("mt-sub").textContent = `${m.highestPeak} (${(m.maxHeight || 0).toLocaleString("ru-RU")} м) · ${m.region}`;
+        tip.style.left = Math.min(stage.width - 240, ev.clientX - stage.left + 16) + "px";
+        tip.style.top = Math.max(10, ev.clientY - stage.top - 52) + "px";
+        tip.classList.add("show");
+      })
+      .on("mouseleave", () => {
+        document.getElementById("mnt-tooltip").classList.remove("show");
+      });
+
+    grp.append("path").attr("class", "mnt-aura").attr("data-mid", m.id).attr("d", dStr).attr("stroke-width", 11);
+    grp.append("path").attr("class", "mnt-crest").attr("data-mid", m.id).attr("d", dStr).attr("stroke-width", 2.2);
+    // Miniature mountain peak triangles along the ridge
+    const step = Math.max(1, Math.floor(pts.length / 4));
+    for (let i = 0; i < pts.length; i += step) {
+      grp.append("path").attr("class", "mnt-tri").attr("data-mid", m.id).attr("d", makePeakTrianglePath(pts[i][0], pts[i][1], 3.1));
+    }
+  });
+
+  applyMntTransform();
+}
+
+function showMntOverlay(mnt, cls, withLabel) {
+  const ovG = d3.select("#mnt-overlay");
+  if (!mntProj || !mnt) return;
+  const pt = mntProj([mnt.lon, mnt.lat]);
+  if (!pt) return;
+  const scalePow = Math.pow(mntCam.k, 0.78);
+  const pulseR = Math.max(1.5, 6.5 / scalePow);
+  ovG.append("circle").attr("class", "city-pulse-ring").attr("cx", pt[0]).attr("cy", pt[1]).attr("r", pulseR).style("stroke", "#f59e0b");
+  if (withLabel) {
+    ovG.append("text")
+      .attr("class", "city-label-pop")
+      .attr("x", pt[0])
+      .attr("y", pt[1] - Math.max(2.5, 9 / scalePow))
+      .attr("text-anchor", "middle")
+      .attr("font-size", (12 / Math.pow(mntCam.k, 0.85)).toFixed(2) + "px")
+      .text(mnt.name);
+  }
+  if (cls) {
+    d3.selectAll(`#mnt-ridges [data-mid="${mnt.id}"]`).classed(cls, true);
+  }
+}
+
+function buildMountainsMap() {
+  mntMapBuilt = true;
+  const vp = d3.select("#mountains-vp");
+  vp.selectAll("*").remove();
+
+  mntProj = d3.geoMercator().rotate([0, 0]).translate([500, 288]).scale(155).precision(0.4);
+  const pg = d3.geoPath(mntProj);
+
+  if (riversCountriesFc) {
+    vp.append("g").attr("id", "mnt-land")
+      .selectAll("path.country-path")
+      .data(riversCountriesFc.features)
+      .enter()
+      .append("path")
+      .attr("class", "country-path")
+      .attr("d", pg)
+      .style("pointer-events", "none");
+  }
+  vp.append("g").attr("id", "mnt-ridges");
+  vp.append("g").attr("id", "mnt-overlay");
+
+  const svgNode = document.getElementById("mountains-svg");
+  const getCoords = (e) => {
+    const rect = svgNode.getBoundingClientRect();
+    return [(e.clientX - rect.left) / rect.width * 1000, (e.clientY - rect.top) / rect.height * 500];
+  };
+  svgNode.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (e.ctrlKey) {
+      const [mx, my] = getCoords(e);
+      zoomMntMap(Math.exp(-e.deltaY * 0.015), mx, my);
+    } else {
+      mntCam.tx -= e.deltaX * 0.9;
+      mntCam.ty -= e.deltaY * 0.9;
+      applyMntTransform();
+    }
+  }, { passive: false });
+  svgNode.addEventListener("dblclick", (e) => {
+    const [mx, my] = getCoords(e);
+    zoomMntMap(1.85, mx, my);
+  });
+
+  let drag = false, sx = 0, sy = 0;
+  svgNode.addEventListener("mousedown", (e) => { drag = true; sx = e.clientX; sy = e.clientY; });
+  window.addEventListener("mouseup", () => { drag = false; });
+  window.addEventListener("mousemove", (e) => {
+    if (!drag) return;
+    const rect = svgNode.getBoundingClientRect();
+    mntCam.tx += (e.clientX - sx) * (1000 / rect.width);
+    mntCam.ty += (e.clientY - sy) * (500 / rect.height);
+    sx = e.clientX; sy = e.clientY;
+    applyMntTransform();
+  });
+
+  let tMode = null, tLastX = 0, tLastY = 0, tDist = 0;
+  svgNode.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) { tMode = "pan"; tLastX = e.touches[0].clientX; tLastY = e.touches[0].clientY; }
+    else if (e.touches.length === 2) {
+      tMode = "pinch";
+      tDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    }
+  }, { passive: true });
+  svgNode.addEventListener("touchmove", (e) => {
+    if (e.touches.length === 1 && tMode === "pan") {
+      e.preventDefault();
+      const rect = svgNode.getBoundingClientRect();
+      mntCam.tx += (e.touches[0].clientX - tLastX) * (1000 / rect.width);
+      mntCam.ty += (e.touches[0].clientY - tLastY) * (500 / rect.height);
+      tLastX = e.touches[0].clientX; tLastY = e.touches[0].clientY;
+      applyMntTransform();
+    } else if (e.touches.length === 2) {
+      e.preventDefault();
+      const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      if (tDist > 0 && dist > 0) {
+        const rect = svgNode.getBoundingClientRect();
+        const mx = ((e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left) / rect.width * 1000;
+        const my = ((e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top) / rect.height * 500;
+        zoomMntMap(dist / tDist, mx, my);
+      }
+      tDist = dist; tMode = "pinch";
+    }
+  }, { passive: false });
+  svgNode.addEventListener("touchend", () => { tMode = null; tDist = 0; }, { passive: true });
+
+  renderMountainsLayer();
+}
+
+async function openMountainsTab() {
+  await ensureMountainsLoaded();
+  if (!mntMapBuilt) buildMountainsMap();
+  if (!currentMnt) loadMntQuestion();
+}
+
+function setMntPlayMode(mode) {
+  playTap(580);
+  mntPlayMode = mode === "find" ? "find" : "type";
+  document.getElementById("btn-mmode-type").classList.toggle("active", mntPlayMode === "type");
+  document.getElementById("btn-mmode-find").classList.toggle("active", mntPlayMode === "find");
+  loadMntQuestion();
+}
+
+function toggleMntExplore() {
+  playTap(580);
+  mntExplore = !mntExplore;
+  document.getElementById("btn-mnt-explore").classList.toggle("btn-primary", mntExplore);
+  document.getElementById("mnt-tooltip").classList.remove("show");
+  if (mntExplore) {
+    document.getElementById("mnt-target-lbl").textContent = "Режим обзора:";
+    document.getElementById("mnt-target").textContent = "Наведите или нажмите на хребет";
+    document.getElementById("mnt-input-row").style.display = "none";
+    document.getElementById("mnt-next-row").style.display = "none";
+  } else {
+    loadMntQuestion();
+  }
+}
+
+function onMntFilterChange() {
+  renderMountainsLayer();
+  resetMntMap();
+  if (!mntExplore) loadMntQuestion();
+}
+
+function loadMntQuestion(forcedMnt = null) {
+  const pool = getFilteredMountains();
+  if (!pool.length) return;
+  if (!uiPrefs.mountainSrs || typeof uiPrefs.mountainSrs !== "object") uiPrefs.mountainSrs = {};
+  const now = Date.now();
+  let next = forcedMnt;
+  if (!next) {
+    const duePool = pool.filter(m => { const k = uiPrefs.mountainSrs[m.id]; return k && k.reps > 0 && k.dueAt <= now; });
+    const startedPool = pool.filter(m => { const k = uiPrefs.mountainSrs[m.id]; return k && k.reps > 0; });
+    const lim = getDeckLimit("mountains");
+    const allowNew = lim === 0 || getDeckDailyUsed("mountains") < lim;
+    const pickFrom = duePool.length ? duePool : ((!allowNew && startedPool.length) ? startedPool : pool);
+    next = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+    if (pickFrom.length > 1 && currentMnt && next.id === currentMnt.id) {
+      next = pickFrom[(pickFrom.indexOf(next) + 1) % pickFrom.length];
+    }
+  }
+  currentMnt = next;
+  mntAnswered = false;
+
+  d3.selectAll("#mnt-ridges [data-mid]").classed("correct", false).classed("wrong", false).classed("ask-glow", false);
+  d3.select("#mnt-overlay").selectAll("*").remove();
+
+  const bar = document.getElementById("mnt-bottom-bar");
+  const fb = document.getElementById("mnt-fb");
+  const inpRow = document.getElementById("mnt-input-row");
+  const nextRow = document.getElementById("mnt-next-row");
+  const inp = document.getElementById("mnt-input");
+
+  fb.style.display = "none";
+  fb.textContent = "";
+  nextRow.style.display = "none";
+  inp.value = "";
+  inp.disabled = false;
+
+  if (mntPlayMode === "type") {
+    document.getElementById("mnt-target-lbl").textContent = "Назовите горный массив:";
+    document.getElementById("mnt-target").textContent = next.region;
+    bar.style.display = "flex";
+    inpRow.style.display = "flex";
+    focusMntOnMap(next);
+    showMntOverlay(next, "ask-glow", false);
+    setTimeout(() => inp.focus(), 60);
+  } else {
+    document.getElementById("mnt-target-lbl").textContent = "Найдите на карте:";
+    document.getElementById("mnt-target").textContent = next.name;
+    bar.style.display = "none";
+    inpRow.style.display = "none";
+  }
+}
+
+function normMntName(s) {
+  return (s || "").toLowerCase().replace(/ё/g, "е").replace(/\b(горы|хребет|массив|нагорье|плоскогорье)\b/g, "").replace(/[^а-яa-z0-9]/g, "");
+}
+
+function onMntClick(clicked) {
+  if (mntAnswered || !currentMnt) return;
+  const ok = clicked.id === currentMnt.id;
+  if (!ok) showMntOverlay(clicked, "wrong", true);
+  finishMntAnswer(ok, ok ? null : clicked);
+}
+
+function submitMntTyping() {
+  if (mntAnswered || !currentMnt) return;
+  const val = (document.getElementById("mnt-input").value || "").trim();
+  if (!val) return;
+  const userN = normMntName(val);
+  const valid = [currentMnt.name, ...(currentMnt.aliases || [])].map(normMntName);
+  const ok = valid.includes(userN);
+  finishMntAnswer(ok, null);
+}
+
+function mntHint() {
+  if (mntAnswered || !currentMnt) return;
+  playTap(520);
+  const bar = document.getElementById("mnt-bottom-bar");
+  const fb = document.getElementById("mnt-fb");
+  bar.style.display = "flex";
+  fb.style.display = "block";
+  fb.style.color = "var(--amber)";
+  if (mntPlayMode === "find") {
+    focusMntOnMap(currentMnt);
+    fb.textContent = `Подсказка: ${currentMnt.region}, высшая точка — ${currentMnt.highestPeak} (${currentMnt.maxHeight} м)`;
+  } else {
+    fb.textContent = `Подсказка: начинается на «${currentMnt.name[0]}», высшая точка — ${currentMnt.highestPeak} (${currentMnt.maxHeight} м), ${currentMnt.countries}`;
+  }
+}
+
+function mntReveal() {
+  if (mntAnswered || !currentMnt) return;
+  focusMntOnMap(currentMnt);
+  finishMntAnswer(false, null);
+}
+
+function finishMntAnswer(ok, wrongClicked) {
+  mntAnswered = true;
+  playSfx(ok);
+  recordActivityTick();
+  showMntOverlay(currentMnt, "correct", true);
+  const bar = document.getElementById("mnt-bottom-bar");
+  const fb = document.getElementById("mnt-fb");
+  bar.style.display = "flex";
+  fb.style.display = "block";
+  fb.style.color = ok ? "var(--emerald)" : "var(--rose)";
+  const wrongTxt = wrongClicked ? `Вы выбрали: ${wrongClicked.name}. ` : "";
+  fb.textContent = `${ok ? "Верно!" : wrongTxt + "Ответ:"} ${currentMnt.name} — ${currentMnt.highestPeak} (${(currentMnt.maxHeight || 0).toLocaleString("ru-RU")} м), ${currentMnt.countries}`;
+  document.getElementById("mnt-input").disabled = true;
+  document.getElementById("mnt-next-row").style.display = "flex";
+}
+
+function rateMnt(qVal) {
+  if (!currentMnt) return;
+  playTap(480 + qVal * 95);
+  if (!uiPrefs.mountainSrs) uiPrefs.mountainSrs = {};
+  const prev = uiPrefs.mountainSrs[currentMnt.id] || { reps: 0, interval: 0 };
+  if (prev.reps === 0) incDeckDailyUsed("mountains");
+  const nextReps = qVal === 1 ? 0 : prev.reps + 1;
+  const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * (qVal === 4 ? 2.5 : 1.8)));
+  uiPrefs.mountainSrs[currentMnt.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
+  persistUiPrefs();
+  loadMntQuestion();
+}
+
+function openMountainFromAtlas(id) {
+  playTap(600);
+  const m = mountainsData.find(x => x.id === id);
+  if (!m) return;
+  mntExplore = false;
+  document.getElementById("btn-mnt-explore").classList.remove("btn-primary");
+  document.getElementById("mnt-region-sel").value = "ALL";
+  switchTab("mountains");
+  setTimeout(async () => {
+    await ensureMountainsLoaded();
+    if (!mntMapBuilt) buildMountainsMap();
+    renderMountainsLayer();
+    loadMntQuestion(m);
+  }, 60);
+}
+
 (async function init() {
   setTimeout(() => {
     const sp = document.getElementById("splash-screen");
@@ -5292,6 +6038,7 @@ function openSeaFromAtlas(id) {
   loadQuizQuestion();
   ensureCitiesLoaded();
   ensureSeasLoaded();
+  ensureMountainsLoaded();
   setTimeout(() => checkGitHubReleaseUpdate(false), 3800);
   setTimeout(() => {
     const sp = document.getElementById("splash-screen");
