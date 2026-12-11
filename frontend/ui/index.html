@@ -926,6 +926,86 @@
   td:first-child { font-weight: 700; }
   tr:hover td { background: color-mix(in srgb, var(--surface-hover) 60%, transparent); }
   .mini-flag { width: 28px; height: 19px; object-fit: cover; border-radius: 3px; vertical-align: middle; margin-right: 10px; border: 1px solid var(--border); }
+  .river-atlas-bar {
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .river-reg-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .river-reg-pill {
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .river-reg-pill:hover { border-color: var(--border-strong); color: var(--text); }
+  .river-reg-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+  .river-stats-chips {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .river-chip {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .len-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 96px;
+  }
+  .len-track {
+    width: 84px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--surface-hover);
+    overflow: hidden;
+  }
+  .len-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #0284c7);
+  }
+  .river-alias-sub {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .river-status-pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .river-status-pill.mastered { background: color-mix(in srgb, var(--emerald) 16%, transparent); color: var(--emerald); }
+  .river-status-pill.learning { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+  .river-status-pill.new { background: var(--surface-2); color: var(--muted); }
 
   /* Mobile & Android Responsive Layout */
   @media (max-width: 768px) {
@@ -1005,6 +1085,9 @@
     .atlas-top { flex-direction: column; align-items: stretch; gap: 10px; }
     .atlas-top > div { flex-wrap: wrap; }
     #atlas-search { width: 100% !important; }
+    .river-reg-pills { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: none; }
+    .river-reg-pills::-webkit-scrollbar { display: none; }
+    .river-reg-pill { white-space: nowrap; flex-shrink: 0; }
     .atlas-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     th, td { padding: 10px 10px; font-size: 13px; }
     #view-map.active, #view-rivers.active {
@@ -1390,15 +1473,19 @@
         <tbody id="atlas-body"></tbody>
       </table>
     </div>
+    <div class="river-atlas-bar" id="river-atlas-bar">
+      <div class="river-reg-pills" id="river-reg-pills"></div>
+      <div class="river-stats-chips" id="river-stats-chips"></div>
+    </div>
     <div class="atlas-table-wrap" id="atlas-rivers-wrap" style="display:none;">
       <table>
         <thead>
           <tr>
-            <th>Река</th>
-            <th>Регион</th>
-            <th>Длина</th>
-            <th>Страны</th>
-            <th>Статус</th>
+            <th class="sortable" onclick="sortAtlasRivers('name')">Река <span id="rsort-name"></span></th>
+            <th class="sortable" onclick="sortAtlasRivers('region')">Регион <span id="rsort-region"></span></th>
+            <th class="sortable" onclick="sortAtlasRivers('length')">Длина <span id="rsort-length">↓</span></th>
+            <th class="sortable" onclick="sortAtlasRivers('countries')">Страны <span id="rsort-countries"></span></th>
+            <th class="sortable" onclick="sortAtlasRivers('status')">Статус <span id="rsort-status"></span></th>
           </tr>
         </thead>
         <tbody id="atlas-rivers-body"></tbody>
@@ -1414,8 +1501,11 @@
       <span class="badge-region" id="am-region">—</span>
       <button class="btn" style="height:28px;padding:0 11px;font-size:12px;" onclick="closeAtlasModal()">Закрыть</button>
     </div>
-    <div style="display:flex;justify-content:center;">
+    <div id="am-flag-row" style="display:flex;justify-content:center;">
       <img id="am-flag" class="flag-img" style="height:104px;" alt="" />
+    </div>
+    <div id="am-river-map-wrap" class="map-stage flat-mode" style="display:none; position:relative; inset:auto; height:195px; border-radius:18px; overflow:hidden; border:1px solid var(--border);">
+      <svg id="am-river-svg" viewBox="0 0 368 195" style="width:100%;height:195px;display:block;"></svg>
     </div>
     <div style="text-align:center;">
       <div style="font-size:24px;font-weight:800;" id="am-name">—</div>
@@ -1426,7 +1516,10 @@
     <div id="am-globe-wrap" style="display:none; border-radius:18px; overflow:hidden; border:1px solid var(--border); background:linear-gradient(128deg, transparent 22%, rgba(130,165,235,0.06) 48%, rgba(165,145,225,0.04) 56%, transparent 78%), radial-gradient(circle at 50% 50%, #070b18 0%, #020308 100%);">
       <svg id="am-mini-globe" width="368" height="220" viewBox="0 0 368 220" style="width:100%;height:220px;display:block;cursor:grab;"></svg>
     </div>
-    <button class="btn btn-primary" style="width:100%;height:40px;" id="am-globe-btn">Показать на 3D-глобусе</button>
+    <div style="display:flex;gap:8px;width:100%;">
+      <button class="btn btn-primary" style="flex:1;height:40px;" id="am-globe-btn">Показать на 3D-глобусе</button>
+      <button class="btn" style="display:none;height:40px;" id="am-river-master-btn">Отметить освоенной</button>
+    </div>
   </div>
 </div>
 
@@ -2767,7 +2860,12 @@ function openCountryModal(code) {
   const c = state.countries.find(x => x.code === code);
   if (!c) return;
   playTap(600);
+  document.getElementById("am-flag-row").style.display = "flex";
+  document.getElementById("am-river-map-wrap").style.display = "none";
   document.getElementById("am-globe-wrap").style.display = "none";
+  document.getElementById("am-decks").style.display = "grid";
+  document.getElementById("am-river-master-btn").style.display = "none";
+  document.getElementById("am-globe-btn").textContent = "Показать на 3D-глобусе";
   document.getElementById("am-region").textContent = c.region || "—";
   document.getElementById("am-flag").src = `https://flagcdn.com/w320/${c.code.toLowerCase()}.png`;
   document.getElementById("am-name").textContent = c.name;
@@ -2807,6 +2905,9 @@ async function loadCountryFacts(code) {
 }
 
 let atlasMode = "countries";
+let atlasRiverRegion = "ALL";
+let atlasRiverSort = { col: "length", asc: false };
+
 function setAtlasMode(mode) {
   playTap(580);
   atlasMode = mode === "rivers" ? "rivers" : "countries";
@@ -2814,9 +2915,125 @@ function setAtlasMode(mode) {
   document.getElementById("btn-atlas-rivers").classList.toggle("active", atlasMode === "rivers");
   document.getElementById("atlas-countries-wrap").style.display = atlasMode === "countries" ? "block" : "none";
   document.getElementById("atlas-rivers-wrap").style.display = atlasMode === "rivers" ? "block" : "none";
+  document.getElementById("river-atlas-bar").style.display = atlasMode === "rivers" ? "flex" : "none";
   const inp = document.getElementById("atlas-search");
-  if (inp) inp.placeholder = atlasMode === "rivers" ? "Поиск по реке, региону или стране..." : "Поиск по стране или столице...";
+  if (inp) inp.placeholder = atlasMode === "rivers" ? "Поиск по реке, стране или синониму..." : "Поиск по стране или столице...";
   loadAtlas();
+}
+
+function setAtlasRiverRegion(reg) {
+  playTap(540);
+  atlasRiverRegion = reg;
+  loadAtlasRivers();
+}
+
+function sortAtlasRivers(col) {
+  playTap(520);
+  if (atlasRiverSort.col === col) atlasRiverSort.asc = !atlasRiverSort.asc;
+  else { atlasRiverSort.col = col; atlasRiverSort.asc = (col !== "length" && col !== "status"); }
+  ["name", "region", "length", "countries", "status"].forEach(k => {
+    const el = document.getElementById("rsort-" + k);
+    if (el) el.textContent = k === atlasRiverSort.col ? (atlasRiverSort.asc ? "↑" : "↓") : "";
+  });
+  loadAtlasRivers();
+}
+
+function renderRiverMiniMap(river) {
+  const svg = d3.select("#am-river-svg");
+  svg.selectAll("*").remove();
+  if (!riversCountriesFc || !river || !river.coords || river.coords.length < 2) return;
+  const lons = river.coords.map(p => p[0]);
+  const lats = river.coords.map(p => p[1]);
+  const padLon = Math.max(8, (Math.max(...lons) - Math.min(...lons)) * 0.75);
+  const padLat = Math.max(5.5, (Math.max(...lats) - Math.min(...lats)) * 0.75);
+  const box = {
+    type: "Feature",
+    geometry: {
+      type: "LineString",
+      coordinates: [
+        [Math.max(-175, Math.min(...lons) - padLon), Math.max(-75, Math.min(...lats) - padLat)],
+        [Math.min(175, Math.max(...lons) + padLon), Math.min(80, Math.max(...lats) + padLat)],
+      ],
+    },
+  };
+  const proj = d3.geoMercator().fitExtent([[18, 16], [350, 179]], box);
+  const pg = d3.geoPath(proj);
+  svg.selectAll("path.country-path")
+    .data(riversCountriesFc.features)
+    .enter()
+    .append("path")
+    .attr("class", "country-path")
+    .attr("d", pg)
+    .style("pointer-events", "none");
+
+  const rawPts = river.coords.map(c => proj(c)).filter(Boolean);
+  if (rawPts.length < 2) return;
+  const pts = buildOrganicRiverPoints(rawPts, river.id || river.name);
+  const spline = d3.line().curve(d3.curveCatmullRom.alpha(0.5));
+  const fullD = spline(pts);
+  svg.append("path").attr("class", "river-glow").attr("d", fullD).attr("stroke-width", 9);
+  const segs = Math.max(1, pts.length - 1);
+  for (let i = 0; i < segs; i++) {
+    const t = i / segs;
+    const w = 1.4 + Math.pow(t, 0.85) * 3.4;
+    const sub = pts.slice(Math.max(0, i - 1), Math.min(pts.length, i + 3));
+    const segD = d3.line().curve(d3.curveCatmullRom.alpha(0.5))(pts.slice(i, i + 2));
+    svg.append("path").attr("class", "river-line").attr("d", i === 0 || i === segs - 1 ? segD : spline(sub)).attr("stroke-width", w.toFixed(2));
+  }
+  svg.append("path").attr("class", "river-sheen").attr("d", fullD).attr("stroke-width", 1.1);
+  const src = pts[0], mouth = pts[pts.length - 1];
+  svg.append("circle").attr("cx", src[0]).attr("cy", src[1]).attr("r", 2.8).attr("fill", "#e0f2fe").attr("stroke", "#0369a1").attr("stroke-width", 1.2);
+  svg.append("circle").attr("cx", mouth[0]).attr("cy", mouth[1]).attr("r", 5.5).attr("fill", "rgba(56,189,248,0.32)");
+  svg.append("circle").attr("cx", mouth[0]).attr("cy", mouth[1]).attr("r", 3.3).attr("fill", "#0284c7").attr("stroke", "#fff").attr("stroke-width", 1.3);
+}
+
+async function openRiverModal(id) {
+  await ensureRiversLoaded();
+  const r = riversData.find(x => x.id === id);
+  if (!r) return;
+  playTap(600);
+  if (!uiPrefs.riverSrs) uiPrefs.riverSrs = {};
+  const card = uiPrefs.riverSrs[r.id] || { reps: 0, interval: 0 };
+  const isMastered = (card.reps || 0) >= 2;
+  const statusTxt = isMastered ? "Освоена" : (card.reps > 0 ? "Изучается" : "Новая");
+
+  document.getElementById("am-flag-row").style.display = "none";
+  document.getElementById("am-globe-wrap").style.display = "none";
+  document.getElementById("am-decks").style.display = "none";
+  document.getElementById("am-river-map-wrap").style.display = "block";
+  document.getElementById("am-region").textContent = r.region || "—";
+  document.getElementById("am-name").textContent = r.name;
+  const ruAliases = (r.aliases || []).filter(a => /[а-яё]/i.test(a));
+  document.getElementById("am-capital").textContent = ruAliases.length
+    ? `Также известна как: ${ruAliases.join(", ")}`
+    : r.countries;
+
+  document.getElementById("am-facts").innerHTML = `
+    <div class="fact-pill"><span>Длина</span>${(r.length || 0).toLocaleString("ru-RU")} км</div>
+    <div class="fact-pill"><span>Статус SM-2</span>${statusTxt}</div>
+    <div class="fact-pill" style="grid-column:1/-1;"><span>Страны</span>${r.countries || "—"}</div>
+    <div class="fact-pill"><span>Повторений</span>${card.reps || 0}</div>
+    <div class="fact-pill"><span>Интервал</span>${card.interval ? card.interval + " дн." : "—"}</div>
+  `;
+
+  const btnTrain = document.getElementById("am-globe-btn");
+  btnTrain.textContent = "Тренировать на карте";
+  btnTrain.onclick = () => { closeAtlasModal(); openRiverFromAtlas(r.id); };
+
+  const btnMaster = document.getElementById("am-river-master-btn");
+  btnMaster.style.display = "inline-flex";
+  btnMaster.textContent = isMastered ? "Сбросить" : "Освоена";
+  btnMaster.onclick = () => {
+    playTap(580);
+    if (isMastered) delete uiPrefs.riverSrs[r.id];
+    else uiPrefs.riverSrs[r.id] = { reps: 3, interval: 14, dueAt: Date.now() + 14 * 86400000 };
+    persistUiPrefs();
+    loadAtlasRivers();
+    openRiverModal(r.id);
+  };
+
+  renderRiverMiniMap(r);
+  document.getElementById("atlas-modal").classList.add("open");
 }
 
 function openRiverFromAtlas(id) {
@@ -2834,6 +3051,7 @@ function openRiverFromAtlas(id) {
     inp.value = ""; inp.disabled = false;
     document.getElementById("river-next-row").style.display = "none";
     renderRiverOnMap(r);
+    setTimeout(() => inp.focus(), 60);
   }, 50);
 }
 
@@ -2841,8 +3059,29 @@ async function loadAtlasRivers() {
   await ensureRiversLoaded();
   const q = (document.getElementById("atlas-search").value || "").trim().toLowerCase();
   const srs = (uiPrefs && uiPrefs.riverSrs) || {};
+
+  // Render river region filter pills + summary chips
+  const regCounts = {};
+  let totalMastered = 0, totalLearning = 0;
+  riversData.forEach(r => {
+    regCounts[r.region] = (regCounts[r.region] || 0) + 1;
+    const reps = (srs[r.id] && srs[r.id].reps) || 0;
+    if (reps >= 2) totalMastered++;
+    else if (reps > 0) totalLearning++;
+  });
+  const regOrder = ["ALL", "Европа", "Азия", "Африка", "Северная Америка", "Южная Америка", "Океания"];
+  const pillsEl = document.getElementById("river-reg-pills");
+  if (pillsEl) {
+    pillsEl.innerHTML = regOrder.map(reg => {
+      const cnt = reg === "ALL" ? riversData.length : (regCounts[reg] || 0);
+      const lbl = reg === "ALL" ? "Все" : reg;
+      return `<button class="river-reg-pill ${atlasRiverRegion === reg ? 'active' : ''}" onclick="setAtlasRiverRegion('${reg}')">${lbl} · ${cnt}</button>`;
+    }).join("");
+  }
+
   let list = riversData.slice();
-  if (atlasOnlyUnlearned) {
+  if (atlasRiverRegion !== "ALL") list = list.filter(r => r.region === atlasRiverRegion);
+  if (atlasSort.onlyUnlearned) {
     list = list.filter(r => !srs[r.id] || (srs[r.id].reps || 0) < 2);
   }
   if (q) {
@@ -2853,17 +3092,45 @@ async function loadAtlasRivers() {
       (r.aliases || []).some(a => a.toLowerCase().includes(q))
     );
   }
-  list.sort((a, b) => (b.length || 0) - (a.length || 0));
+
+  const chipsEl = document.getElementById("river-stats-chips");
+  if (chipsEl) {
+    chipsEl.innerHTML = `
+      <span class="river-chip">Показано: ${list.length}</span>
+      <span class="river-chip" style="color:var(--emerald)">Освоено: ${totalMastered}/${riversData.length}</span>
+    `;
+  }
+
+  const dir = atlasRiverSort.asc ? 1 : -1;
+  const col = atlasRiverSort.col;
+  list.sort((a, b) => {
+    if (col === "length") return ((a.length || 0) - (b.length || 0)) * dir;
+    if (col === "status") {
+      const sa = (srs[a.id] && srs[a.id].reps) || 0;
+      const sb = (srs[b.id] && srs[b.id].reps) || 0;
+      return (sa - sb) * dir;
+    }
+    return String(a[col] || "").localeCompare(String(b[col] || ""), "ru") * dir;
+  });
+
+  const maxLen = 6650;
   document.getElementById("atlas-rivers-body").innerHTML = list.map(r => {
     const reps = (srs[r.id] && srs[r.id].reps) || 0;
+    const cls = reps >= 2 ? "mastered" : (reps > 0 ? "learning" : "new");
     const status = reps >= 2 ? "Освоена" : (reps > 0 ? "Изучается" : "Новая");
-    const col = reps >= 2 ? "var(--emerald)" : (reps > 0 ? "var(--amber)" : "var(--muted)");
-    return `<tr style="cursor:pointer" onclick="openRiverFromAtlas('${r.id}')">
-      <td>${r.name}</td>
+    const pct = Math.max(5, Math.min(100, Math.round(((r.length || 0) / maxLen) * 100)));
+    const ruAliases = (r.aliases || []).filter(a => /[а-яё]/i.test(a));
+    return `<tr style="cursor:pointer" title="Открыть карточку реки" onclick="openRiverModal('${r.id}')">
+      <td>${r.name}${ruAliases.length ? `<span class="river-alias-sub">${ruAliases.slice(0, 2).join(", ")}</span>` : ""}</td>
       <td>${r.region}</td>
-      <td>${r.length} км</td>
+      <td>
+        <div class="len-cell">
+          <span>${(r.length || 0).toLocaleString("ru-RU")} км</span>
+          <div class="len-track"><div class="len-fill" style="width:${pct}%"></div></div>
+        </div>
+      </td>
       <td>${r.countries}</td>
-      <td style="color:${col};font-weight:700;">${status}</td>
+      <td><span class="river-status-pill ${cls}">${status}</span></td>
     </tr>`;
   }).join("");
 }
@@ -2915,7 +3182,10 @@ function renderCmdResults() {
   ];
   const matchedActs = actions.filter(a => !q || a.label.toLowerCase().includes(q)).slice(0, 6);
   const matchedCountries = q
-    ? state.countries.filter(c => c.name.toLowerCase().includes(q) || c.capital.toLowerCase().includes(q)).slice(0, 6)
+    ? state.countries.filter(c => c.name.toLowerCase().includes(q) || c.capital.toLowerCase().includes(q)).slice(0, 5)
+    : [];
+  const matchedRivers = q
+    ? riversData.filter(r => r.name.toLowerCase().includes(q) || (r.aliases || []).some(a => a.toLowerCase().includes(q))).slice(0, 4)
     : [];
   const el = document.getElementById("cmd-results");
   el.innerHTML = "";
@@ -2931,6 +3201,13 @@ function renderCmdResults() {
     b.className = "menu-item";
     b.textContent = `${c.name} — ${c.capital} (${c.region})`;
     b.onclick = () => { closeCmdPalette(); openCountryModal(c.code); };
+    el.appendChild(b);
+  });
+  matchedRivers.forEach(r => {
+    const b = document.createElement("button");
+    b.className = "menu-item";
+    b.textContent = `Река: ${r.name} — ${r.length} км (${r.region})`;
+    b.onclick = () => { closeCmdPalette(); openRiverModal(r.id); };
     el.appendChild(b);
   });
 }
