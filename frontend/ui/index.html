@@ -648,48 +648,82 @@
     pointer-events: none;
   }
   #view-map.active > *, #view-rivers.active > *, #view-cities.active > *, #view-seas.active > *, #view-mountains.active > * { pointer-events: auto; }
-  .mnt-aura {
-    fill: none;
-    stroke: rgba(180, 83, 9, 0.28);
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  .mnt-region {
+    fill: rgba(180, 83, 9, 0.24);
+    stroke: rgba(180, 83, 9, 0.62);
+    stroke-width: 1.3;
+    vector-effect: non-scaling-stroke;
     cursor: pointer;
-    transition: stroke 0.16s ease;
+    transition: fill 0.16s ease, stroke 0.16s ease;
   }
-  .mnt-aura:hover { stroke: rgba(217, 119, 6, 0.52); }
-  .mnt-aura.ask-glow { stroke: rgba(245, 158, 11, 0.52) !important; }
-  .mnt-aura.correct { stroke: rgba(16, 185, 129, 0.52) !important; }
-  .mnt-aura.wrong { stroke: rgba(244, 63, 94, 0.48) !important; }
-  .mnt-crest {
-    fill: none;
+  [data-theme="nordic"] .mnt-region,
+  [data-theme="geopulse"] .mnt-region {
+    fill: rgba(245, 158, 11, 0.22);
+    stroke: rgba(251, 191, 36, 0.58);
+  }
+  .mnt-region:hover {
+    fill: rgba(217, 119, 6, 0.44);
     stroke: #b45309;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  }
+  [data-theme="nordic"] .mnt-region:hover,
+  [data-theme="geopulse"] .mnt-region:hover {
+    fill: rgba(245, 158, 11, 0.42);
+    stroke: #fbbf24;
+  }
+  .mnt-core {
+    fill: rgba(146, 64, 14, 0.24);
+    stroke: none;
+    pointer-events: none;
+    transition: fill 0.16s ease;
+  }
+  [data-theme="nordic"] .mnt-core,
+  [data-theme="geopulse"] .mnt-core {
+    fill: rgba(251, 191, 36, 0.24);
+  }
+  .mnt-region.ask-glow {
+    fill: rgba(217, 119, 6, 0.48) !important;
+    stroke: #b45309 !important;
+    stroke-width: 2.1 !important;
+  }
+  [data-theme="nordic"] .mnt-region.ask-glow,
+  [data-theme="geopulse"] .mnt-region.ask-glow {
+    fill: rgba(245, 158, 11, 0.46) !important;
+    stroke: #fbbf24 !important;
+  }
+  .mnt-core.ask-glow {
+    fill: rgba(146, 64, 14, 0.38) !important;
+  }
+  [data-theme="nordic"] .mnt-core.ask-glow,
+  [data-theme="geopulse"] .mnt-core.ask-glow {
+    fill: rgba(251, 191, 36, 0.36) !important;
+  }
+  .mnt-region.correct {
+    fill: rgba(16, 185, 129, 0.48) !important;
+    stroke: var(--emerald) !important;
+    stroke-width: 2.2 !important;
+  }
+  .mnt-core.correct {
+    fill: rgba(5, 150, 105, 0.36) !important;
+  }
+  .mnt-region.wrong {
+    fill: rgba(244, 63, 94, 0.44) !important;
+    stroke: var(--rose) !important;
+    stroke-width: 2 !important;
+  }
+  .mnt-core.wrong {
+    fill: rgba(225, 29, 72, 0.34) !important;
+  }
+  .mnt-pin {
+    fill: #d97706;
+    stroke: #ffffff;
+    stroke-width: 1.35;
     vector-effect: non-scaling-stroke;
     cursor: pointer;
   }
-  [data-theme="nordic"] .mnt-crest,
-  [data-theme="geopulse"] .mnt-crest {
-    stroke: #f59e0b;
-  }
-  .mnt-crest.ask-glow { stroke: #d97706 !important; }
-  .mnt-crest.correct { stroke: var(--emerald) !important; }
-  .mnt-crest.wrong { stroke: var(--rose) !important; }
-  .mnt-tri {
-    fill: #92400e;
-    stroke: #fff7ed;
-    stroke-width: 0.7;
-    vector-effect: non-scaling-stroke;
-    cursor: pointer;
-  }
-  [data-theme="nordic"] .mnt-tri,
-  [data-theme="geopulse"] .mnt-tri {
-    fill: #fbbf24;
-    stroke: #1e293b;
-  }
-  .mnt-tri.ask-glow { fill: #f59e0b !important; }
-  .mnt-tri.correct { fill: var(--emerald) !important; }
-  .mnt-tri.wrong { fill: var(--rose) !important; }
+  .mnt-pin:hover { fill: #fbbf24; }
+  .mnt-pin.ask-glow { fill: #f59e0b !important; }
+  .mnt-pin.correct { fill: var(--emerald) !important; }
+  .mnt-pin.wrong { fill: var(--rose) !important; }
   .sea-basin {
     fill: rgba(14, 165, 233, 0.22);
     stroke: rgba(14, 165, 233, 0.45);
@@ -3605,30 +3639,39 @@ function sortAtlasMnts(col) {
   loadAtlasMountains();
 }
 
-function makePeakTrianglePath(cx, cy, s) {
-  return `M${cx.toFixed(1)},${(cy - s * 1.15).toFixed(1)} L${(cx - s).toFixed(1)},${(cy + s * 0.7).toFixed(1)} L${(cx + s).toFixed(1)},${(cy + s * 0.7).toFixed(1)} Z`;
+let mergedLandGeo = null;
+function getMergedLandGeo() {
+  if (!mergedLandGeo && window.WORLD_TOPO && typeof topojson !== "undefined" && topojson.merge) {
+    try {
+      mergedLandGeo = topojson.merge(window.WORLD_TOPO, window.WORLD_TOPO.objects.countries.geometries);
+    } catch (_) {}
+  }
+  return mergedLandGeo;
 }
 
 function renderMountainMiniMap(mnt) {
   const svg = d3.select("#am-river-svg");
   svg.selectAll("*").remove();
-  if (!riversCountriesFc || !mnt || !mnt.coords || mnt.coords.length < 2) return;
-  const lons = mnt.coords.map(p => p[0]);
-  const lats = mnt.coords.map(p => p[1]);
-  const padLon = Math.max(8, (Math.max(...lons) - Math.min(...lons)) * 0.7);
-  const padLat = Math.max(5.5, (Math.max(...lats) - Math.min(...lats)) * 0.7);
+  if (!riversCountriesFc || !mnt) return;
+  const ringSrc = mnt.polygon || mnt.coords || [];
+  if (ringSrc.length < 2) return;
+  const lons = ringSrc.map(p => p[0]);
+  const lats = ringSrc.map(p => p[1]);
+  const padLon = Math.max(6, (Math.max(...lons) - Math.min(...lons)) * 0.55);
+  const padLat = Math.max(4.5, (Math.max(...lats) - Math.min(...lats)) * 0.55);
   const box = {
     type: "Feature",
     geometry: {
       type: "LineString",
       coordinates: [
-        [Math.max(-175, Math.min(...lons) - padLon), Math.max(-78, Math.min(...lats) - padLat)],
-        [Math.min(175, Math.max(...lons) + padLon), Math.min(82, Math.max(...lats) + padLat)],
+        [Math.max(-178, Math.min(...lons) - padLon), Math.max(-82, Math.min(...lats) - padLat)],
+        [Math.min(178, Math.max(...lons) + padLon), Math.min(83, Math.max(...lats) + padLat)],
       ],
     },
   };
   const proj = d3.geoMercator().fitExtent([[14, 14], [354, 181]], box);
   const pg = d3.geoPath(proj);
+
   svg.selectAll("path.country-path")
     .data(riversCountriesFc.features)
     .enter()
@@ -3637,14 +3680,30 @@ function renderMountainMiniMap(mnt) {
     .attr("d", pg)
     .style("pointer-events", "none");
 
-  const pts = mnt.coords.map(p => proj(p)).filter(Boolean);
-  if (pts.length < 2) return;
-  const dStr = d3.line().curve(d3.curveCatmullRom.alpha(0.5))(pts);
-  svg.append("path").attr("class", "mnt-aura ask-glow").attr("d", dStr).attr("stroke-width", 14);
-  svg.append("path").attr("class", "mnt-crest ask-glow").attr("d", dStr).attr("stroke-width", 2.4);
-  pts.forEach(pt => {
-    svg.append("path").attr("class", "mnt-tri ask-glow").attr("d", makePeakTrianglePath(pt[0], pt[1], 4.5));
-  });
+  const landGeo = getMergedLandGeo();
+  let areaHolder = svg;
+  if (landGeo) {
+    const defs = svg.append("defs");
+    defs.append("clipPath").attr("id", "am-mnt-land-clip")
+      .append("path").attr("d", pg(landGeo));
+    areaHolder = svg.append("g").attr("clip-path", "url(#am-mnt-land-clip)");
+  }
+
+  const closedSpline = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5));
+  const polyPts = (mnt.polygon || []).map(p => proj(p)).filter(Boolean);
+  if (polyPts.length >= 3) {
+    areaHolder.append("path").attr("class", "mnt-region ask-glow").attr("d", closedSpline(polyPts));
+  }
+  const corePts = (mnt.core || []).map(p => proj(p)).filter(Boolean);
+  if (corePts.length >= 3) {
+    areaHolder.append("path").attr("class", "mnt-core ask-glow").attr("d", closedSpline(corePts));
+  }
+
+  const cPt = proj([mnt.lon, mnt.lat]);
+  if (cPt) {
+    svg.append("circle").attr("class", "city-pulse-ring").attr("cx", cPt[0]).attr("cy", cPt[1]).attr("r", 6.5).style("stroke", "#f59e0b");
+    svg.append("circle").attr("class", "mnt-pin ask-glow").attr("cx", cPt[0]).attr("cy", cPt[1]).attr("r", 4.0);
+  }
 }
 
 async function openMountainModal(id) {
@@ -5615,8 +5674,8 @@ function applyMntTransform() {
   if (!vp) return;
   clampMntCam();
   vp.setAttribute("transform", `translate(${mntCam.tx.toFixed(1)},${mntCam.ty.toFixed(1)}) scale(${mntCam.k.toFixed(4)})`);
-  const auraW = Math.max(2.5, 11 / Math.pow(mntCam.k, 0.72));
-  d3.selectAll("#mnt-ridges path.mnt-aura").attr("stroke-width", auraW.toFixed(2));
+  const rPin = Math.max(0.8, 3.8 / Math.pow(mntCam.k, 0.78));
+  d3.selectAll("#mnt-pins circle.mnt-pin").attr("r", rPin);
   d3.selectAll("#mnt-overlay .city-label-pop").attr("font-size", (12 / Math.pow(mntCam.k, 0.85)).toFixed(2) + "px");
 }
 
@@ -5632,14 +5691,15 @@ function zoomMntMap(factor, svgX = 500, svgY = 250) {
 
 function focusMntOnMap(mnt) {
   if (!mntProj || !mnt) return;
-  const pts = (mnt.coords || [[mnt.lon, mnt.lat]]).map(p => mntProj(p)).filter(Boolean);
+  const srcPts = mnt.polygon || mnt.coords || [[mnt.lon, mnt.lat]];
+  const pts = srcPts.map(p => mntProj(p)).filter(Boolean);
   if (!pts.length) return;
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
   const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  const spanX = Math.max(36, Math.max(...xs) - Math.min(...xs));
-  const spanY = Math.max(24, Math.max(...ys) - Math.min(...ys));
-  const targetK = Math.max(2.0, Math.min(10.0, Math.min(460 / spanX, 220 / spanY)));
+  const spanX = Math.max(32, Math.max(...xs) - Math.min(...xs));
+  const spanY = Math.max(22, Math.max(...ys) - Math.min(...ys));
+  const targetK = Math.max(1.8, Math.min(10.0, Math.min(470 / spanX, 225 / spanY)));
   mntCam.k = targetK;
   mntCam.tx = 500 - cx * targetK;
   mntCam.ty = 235 - cy * targetK;
@@ -5663,58 +5723,91 @@ function resetMntMap() {
   applyMntTransform();
 }
 
+function updateMntVisibilityForMode() {
+  const showAll = mntExplore || mntPlayMode === "find";
+  d3.selectAll("#mnt-ridges g.mnt-area-grp").style("display", function() {
+    if (showAll) return "";
+    const mid = this.getAttribute("data-mid");
+    return (currentMnt && mid === currentMnt.id) ? "" : "none";
+  });
+  d3.selectAll("#mnt-pins circle.mnt-pin").style("display", function() {
+    if (showAll) return "";
+    const mid = this.getAttribute("data-mid");
+    return (currentMnt && mid === currentMnt.id) ? "" : "none";
+  });
+}
+
 function renderMountainsLayer() {
   const rG = d3.select("#mnt-ridges");
+  const pinsG = d3.select("#mnt-pins");
   const ovG = d3.select("#mnt-overlay");
   if (rG.empty() || !mntProj) return;
   rG.selectAll("*").remove();
+  if (!pinsG.empty()) pinsG.selectAll("*").remove();
   ovG.selectAll("*").remove();
 
-  const list = getFilteredMountains();
-  const spline = d3.line().curve(d3.curveCatmullRom.alpha(0.5));
+  // Sort from largest span to smallest so nested massifs (e.g. Tatras inside Carpathians) stay clickable on top!
+  const list = getFilteredMountains().slice().sort((a, b) => (b.length || 0) - (a.length || 0));
+  const closedSpline = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5));
+
+  const bindMntHandlers = (sel, m) => {
+    sel.on("click", (ev) => {
+      ev.stopPropagation();
+      if (mntExplore) {
+        playTap(600);
+        d3.selectAll("#mountains-vp [data-mid]").classed("correct", false).classed("wrong", false).classed("ask-glow", false);
+        d3.select("#mnt-overlay").selectAll("*").remove();
+        showMntOverlay(m, "correct", true);
+        const fb = document.getElementById("mnt-fb");
+        document.getElementById("mnt-bottom-bar").style.display = "flex";
+        fb.style.display = "block";
+        fb.style.color = "var(--primary)";
+        fb.textContent = `${m.name} — высшая точка: ${m.highestPeak} (${(m.maxHeight || 0).toLocaleString("ru-RU")} м), ${m.countries}`;
+        return;
+      }
+      if (mntPlayMode === "find") onMntClick(m);
+    })
+    .on("mousemove", (ev) => {
+      if (!mntExplore) return;
+      const tip = document.getElementById("mnt-tooltip");
+      const stage = document.getElementById("mountains-stage").getBoundingClientRect();
+      document.getElementById("mt-name").textContent = m.name;
+      document.getElementById("mt-sub").textContent = `${m.highestPeak} (${(m.maxHeight || 0).toLocaleString("ru-RU")} м) · ${m.region}`;
+      tip.style.left = Math.min(stage.width - 240, ev.clientX - stage.left + 16) + "px";
+      tip.style.top = Math.max(10, ev.clientY - stage.top - 52) + "px";
+      tip.classList.add("show");
+    })
+    .on("mouseleave", () => {
+      document.getElementById("mnt-tooltip").classList.remove("show");
+    });
+  };
 
   list.forEach(m => {
-    const pts = (m.coords || []).map(p => mntProj(p)).filter(Boolean);
-    if (pts.length < 2) return;
-    const dStr = spline(pts);
-    const grp = rG.append("g").attr("data-mid", m.id).style("cursor", "pointer")
-      .on("click", (ev) => {
-        ev.stopPropagation();
-        if (mntExplore) {
-          playTap(600);
-          showMntOverlay(m, "correct", true);
-          const fb = document.getElementById("mnt-fb");
-          document.getElementById("mnt-bottom-bar").style.display = "flex";
-          fb.style.display = "block";
-          fb.style.color = "var(--primary)";
-          fb.textContent = `${m.name} — высшая точка: ${m.highestPeak} (${(m.maxHeight || 0).toLocaleString("ru-RU")} м), ${m.countries}`;
-          return;
-        }
-        if (mntPlayMode === "find") onMntClick(m);
-      })
-      .on("mousemove", (ev) => {
-        if (!mntExplore) return;
-        const tip = document.getElementById("mnt-tooltip");
-        const stage = document.getElementById("mountains-stage").getBoundingClientRect();
-        document.getElementById("mt-name").textContent = m.name;
-        document.getElementById("mt-sub").textContent = `${m.highestPeak} (${(m.maxHeight || 0).toLocaleString("ru-RU")} м) · ${m.region}`;
-        tip.style.left = Math.min(stage.width - 240, ev.clientX - stage.left + 16) + "px";
-        tip.style.top = Math.max(10, ev.clientY - stage.top - 52) + "px";
-        tip.classList.add("show");
-      })
-      .on("mouseleave", () => {
-        document.getElementById("mnt-tooltip").classList.remove("show");
-      });
+    const polyPts = (m.polygon || []).map(p => mntProj(p)).filter(Boolean);
+    if (polyPts.length < 3) return;
+    const polyD = closedSpline(polyPts);
+    const grp = rG.append("g").attr("class", "mnt-area-grp").attr("data-mid", m.id);
+    bindMntHandlers(grp, m);
 
-    grp.append("path").attr("class", "mnt-aura").attr("data-mid", m.id).attr("d", dStr).attr("stroke-width", 11);
-    grp.append("path").attr("class", "mnt-crest").attr("data-mid", m.id).attr("d", dStr).attr("stroke-width", 2.2);
-    // Miniature mountain peak triangles along the ridge
-    const step = Math.max(1, Math.floor(pts.length / 4));
-    for (let i = 0; i < pts.length; i += step) {
-      grp.append("path").attr("class", "mnt-tri").attr("data-mid", m.id).attr("d", makePeakTrianglePath(pts[i][0], pts[i][1], 3.1));
+    grp.append("path").attr("class", "mnt-region").attr("data-mid", m.id).attr("d", polyD);
+    const corePts = (m.core || []).map(p => mntProj(p)).filter(Boolean);
+    if (corePts.length >= 3) {
+      grp.append("path").attr("class", "mnt-core").attr("data-mid", m.id).attr("d", closedSpline(corePts));
+    }
+
+    const cPt = mntProj([m.lon, m.lat]);
+    if (cPt && !pinsG.empty()) {
+      const pin = pinsG.append("circle")
+        .attr("class", "mnt-pin")
+        .attr("data-mid", m.id)
+        .attr("cx", cPt[0].toFixed(2))
+        .attr("cy", cPt[1].toFixed(2))
+        .attr("r", 3.8);
+      bindMntHandlers(pin, m);
     }
   });
 
+  updateMntVisibilityForMode();
   applyMntTransform();
 }
 
@@ -5736,12 +5829,14 @@ function showMntOverlay(mnt, cls, withLabel) {
       .text(mnt.name);
   }
   if (cls) {
-    d3.selectAll(`#mnt-ridges [data-mid="${mnt.id}"]`).classed(cls, true);
+    d3.selectAll(`#mountains-vp [data-mid="${mnt.id}"]`).classed(cls, true);
   }
 }
 
 function buildMountainsMap() {
   mntMapBuilt = true;
+  const svg = d3.select("#mountains-svg");
+  svg.select("defs").remove();
   const vp = d3.select("#mountains-vp");
   vp.selectAll("*").remove();
 
@@ -5758,7 +5853,30 @@ function buildMountainsMap() {
       .attr("d", pg)
       .style("pointer-events", "none");
   }
-  vp.append("g").attr("id", "mnt-ridges");
+
+  const landGeo = getMergedLandGeo();
+  if (landGeo) {
+    const defs = svg.insert("defs", ":first-child");
+    defs.append("clipPath").attr("id", "mnt-land-clip")
+      .append("path").attr("d", pg(landGeo));
+    vp.append("g").attr("id", "mnt-ridges").attr("clip-path", "url(#mnt-land-clip)");
+  } else {
+    vp.append("g").attr("id", "mnt-ridges");
+  }
+
+  if (window.WORLD_TOPO && typeof topojson !== "undefined" && topojson.mesh) {
+    const bordersMesh = topojson.mesh(window.WORLD_TOPO, window.WORLD_TOPO.objects.countries, (a, b) => a !== b);
+    vp.append("path")
+      .attr("d", pg(bordersMesh))
+      .attr("fill", "none")
+      .attr("stroke", "var(--land-stroke)")
+      .attr("stroke-width", "0.75")
+      .attr("stroke-opacity", "0.55")
+      .style("vector-effect", "non-scaling-stroke")
+      .style("pointer-events", "none");
+  }
+
+  vp.append("g").attr("id", "mnt-pins");
   vp.append("g").attr("id", "mnt-overlay");
 
   const svgNode = document.getElementById("mountains-svg");
@@ -5847,8 +5965,11 @@ function toggleMntExplore() {
   document.getElementById("btn-mnt-explore").classList.toggle("btn-primary", mntExplore);
   document.getElementById("mnt-tooltip").classList.remove("show");
   if (mntExplore) {
+    d3.selectAll("#mountains-vp [data-mid]").classed("correct", false).classed("wrong", false).classed("ask-glow", false);
+    d3.select("#mnt-overlay").selectAll("*").remove();
+    updateMntVisibilityForMode();
     document.getElementById("mnt-target-lbl").textContent = "Режим обзора:";
-    document.getElementById("mnt-target").textContent = "Наведите или нажмите на хребет";
+    document.getElementById("mnt-target").textContent = "Наведите или нажмите на область";
     document.getElementById("mnt-input-row").style.display = "none";
     document.getElementById("mnt-next-row").style.display = "none";
   } else {
@@ -5882,8 +6003,9 @@ function loadMntQuestion(forcedMnt = null) {
   currentMnt = next;
   mntAnswered = false;
 
-  d3.selectAll("#mnt-ridges [data-mid]").classed("correct", false).classed("wrong", false).classed("ask-glow", false);
+  d3.selectAll("#mountains-vp [data-mid]").classed("correct", false).classed("wrong", false).classed("ask-glow", false);
   d3.select("#mnt-overlay").selectAll("*").remove();
+  updateMntVisibilityForMode();
 
   const bar = document.getElementById("mnt-bottom-bar");
   const fb = document.getElementById("mnt-fb");
