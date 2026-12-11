@@ -3011,8 +3011,7 @@ async function loadRiverQuestion() {
   currentRiver = next;
   riverAnswered = false;
 
-  const masteredCnt = Object.values(uiPrefs.riverSrs).filter(x => x.reps >= 2).length;
-  document.getElementById("river-region-lbl").textContent = `${next.region} · Изучено ${masteredCnt}/${riversData.length}`;
+  document.getElementById("river-region-lbl").textContent = next.region;
   const fb = document.getElementById("river-fb");
   fb.style.display = "none";
   fb.textContent = "";
