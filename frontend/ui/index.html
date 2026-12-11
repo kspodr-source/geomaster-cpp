@@ -1016,7 +1016,6 @@
     100% { stroke-dashoffset: -160; opacity: 0; }
   }
   .star-dot { animation: twinkle 4s ease-in-out infinite; }
-  #world-svg.is-moving { shape-rendering: optimizeSpeed; }
   .nebula-cloud { animation: nebulaFloat 16s ease-in-out infinite; filter: blur(36px); pointer-events: none; }
   .meteor-line {
     stroke: #ffffff;
@@ -1028,8 +1027,8 @@
     animation: meteorStreak 9s linear infinite;
     pointer-events: none;
   }
-  #world-svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
-  #world-svg:active { cursor: grabbing; }
+  #world-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #world-canvas:active { cursor: grabbing; }
   .country-path {
     fill: var(--land);
     stroke: var(--land-stroke);
@@ -1633,9 +1632,7 @@
           <div style="font-size:11.5px;color:var(--muted);" id="gt-sub"></div>
         </div>
       </div>
-      <svg id="world-svg" viewBox="0 0 1000 500">
-        <g id="map-viewport"></g>
-      </svg>
+      <canvas id="world-canvas"></canvas>
       <div class="map-controls">
         <button class="btn" onclick="zoomMap(1.35)">+</button>
         <button class="btn" onclick="zoomMap(1/1.35)">−</button>
@@ -2048,8 +2045,8 @@
     </div>
     <div class="deck-badges" id="am-decks"></div>
     <div class="facts-grid" id="am-facts"></div>
-    <div id="am-globe-wrap" style="display:none; border-radius:18px; overflow:hidden; border:1px solid var(--border); background:linear-gradient(128deg, transparent 22%, rgba(130,165,235,0.06) 48%, rgba(165,145,225,0.04) 56%, transparent 78%), radial-gradient(circle at 50% 50%, #070b18 0%, #020308 100%);">
-      <svg id="am-mini-globe" width="368" height="220" viewBox="0 0 368 220" style="width:100%;height:220px;display:block;cursor:grab;"></svg>
+    <div id="am-globe-wrap" style="display:none; border-radius:18px; overflow:hidden; border:1px solid var(--border); background:#040712;">
+      <canvas id="am-mini-globe" style="width:100%;height:220px;display:block;cursor:grab;touch-action:none;"></canvas>
     </div>
     <div style="display:flex;gap:8px;width:100%;">
       <button class="btn btn-primary" style="flex:1;height:40px;" id="am-globe-btn">Показать на 3D-глобусе</button>
@@ -2311,7 +2308,7 @@ function updateFilterChip() {
 }
 window.addEventListener("click", closePop);
 window.addEventListener("wheel", (e) => {
-  if (e.ctrlKey && !e.target.closest("#world-svg") && !e.target.closest("#cities-svg") && !e.target.closest("#seas-svg") && !e.target.closest("#mountains-svg")) e.preventDefault();
+  if (e.ctrlKey && !e.target.closest("#world-canvas") && !e.target.closest("#am-mini-globe") && !e.target.closest("#cities-svg") && !e.target.closest("#seas-svg") && !e.target.closest("#mountains-svg")) e.preventDefault();
 }, { passive: false });
 window.addEventListener("gesturestart", (e) => e.preventDefault());
 window.addEventListener("gesturechange", (e) => e.preventDefault());
@@ -2336,6 +2333,7 @@ function setCustomAccent(hex) {
     document.documentElement.style.removeProperty("--primary-2");
   }
   persistUiPrefs();
+  if (typeof invalidateGlobeThemeCache === "function") { invalidateGlobeThemeCache(); scheduleGlobeRender(false); }
 }
 function toggleZenMode() {
   playTap(560);
@@ -2523,6 +2521,7 @@ function setTheme(key) {
   document.querySelectorAll(".theme-opt").forEach(b => b.classList.toggle("active", b.dataset.t === valid));
   if (qtBridge && qtBridge.syncTheme) qtBridge.syncTheme(valid);
   persistUiPrefs();
+  if (typeof invalidateGlobeThemeCache === "function") { invalidateGlobeThemeCache(); scheduleGlobeRender(false); }
 }
 function setGlassAlpha(v) {
   uiPrefs.alpha = Number(v);
@@ -2606,6 +2605,12 @@ async function ensureOfflineLoaded() {
     try {
       const tr = await fetch("data/world-50m.json");
       if (tr.ok) window.WORLD_TOPO = await tr.json();
+    } catch (_) {}
+  }
+  if (!window.WORLD_TOPO_110M) {
+    try {
+      const tr110 = await fetch("data/world-110m.json");
+      if (tr110.ok) window.WORLD_TOPO_110M = await tr110.json();
     } catch (_) {}
   }
 }
@@ -2786,6 +2791,7 @@ function switchTab(tab) {
   } else if (tab === "map") {
     document.getElementById("view-map").classList.add("active");
     if (!state.mapBuilt) buildWorldMap();
+    else { syncGlobeCanvasSize(); scheduleGlobeRender(false); }
     loadMapQuestion();
   } else if (tab === "cities") {
     document.getElementById("view-cities").classList.add("active");
@@ -2958,45 +2964,163 @@ async function rateQuiz(qVal) {
   loadQuizQuestion();
 }
 
-/* Interactive 3D Orthographic Globe using d3.geoOrthographic() with exact spherical horizon clipping */
-let globe = { lon: 20, lat: 25, scale: 225, proj: null, pathGen: null, countryPaths: null, sphereEl: null };
+/* High-DPI Canvas2D 3D Orthographic Globe + Google Maps Web Mercator Engine */
+let globe = {
+  lon: 20, lat: 25, skyLon: 20, skyLat: 25, scale: 225,
+  w: 800, h: 500, dpr: 1, baseRadius: 225, baseMercScale: 130,
+  proj: null,
+  marks: {},
+  hoverCode: "",
+  land50: null, borders50: null,
+  land110: null, borders110: null,
+  countryItems: [],
+  byCode: {}
+};
 let flatCam = { tx: 0, ty: 0, k: 1 };
-const GLOBE_CX = 500, GLOBE_CY = 250;
+
+let globeThemeCache = null;
+function invalidateGlobeThemeCache() {
+  globeThemeCache = null;
+}
+function getGlobeThemeColors() {
+  if (globeThemeCache) return globeThemeCache;
+  const st = getComputedStyle(document.documentElement);
+  const theme = document.documentElement.getAttribute("data-theme") || "lavender";
+  const isDark = theme === "nordic" || theme === "geopulse";
+  const g = (v, fb) => (st.getPropertyValue(v) || "").trim() || fb;
+  const flatOceanMap = {
+    lavender: "#aad3df",
+    editorial: "#c8dce6",
+    nordic: "#17263c",
+    geopulse: "#0e1e36",
+  };
+  const primary = g("--primary", "#7c4dff");
+  globeThemeCache = {
+    theme,
+    isDark,
+    ocean1: g("--ocean-1", "#0b1120"),
+    ocean2: g("--ocean-2", "#162038"),
+    land: g("--land", "#ffffff"),
+    landStroke: g("--land-stroke", "#c7cef2"),
+    landHover: g("--land-hover", "#c4b5fd"),
+    primary,
+    emerald: g("--emerald", "#10b981"),
+    rose: g("--rose", "#f43f5e"),
+    amber: g("--amber", "#f59e0b"),
+    borderStrong: g("--border-strong", "rgba(255,255,255,0.22)"),
+    flatOcean: flatOceanMap[theme] || g("--ocean-1", "#aad3df"),
+    flatLand: isDark ? "#24344d" : "#e8ecef",
+    flatStroke: isDark ? "#4c6282" : "#9aa7b4",
+    flatHover: isDark ? "#334d73" : "#d0dde6",
+  };
+  return globeThemeCache;
+}
+
+let globeStarTile = null;
+function ensureStarTileCanvas() {
+  if (globeStarTile) return globeStarTile;
+  const S = 512;
+  const c = document.createElement("canvas");
+  c.width = S; c.height = S;
+  const ctx = c.getContext("2d");
+  const cols = ["#ffffff", "#ffffff", "#cad8ff", "#fff4d6", "#ffd2a1", "#e2e8f0"];
+  // Deterministic Halton-like / golden-ratio distribution so tiling is uniform with zero visible seams
+  let seed = 1337;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 240; i++) {
+    const x = rnd() * S;
+    const y = rnd() * S;
+    const tier = i % 29 === 0 ? 2 : (i % 7 === 0 ? 1 : 0);
+    const r = tier === 2 ? 1.45 : (tier === 1 ? 0.95 : 0.55);
+    const alpha = tier === 2 ? 0.92 : (tier === 1 ? 0.65 : 0.36);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    if (tier === 2) {
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  globeStarTile = c;
+  return c;
+}
+
+function getGlobeMetrics() {
+  const w = globe.w || 800;
+  const h = globe.h || 500;
+  const cx = w * 0.5;
+  const cy = h * (h > w ? 0.54 : 0.52);
+  const actualR = globe.scale * (globe.baseRadius / 225);
+  return { w, h, cx, cy, actualR };
+}
+
+function syncGlobeCanvasSize() {
+  const canvas = document.getElementById("world-canvas");
+  if (!canvas || !canvas.parentElement) return false;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return false;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.round(rect.width);
+  const h = Math.round(rect.height);
+  const tw = Math.round(w * dpr);
+  const th = Math.round(h * dpr);
+  const changed = (canvas.width !== tw || canvas.height !== th || globe.w !== w || globe.h !== h || globe.dpr !== dpr);
+  if (changed) {
+    canvas.width = tw;
+    canvas.height = th;
+    globe.w = w;
+    globe.h = h;
+    globe.dpr = dpr;
+    globe.baseRadius = Math.max(118, Math.min(w * 0.43, h * 0.36));
+    globe.baseMercScale = Math.max(w / (2 * Math.PI), Math.min(w, h) / 4.4);
+  }
+  return changed;
+}
 
 function clampFlatCam() {
-  flatCam.k = Math.max(1.0, Math.min(24, flatCam.k));
-  const minTx = 1000 - 1000 * flatCam.k - 60;
-  const maxTx = 60;
-  const minTy = 500 - 670 * flatCam.k;
-  const maxTy = 190 * flatCam.k;
-  flatCam.tx = Math.max(minTx, Math.min(maxTx, flatCam.tx));
-  flatCam.ty = Math.max(minTy, Math.min(maxTy, flatCam.ty));
+  flatCam.k = Math.max(0.95, Math.min(28, flatCam.k));
+  const w = globe.w || 800;
+  const h = globe.h || 500;
+  const worldHalfW = Math.PI * globe.baseMercScale * flatCam.k;
+  const maxTx = worldHalfW + w * 0.25;
+  const maxTy = worldHalfW * 0.85 + h * 0.22;
+  flatCam.tx = Math.max(-maxTx, Math.min(maxTx, flatCam.tx));
+  flatCam.ty = Math.max(-maxTy, Math.min(maxTy, flatCam.ty));
 }
 
-function applyFlatTransform() {
-  const vp = document.getElementById("map-viewport");
-  if (!vp) return;
+function configureMapProjection(fast = false) {
+  const { w, h, cx, cy, actualR } = getGlobeMetrics();
   if (uiPrefs.mapProj === "flat") {
     clampFlatCam();
-    vp.setAttribute("transform", `translate(${flatCam.tx.toFixed(1)},${flatCam.ty.toFixed(1)}) scale(${flatCam.k.toFixed(4)})`);
+    if (!globe.proj || globe.projMode !== "flat") {
+      globe.proj = d3.geoMercator().rotate([0, 0]);
+      globe.projMode = "flat";
+    }
+    globe.proj
+      .translate([w * 0.5 + flatCam.tx, h * 0.55 + flatCam.ty])
+      .scale(globe.baseMercScale * flatCam.k)
+      .precision(fast ? 1.2 : 0.4);
   } else {
-    vp.removeAttribute("transform");
+    if (!globe.proj || globe.projMode !== "globe") {
+      globe.proj = d3.geoOrthographic().clipAngle(90);
+      globe.projMode = "globe";
+    }
+    globe.proj
+      .translate([cx, cy])
+      .scale(actualR)
+      .clipAngle(90)
+      .rotate([-globe.lon, -globe.lat])
+      .precision(fast ? 1.4 : 0.35);
   }
-}
-
-function createMapProjection(mode) {
-  if (mode === "flat") {
-    return d3.geoMercator()
-      .rotate([0, 0])
-      .translate([GLOBE_CX, GLOBE_CY + 38])
-      .scale(155)
-      .precision(0.4);
-  }
-  return d3.geoOrthographic()
-    .translate([GLOBE_CX, GLOBE_CY])
-    .scale(globe.scale)
-    .clipAngle(90)
-    .precision(0.4);
+  return globe.proj;
 }
 
 function setMapProjection(mode) {
@@ -3009,19 +3133,21 @@ function setMapProjection(mode) {
   if (bf) bf.classList.toggle("active", uiPrefs.mapProj === "flat");
   const st = document.querySelector(".map-stage");
   if (st) st.classList.toggle("flat-mode", uiPrefs.mapProj === "flat");
-  if (!globe.proj) return;
+  stopGlobeMotion();
+  syncGlobeCanvasSize();
   if (uiPrefs.mapProj === "flat") {
     flatCam = { tx: 0, ty: 0, k: 1 };
   } else {
     const cam = REGION_CAMERA[state.region] || REGION_CAMERA.ALL;
-    globe.lon = cam.lon; globe.lat = cam.lat; globe.scale = cam.scale;
+    const dLon = ((cam.lon - globe.lon + 540) % 360) - 180;
+    globe.lon = cam.lon;
+    globe.skyLon += dLon;
+    globe.lat = cam.lat;
+    globe.skyLat = cam.lat;
+    globe.scale = cam.scale;
   }
-  globe.proj = createMapProjection(uiPrefs.mapProj);
-  globe.pathGen = d3.geoPath(globe.proj);
-  const sf = document.querySelector("g.starfield");
-  if (sf) sf.style.display = uiPrefs.mapProj === "flat" ? "none" : "block";
-  if (globe.sphereEl) globe.sphereEl.style("display", uiPrefs.mapProj === "flat" ? "none" : "block");
-  renderGlobe();
+  configureMapProjection(false);
+  renderGlobe(false);
 }
 
 let globeRafId = 0;
@@ -3037,10 +3163,11 @@ function scheduleGlobeRender(fast = true) {
     clearTimeout(globeSettleTimer);
     globeSettleTimer = setTimeout(() => {
       globeFastMode = false;
-      const svgEl = document.getElementById("world-svg");
-      if (svgEl) svgEl.classList.remove("is-moving");
       renderGlobe(false);
-    }, 130);
+    }, 120);
+  } else {
+    globeFastMode = false;
+    clearTimeout(globeSettleTimer);
   }
   if (globeRafId) return;
   globeRafId = requestAnimationFrame(() => {
@@ -3049,113 +3176,302 @@ function scheduleGlobeRender(fast = true) {
   });
 }
 
-function renderGlobe(fast = false) {
-  if (!globe.proj) return;
-  const svgEl = document.getElementById("world-svg");
-  if (uiPrefs.mapProj === "flat") {
-    if (svgEl) svgEl.classList.remove("is-moving");
-    applyFlatTransform();
-    if (globe.gratEl) {
-      globe.gratEl.style("display", uiPrefs.globeGrid ? "block" : "none");
-      if (uiPrefs.globeGrid) {
-        if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
-        globe.gratEl.attr("d", globe.pathGen(globeCachedGrat));
-      }
-    }
-    if (globe.countryItems) {
-      for (let i = 0; i < globe.countryItems.length; i++) {
-        const it = globe.countryItems[i];
-        it.node.style.display = "";
-        it.node.setAttribute("d", globe.pathGen(it.feat) || "");
-      }
-    }
-    if (globe.nightEl) globe.nightEl.style("display", "none");
-    return;
-  }
+function drawHighlightedCountry(ctx, pathGen, item, fillCol, strokeCol, lw, actualR, proj) {
+  ctx.beginPath();
+  pathGen(item.feat);
+  ctx.fillStyle = fillCol;
+  ctx.fill();
+  ctx.strokeStyle = strokeCol;
+  ctx.lineWidth = lw;
+  ctx.lineJoin = "round";
+  ctx.stroke();
 
-  applyFlatTransform();
-  if (svgEl) svgEl.classList.toggle("is-moving", !!fast);
-  globe.proj.precision(fast ? 1.5 : 0.35).rotate([-globe.lon, -globe.lat]).scale(globe.scale).translate([GLOBE_CX, GLOBE_CY]);
-
-  if (globe.sphereCircle) {
-    globe.sphereCircle.setAttribute("r", globe.scale.toFixed(1));
-  }
-  if (globe.gratEl) {
-    globe.gratEl.style("display", uiPrefs.globeGrid ? "block" : "none");
-    if (uiPrefs.globeGrid) {
-      if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
-      globe.gratEl.attr("d", globe.pathGen(globeCachedGrat));
+  // Microstates & tiny islands beacon ring when highlighted so they stay unmissable
+  const c = item.country;
+  if (c && (c.small || c.code === "tv")) {
+    const pt = proj([c.lon || 0, c.lat || 0]);
+    if (pt && isFinite(pt[0]) && isFinite(pt[1])) {
+      ctx.save();
+      ctx.strokeStyle = fillCol;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], Math.max(7, Math.min(13, actualR * 0.032)), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = fillCol;
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
-  }
-
-  // Fast O(1) back-hemisphere spherical culling — skips ~50% of invisible countries every frame!
-  if (globe.countryItems) {
-    const D2R = Math.PI / 180;
-    const clat = globe.lat * D2R;
-    const clon = globe.lon * D2R;
-    const sinCLat = Math.sin(clat), cosCLat = Math.cos(clat);
-    const items = globe.countryItems;
-    const pg = globe.pathGen;
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i];
-      if (!it.alwaysVisible) {
-        const cosDist = sinCLat * it.sinLat + cosCLat * it.cosLat * Math.cos(it.lonR - clon);
-        if (cosDist < it.minCos) {
-          if (!it.hidden) { it.node.style.display = "none"; it.hidden = true; }
-          continue;
-        }
-      }
-      const dStr = pg(it.feat);
-      if (!dStr) {
-        if (!it.hidden) { it.node.style.display = "none"; it.hidden = true; }
-      } else {
-        if (it.hidden) { it.node.style.display = ""; it.hidden = false; }
-        it.node.setAttribute("d", dStr);
-      }
-    }
-  }
-
-  if (globe.nightEl) {
-    globe.nightEl.style("display", uiPrefs.globeNight ? "block" : "none");
-    if (uiPrefs.globeNight) {
-      const now = new Date();
-      const curMin = now.getUTCHours() * 60 + now.getUTCMinutes();
-      if (curMin !== globeCachedNightMin || !globeCachedNightGeo) {
-        globeCachedNightMin = curMin;
-        const sunLon = -((curMin / 60 - 12) * 15);
-        globeCachedNightGeo = d3.geoCircle().center([((sunLon + 180 + 540) % 360) - 180, -12]).radius(90)();
-      }
-      globe.nightEl.attr("d", globe.pathGen(globeCachedNightGeo));
-    }
-  }
-  if (globe.starfieldEl) {
-    globe.starfieldEl.setAttribute("transform", `translate(${(-globe.lon * 0.14).toFixed(1)},${(globe.lat * 0.14).toFixed(1)})`);
   }
 }
 
-function zoomMap(factor, svgX = GLOBE_CX, svgY = GLOBE_CY) {
-  if (uiPrefs.mapProj === "flat") {
-    const oldK = flatCam.k;
-    const newK = Math.max(0.85, Math.min(24, oldK * factor));
-    const ratio = newK / oldK;
-    flatCam.tx = svgX - (svgX - flatCam.tx) * ratio;
-    flatCam.ty = svgY - (svgY - flatCam.ty) * ratio;
-    flatCam.k = newK;
-    applyFlatTransform();
+function renderGlobe(fast = false) {
+  const canvas = document.getElementById("world-canvas");
+  if (!canvas) return;
+  syncGlobeCanvasSize();
+  if (!globe.w || !globe.h) return;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const proj = configureMapProjection(fast);
+  const pathGen = d3.geoPath(proj, ctx);
+  const colors = getGlobeThemeColors();
+  const { w, h, cx, cy, actualR } = getGlobeMetrics();
+  const isFlat = uiPrefs.mapProj === "flat";
+
+  ctx.save();
+  ctx.setTransform(globe.dpr, 0, 0, globe.dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  if (isFlat) {
+    ctx.fillStyle = colors.flatOcean;
+    ctx.fillRect(0, 0, w, h);
+
+    if (uiPrefs.globeGrid) {
+      if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
+      ctx.beginPath();
+      pathGen(globeCachedGrat);
+      ctx.strokeStyle = colors.isDark ? "rgba(255,255,255,0.10)" : "rgba(15,23,42,0.08)";
+      ctx.lineWidth = 0.65;
+      ctx.stroke();
+    }
+
+    const useLow = fast && flatCam.k < 2.0 && globe.land110;
+    const landObj = useLow ? globe.land110 : globe.land50;
+    const bordersObj = useLow ? globe.borders110 : globe.borders50;
+
+    if (landObj) {
+      ctx.beginPath();
+      pathGen(landObj);
+      ctx.fillStyle = colors.flatLand;
+      ctx.fill();
+    }
+    if (bordersObj) {
+      ctx.beginPath();
+      pathGen(bordersObj);
+      ctx.strokeStyle = colors.flatStroke;
+      ctx.lineWidth = fast ? 0.7 : 0.9;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+
+    if (globe.hoverCode && !globe.marks[globe.hoverCode] && globe.byCode[globe.hoverCode]) {
+      drawHighlightedCountry(ctx, pathGen, globe.byCode[globe.hoverCode], colors.flatHover, colors.flatStroke, 1.0, 225 * flatCam.k, proj);
+    }
+    const markColors = { correct: colors.emerald, wrong: colors.rose, hint: colors.amber };
+    for (const code in globe.marks) {
+      const item = globe.byCode[code];
+      const cls = globe.marks[code];
+      if (item && markColors[cls]) {
+        drawHighlightedCountry(ctx, pathGen, item, markColors[cls], colors.flatStroke, 1.2, 225 * flatCam.k, proj);
+      }
+    }
+    ctx.restore();
     return;
   }
-  const before = globe.proj ? globe.proj.invert([svgX, svgY]) : null;
+
+  // Seamless non-jumping deep-space starfield (unwrapped skyLon/skyLat -> zero antimeridian teleport)
+  const tile = ensureStarTileCanvas();
+  const T = tile.width;
+  const ox = (((-globe.skyLon * 0.42) % T) + T) % T;
+  const oy = (((globe.skyLat * 0.34) % T) + T) % T;
+  for (let x = ox - T; x < w; x += T) {
+    for (let y = oy - T; y < h; y += T) {
+      ctx.drawImage(tile, x, y);
+    }
+  }
+
+  // Subtle atmospheric halo behind sphere
+  const halo = ctx.createRadialGradient(cx, cy, actualR * 0.94, cx, cy, actualR * 1.15);
+  halo.addColorStop(0, "rgba(124, 156, 255, 0.22)");
+  halo.addColorStop(1, "rgba(124, 156, 255, 0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, actualR * 1.15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Clip sphere interior
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, actualR, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Ocean radial specular gradient
+  const oceanGrad = ctx.createRadialGradient(
+    cx - actualR * 0.26, cy - actualR * 0.30, actualR * 0.08,
+    cx, cy, actualR * 1.06
+  );
+  oceanGrad.addColorStop(0, colors.ocean1);
+  oceanGrad.addColorStop(1, colors.ocean2);
+  ctx.fillStyle = oceanGrad;
+  ctx.fillRect(cx - actualR - 2, cy - actualR - 2, actualR * 2 + 4, actualR * 2 + 4);
+
+  if (uiPrefs.globeGrid) {
+    if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
+    ctx.beginPath();
+    pathGen(globeCachedGrat);
+    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.lineWidth = 0.65;
+    ctx.stroke();
+  }
+
+  // Dual-LOD landmass + borders: 1 fill + 1 stroke per frame!
+  const useLow = fast && actualR < globe.baseRadius * 2.1 && globe.land110;
+  const landObj = useLow ? globe.land110 : globe.land50;
+  const bordersObj = useLow ? globe.borders110 : globe.borders50;
+
+  if (landObj) {
+    ctx.beginPath();
+    pathGen(landObj);
+    ctx.fillStyle = colors.land;
+    ctx.fill();
+  }
+  if (bordersObj) {
+    ctx.beginPath();
+    pathGen(bordersObj);
+    ctx.strokeStyle = colors.landStroke;
+    ctx.lineWidth = fast ? 0.72 : 0.98;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+  }
+
+  if (globe.hoverCode && !globe.marks[globe.hoverCode] && globe.byCode[globe.hoverCode]) {
+    drawHighlightedCountry(ctx, pathGen, globe.byCode[globe.hoverCode], colors.landHover, colors.landStroke, 1.05, actualR, proj);
+  }
+  const markColors = { correct: colors.emerald, wrong: colors.rose, hint: colors.amber };
+  for (const code in globe.marks) {
+    const item = globe.byCode[code];
+    const cls = globe.marks[code];
+    if (item && markColors[cls]) {
+      drawHighlightedCountry(ctx, pathGen, item, markColors[cls], colors.landStroke, 1.25, actualR, proj);
+    }
+  }
+  // If Tuvalu ('tv') is marked (absent from 50m), draw visible beacon on its coordinates
+  for (const code in globe.marks) {
+    if (!globe.byCode[code]) {
+      const c = state.countries.find(x => x.code === code);
+      if (c && markColors[globe.marks[code]]) {
+        const pt = proj([c.lon || 0, c.lat || 0]);
+        if (pt && isFinite(pt[0]) && isFinite(pt[1])) {
+          ctx.fillStyle = markColors[globe.marks[code]];
+          ctx.beginPath();
+          ctx.arc(pt[0], pt[1], 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = markColors[globe.marks[code]];
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(pt[0], pt[1], 10, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  if (uiPrefs.globeNight) {
+    const now = new Date();
+    const curMin = now.getUTCHours() * 60 + now.getUTCMinutes();
+    if (curMin !== globeCachedNightMin || !globeCachedNightGeo) {
+      globeCachedNightMin = curMin;
+      const sunLon = -((curMin / 60 - 12) * 15);
+      globeCachedNightGeo = d3.geoCircle().center([((sunLon + 180 + 540) % 360) - 180, -12]).radius(90)();
+    }
+    ctx.beginPath();
+    pathGen(globeCachedNightGeo);
+    ctx.fillStyle = "rgba(2, 6, 23, 0.44)";
+    ctx.fill();
+  }
+
+  // Subtle 3D spherical inner rim shading
+  const rim = ctx.createRadialGradient(cx, cy, actualR * 0.72, cx, cy, actualR);
+  rim.addColorStop(0, "rgba(0,0,0,0)");
+  rim.addColorStop(1, "rgba(2,6,23,0.18)");
+  ctx.fillStyle = rim;
+  ctx.fillRect(cx - actualR - 2, cy - actualR - 2, actualR * 2 + 4, actualR * 2 + 4);
+
+  ctx.restore();
+
+  // Outer sphere border
+  ctx.strokeStyle = colors.borderStrong;
+  ctx.lineWidth = 1.35;
+  ctx.beginPath();
+  ctx.arc(cx, cy, actualR, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function pickCountryAt(cssX, cssY) {
+  if (!globe.proj || !globe.countryItems.length) return null;
+  const { cx, cy, actualR } = getGlobeMetrics();
+  const isFlat = uiPrefs.mapProj === "flat";
+  if (!isFlat && Math.hypot(cssX - cx, cssY - cy) > actualR + 10) return null;
+
+  const ll = globe.proj.invert([cssX, cssY]);
+  if (!ll || !isFinite(ll[0]) || !isFinite(ll[1])) return null;
+
+  const lon = ((ll[0] + 540) % 360) - 180;
+  const lat = ll[1];
+
+  // Pass 1: exact spherical polygon containment
+  for (let i = 0; i < globe.countryItems.length; i++) {
+    const it = globe.countryItems[i];
+    if (!it.wrapsDateline && (lat < it.minLat - 1 || lat > it.maxLat + 1 || lon < it.minLon - 1 || lon > it.maxLon + 1)) {
+      continue;
+    }
+    if (d3.geoContains(it.feat, [lon, lat])) return it.country;
+  }
+
+  // Pass 2: generous tap tolerance (15px) for small islands & microstates (e.g. Tuvalu, Monaco, Vatican, Malta)
+  let best = null, bestD = 16;
+  for (let i = 0; i < state.countries.length; i++) {
+    const c = state.countries[i];
+    if (!c.small && c.code !== "tv") continue;
+    const pt = globe.proj([c.lon || 0, c.lat || 0]);
+    if (!pt || !isFinite(pt[0]) || !isFinite(pt[1])) continue;
+    const d = Math.hypot(pt[0] - cssX, pt[1] - cssY);
+    if (d < bestD) { bestD = d; best = c; }
+  }
+  return best;
+}
+
+function zoomMap(factor, cssX, cssY) {
+  stopGlobeMotion();
+  syncGlobeCanvasSize();
+  const { w, h, cx, cy } = getGlobeMetrics();
+  const mx = typeof cssX === "number" ? cssX : (uiPrefs.mapProj === "flat" ? w * 0.5 : cx);
+  const my = typeof cssY === "number" ? cssY : (uiPrefs.mapProj === "flat" ? h * 0.55 : cy);
+
+  if (uiPrefs.mapProj === "flat") {
+    const oldK = flatCam.k;
+    const newK = Math.max(0.95, Math.min(28, oldK * factor));
+    const ratio = newK / oldK;
+    const fcX = w * 0.5, fcY = h * 0.55;
+    flatCam.tx = (mx - fcX) - (mx - fcX - flatCam.tx) * ratio;
+    flatCam.ty = (my - fcY) - (my - fcY - flatCam.ty) * ratio;
+    flatCam.k = newK;
+    clampFlatCam();
+    scheduleGlobeRender(true);
+    return;
+  }
+
+  const proj = configureMapProjection(true);
+  const before = proj.invert([mx, my]);
   globe.scale = Math.max(150, Math.min(5500, globe.scale * factor));
-  globe.proj.scale(globe.scale);
+  configureMapProjection(true);
   if (before && isFinite(before[0]) && isFinite(before[1])) {
-    const after = globe.proj.invert([svgX, svgY]);
+    const after = globe.proj.invert([mx, my]);
     if (after && isFinite(after[0]) && isFinite(after[1])) {
-      globe.lon = ((globe.lon + (before[0] - after[0]) + 540) % 360) - 180;
+      const adjLon = ((before[0] - after[0] + 540) % 360) - 180;
+      globe.lon = ((globe.lon + adjLon + 540) % 360) - 180;
+      globe.skyLon += adjLon;
       globe.lat = Math.max(-85, Math.min(85, globe.lat + (before[1] - after[1])));
+      globe.skyLat = globe.lat;
     }
   }
   scheduleGlobeRender(true);
 }
+
 const REGION_CAMERA = {
   "ALL": { lon: 20, lat: 25, scale: 225 },
   "Европа": { lon: 15, lat: 52, scale: 620 },
@@ -3167,22 +3483,51 @@ const REGION_CAMERA = {
 };
 
 let globeAnimId = 0;
+let globeInertiaId = 0;
+function stopGlobeMotion() {
+  cancelAnimationFrame(globeAnimId);
+  cancelAnimationFrame(globeInertiaId);
+  globeAnimId = 0;
+  globeInertiaId = 0;
+}
+
 function animateGlobeTo(targetLon, targetLat, targetScale, dur = 680) {
-  if (!globe.proj) {
-    globe.lon = targetLon; globe.lat = targetLat; globe.scale = targetScale;
+  stopGlobeMotion();
+  syncGlobeCanvasSize();
+  const start = performance.now();
+
+  if (uiPrefs.mapProj === "flat") {
+    const k0 = flatCam.k, tx0 = flatCam.tx, ty0 = flatCam.ty;
+    const targetK = Math.max(1.0, Math.min(16, (targetScale / 225) * 1.1));
+    const fcX = (globe.w || 800) * 0.5;
+    const fcY = (globe.h || 500) * 0.55;
+    const refPt = d3.geoMercator().rotate([0, 0]).scale(globe.baseMercScale * targetK).translate([fcX, fcY])([targetLon, targetLat]);
+    const targetTx = refPt && isFinite(refPt[0]) ? (fcX - refPt[0]) : 0;
+    const targetTy = refPt && isFinite(refPt[1]) ? (fcY - refPt[1]) : 0;
+    function tickFlat(now) {
+      const raw = Math.min(1, (now - start) / dur);
+      const ease = 1 - Math.pow(1 - raw, 3);
+      flatCam.k = k0 + (targetK - k0) * ease;
+      flatCam.tx = tx0 + (targetTx - tx0) * ease;
+      flatCam.ty = ty0 + (targetTy - ty0) * ease;
+      renderGlobe(raw < 1);
+      if (raw < 1) globeAnimId = requestAnimationFrame(tickFlat);
+    }
+    globeAnimId = requestAnimationFrame(tickFlat);
     return;
   }
-  cancelAnimationFrame(globeAnimId);
-  const lon0 = globe.lon, lat0 = globe.lat, sc0 = globe.scale;
-  let dLon = ((targetLon - lon0 + 540) % 360) - 180;
+
+  const lon0 = globe.lon, skyLon0 = globe.skyLon, lat0 = globe.lat, sc0 = globe.scale;
+  const dLon = ((targetLon - lon0 + 540) % 360) - 180;
   const dLat = Math.max(-85, Math.min(85, targetLat)) - lat0;
   const dSc = targetScale - sc0;
-  const start = performance.now();
   function tick(now) {
     const raw = Math.min(1, (now - start) / dur);
     const ease = 1 - Math.pow(1 - raw, 3);
     globe.lon = ((lon0 + dLon * ease + 540) % 360) - 180;
+    globe.skyLon = skyLon0 + dLon * ease;
     globe.lat = lat0 + dLat * ease;
+    globe.skyLat = globe.lat;
     globe.scale = sc0 + dSc * ease;
     renderGlobe(raw < 1);
     if (raw < 1) globeAnimId = requestAnimationFrame(tick);
@@ -3191,269 +3536,370 @@ function animateGlobeTo(targetLon, targetLat, targetScale, dur = 680) {
 }
 
 function resetMapView() {
+  stopGlobeMotion();
   if (uiPrefs.mapProj === "flat") {
     flatCam = { tx: 0, ty: 0, k: 1 };
-    applyFlatTransform();
+    renderGlobe(false);
     return;
   }
   const cam = REGION_CAMERA[state.region] || REGION_CAMERA.ALL;
   animateGlobeTo(cam.lon, cam.lat, cam.scale, 620);
 }
 
+function handleMapTap(cssX, cssY) {
+  const c = pickCountryAt(cssX, cssY);
+  if (!c) return;
+  if (state.mapExplore) {
+    playTap(600);
+    clearMapClasses();
+    markMap(c.code, "correct");
+    const fb = document.getElementById("map-fb");
+    fb.textContent = `${c.name} — столица ${c.capital} (${c.region})`;
+    fb.style.color = "var(--primary)";
+    fb.classList.add("show");
+    return;
+  }
+  onMapClick(c.code);
+}
+
 function buildWorldMap() {
   state.mapBuilt = true;
-  const svg = d3.select("#world-svg");
-  const vp = d3.select("#map-viewport");
-  vp.selectAll("*").remove();
-
-  svg.select("defs").remove();
-  svg.select("g.starfield").remove();
-  const defs = svg.insert("defs", ":first-child");
-  const grad = defs.append("radialGradient").attr("id", "oceanGrad").attr("cx", "38%").attr("cy", "32%").attr("r", "70%");
-  grad.append("stop").attr("offset", "0%").attr("stop-color", "var(--ocean-1)");
-  grad.append("stop").attr("offset", "100%").attr("stop-color", "var(--ocean-2)");
-
-  // Optimized deep-space starfield (150 stars, pure opacity twinkle, zero SVG scale reflow)
-  const stars = svg.insert("g", "#map-viewport").attr("class", "starfield");
-  globe.starfieldEl = stars.node();
-  const starColors = ["#ffffff", "#ffffff", "#cad8ff", "#fff4d6", "#ffd2a1", "#e2e8f0"];
-  for (let i = 0; i < 150; i++) {
-    const sx = ((i * 197.37 + (i % 17) * 23.1) % 1000);
-    const sy = ((i * 313.73 + (i % 13) * 19.7) % 500);
-    const sr = (i % 23 === 0) ? 1.35 : (i % 7 === 0 ? 0.9 : (i % 3 === 0 ? 0.6 : 0.4));
-    const op = (i % 23 === 0) ? 0.95 : (i % 7 === 0 ? 0.72 : 0.42);
-    stars.append("circle")
-      .attr("class", i % 6 === 0 ? "star-dot" : "")
-      .attr("cx", sx.toFixed(1))
-      .attr("cy", sy.toFixed(1))
-      .attr("r", sr)
-      .attr("fill", starColors[i % starColors.length])
-      .attr("opacity", op)
-      .style("animation-duration", (3.6 + (i % 5) * 1.2).toFixed(1) + "s")
-      .style("animation-delay", ((i * 0.37) % 6).toFixed(2) + "s");
-  }
-  stars.append("line").attr("class", "meteor-line")
-    .attr("x1", 140).attr("y1", 35).attr("x2", 265).attr("y2", 100)
-    .style("animation-delay", "2.5s");
+  const canvas = document.getElementById("world-canvas");
+  if (!canvas) return;
 
   const mode = uiPrefs.mapProj === "flat" ? "flat" : "globe";
-  if (mode === "flat") { globe.lon = 0; globe.lat = 0; globe.scale = 175; }
   const bg = document.getElementById("btn-proj-globe");
   const bf = document.getElementById("btn-proj-flat");
   if (bg) bg.classList.toggle("active", mode === "globe");
   if (bf) bf.classList.toggle("active", mode === "flat");
-  if (globe.starfieldEl) globe.starfieldEl.style.display = mode === "flat" ? "none" : "block";
   const stInit = document.querySelector(".map-stage");
   if (stInit) stInit.classList.toggle("flat-mode", mode === "flat");
-  globe.proj = createMapProjection(mode);
-  globe.pathGen = d3.geoPath(globe.proj);
 
-  globe.sphereEl = vp.append("circle")
-    .attr("id", "globe-sphere")
-    .attr("cx", GLOBE_CX)
-    .attr("cy", GLOBE_CY)
-    .attr("r", globe.scale)
-    .attr("fill", "url(#oceanGrad)")
-    .attr("stroke", "var(--border-strong)")
-    .attr("stroke-width", "1.4")
-    .style("display", mode === "flat" ? "none" : "block");
-  globe.sphereCircle = globe.sphereEl.node();
-
-  globe.gratEl = vp.append("path")
-    .attr("fill", "none")
-    .attr("stroke", "rgba(255,255,255,0.16)")
-    .attr("stroke-width", "0.6")
-    .style("pointer-events", "none");
-
-  const topo = window.WORLD_TOPO;
+  // Prepare Dual-LOD merged landmass + borders + indexed country lookup
   const byNum = {};
   state.countries.forEach(c => { if (c.num) byNum[String(c.num).padStart(3, "0")] = c; });
+  const topo50 = window.WORLD_TOPO;
+  const topo110 = window.WORLD_TOPO_110M || topo50;
 
-  if (topo && typeof topojson !== "undefined") {
-    const fc = topojson.feature(topo, topo.objects.countries);
-    globe.countryPaths = vp.selectAll("path.country-path")
-      .data(fc.features)
-      .enter()
-      .append("path")
-      .attr("class", "country-path")
-      .attr("data-code", d => {
-        const c = byNum[String(d.id || "").padStart(3, "0")];
-        return c ? c.code : "";
-      })
-      .on("click", (ev, d) => {
-        const c = byNum[String(d.id || "").padStart(3, "0")];
-        if (!c) return;
-        if (state.mapExplore) {
-          playTap(600);
-          clearMapClasses();
-          markMap(c.code, "correct");
-          const fb = document.getElementById("map-fb");
-          fb.textContent = `${c.name} — столица ${c.capital} (${c.region})`;
-          fb.style.color = "var(--primary)";
-          fb.classList.add("show");
-          return;
-        }
-        onMapClick(c.code);
-      })
-      .on("mousemove", (ev, d) => {
-        if (!state.mapExplore) return;
-        const c = byNum[String(d.id || "").padStart(3, "0")];
-        const tip = document.getElementById("globe-tooltip");
-        if (!c) { tip.classList.remove("show"); return; }
-        const stage = document.querySelector(".map-stage").getBoundingClientRect();
-        document.getElementById("gt-flag").src = `https://flagcdn.com/w40/${c.code.toLowerCase()}.png`;
-        document.getElementById("gt-name").textContent = c.name;
-        document.getElementById("gt-sub").textContent = `${c.capital} · ${c.region}`;
-        tip.style.left = Math.min(stage.width - 220, ev.clientX - stage.left + 16) + "px";
-        tip.style.top = Math.max(10, ev.clientY - stage.top - 52) + "px";
-        tip.classList.add("show");
-      })
-      .on("mouseleave", () => {
-        document.getElementById("globe-tooltip").classList.remove("show");
-      });
+  globe.countryItems = [];
+  globe.byCode = {};
 
-    // Precompute spherical bounding cone for each country for O(1) back-hemisphere culling
-    const D2R = Math.PI / 180;
-    globe.countryItems = [];
-    const nodes = globe.countryPaths.nodes();
-    for (let i = 0; i < fc.features.length; i++) {
-      const feat = fc.features[i];
-      const centroid = d3.geoCentroid(feat);
-      const b = d3.geoBounds(feat);
-      const spanLon = Math.abs(b[1][0] - b[0][0]);
-      const spanLat = Math.abs(b[1][1] - b[0][1]);
-      const alwaysVisible = spanLon > 140 || spanLat > 65 || !isFinite(centroid[0]) || !isFinite(centroid[1]);
-      const radDeg = Math.min(85, Math.hypot(spanLon, spanLat) * 0.65 + 6);
-      const latR = (centroid[1] || 0) * D2R;
-      const lonR = (centroid[0] || 0) * D2R;
-      globe.countryItems.push({
-        feat,
-        node: nodes[i],
-        sinLat: Math.sin(latR),
-        cosLat: Math.cos(latR),
-        lonR,
-        minCos: -Math.sin(radDeg * D2R),
-        alwaysVisible,
-        hidden: false,
-      });
+  if (typeof topojson !== "undefined") {
+    if (topo50 && topo50.objects) {
+      globe.land50 = topo50.objects.land
+        ? topojson.feature(topo50, topo50.objects.land)
+        : topojson.merge(topo50, topo50.objects.countries.geometries);
+      globe.borders50 = topojson.mesh(topo50, topo50.objects.countries, (a, b) => a !== b);
+      const fc = topojson.feature(topo50, topo50.objects.countries);
+      for (let i = 0; i < fc.features.length; i++) {
+        const feat = fc.features[i];
+        const c = byNum[String(feat.id || "").padStart(3, "0")];
+        if (!c) continue;
+        const b = d3.geoBounds(feat);
+        const minLon = b[0][0], minLat = b[0][1], maxLon = b[1][0], maxLat = b[1][1];
+        const wrapsDateline = !isFinite(minLon) || !isFinite(maxLon) || minLon > maxLon || (maxLon - minLon) > 180;
+        const item = { feat, country: c, minLon, minLat, maxLon, maxLat, wrapsDateline };
+        globe.countryItems.push(item);
+        globe.byCode[c.code] = item;
+      }
+    }
+    if (topo110 && topo110.objects) {
+      globe.land110 = topo110.objects.land
+        ? topojson.feature(topo110, topo110.objects.land)
+        : topojson.merge(topo110, topo110.objects.countries.geometries);
+      globe.borders110 = topojson.mesh(topo110, topo110.objects.countries, (a, b) => a !== b);
     }
   }
 
-  globe.nightEl = vp.append("path")
-    .attr("fill", "rgba(2, 6, 23, 0.48)")
-    .style("pointer-events", "none");
+  syncGlobeCanvasSize();
+  renderGlobe(false);
 
-  renderGlobe();
+  if (canvas.dataset.bound === "1") return;
+  canvas.dataset.bound = "1";
 
-  const svgNode = document.getElementById("world-svg");
-  const getSvgCoords = (e) => {
-    const rect = svgNode.getBoundingClientRect();
-    return [(e.clientX - rect.left) / rect.width * 1000, (e.clientY - rect.top) / rect.height * 500];
+  const onViewportResize = () => {
+    if (state.tab === "map" && syncGlobeCanvasSize()) scheduleGlobeRender(false);
   };
-  svgNode.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    if (e.ctrlKey) {
-      const [mx, my] = getSvgCoords(e);
-      zoomMap(Math.exp(-e.deltaY * 0.015), mx, my);
+  window.addEventListener("resize", onViewportResize);
+  if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
+    new ResizeObserver(onViewportResize).observe(canvas.parentElement);
+  }
+
+  const getCssCoords = (clientX, clientY) => {
+    const rect = canvas.getBoundingClientRect();
+    return [clientX - rect.left, clientY - rect.top];
+  };
+
+  function rotateByPixels(dx, dy) {
+    if (uiPrefs.mapProj === "flat") {
+      flatCam.tx += dx;
+      flatCam.ty += dy;
+      clampFlatCam();
     } else {
-      if (uiPrefs.mapProj === "flat") {
+      const { actualR } = getGlobeMetrics();
+      const degPerPx = 180 / (Math.PI * Math.max(40, actualR));
+      const dLon = -dx * degPerPx;
+      globe.lon = ((globe.lon + dLon + 540) % 360) - 180;
+      globe.skyLon += dLon;
+      globe.lat = Math.max(-85, Math.min(85, globe.lat + dy * degPerPx));
+      globe.skyLat = globe.lat;
+    }
+  }
+
+  let inertiaVx = 0, inertiaVy = 0, lastMoveTime = 0;
+  function launchInertia() {
+    stopGlobeMotion();
+    if (performance.now() - lastMoveTime > 75) return;
+    if (Math.hypot(inertiaVx, inertiaVy) < 1.2) return;
+    let vx = Math.max(-42, Math.min(42, inertiaVx));
+    let vy = Math.max(-42, Math.min(42, inertiaVy));
+    function step() {
+      vx *= 0.92;
+      vy *= 0.92;
+      if (Math.hypot(vx, vy) < 0.25) {
+        globeInertiaId = 0;
+        renderGlobe(false);
+        return;
+      }
+      rotateByPixels(vx, vy);
+      renderGlobe(true);
+      globeInertiaId = requestAnimationFrame(step);
+    }
+    globeInertiaId = requestAnimationFrame(step);
+  }
+
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    stopGlobeMotion();
+    const [mx, my] = getCssCoords(e.clientX, e.clientY);
+    if (e.ctrlKey) {
+      zoomMap(Math.exp(-e.deltaY * 0.015), mx, my);
+    } else if (uiPrefs.mapProj === "flat") {
+      if (Math.abs(e.deltaX) < 1 && Math.abs(e.deltaY) >= 4) {
+        zoomMap(Math.exp(-e.deltaY * 0.0045), mx, my);
+      } else {
         flatCam.tx -= e.deltaX * 0.9;
         flatCam.ty -= e.deltaY * 0.9;
-        applyFlatTransform();
-      } else {
-        const sens = 48 / globe.scale;
-        globe.lon = ((globe.lon + e.deltaX * sens + 540) % 360) - 180;
-        globe.lat = Math.max(-85, Math.min(85, globe.lat - e.deltaY * sens));
+        clampFlatCam();
         scheduleGlobeRender(true);
       }
+    } else {
+      const { actualR } = getGlobeMetrics();
+      const degPerPx = 120 / (Math.PI * Math.max(40, actualR));
+      const dLon = e.deltaX * degPerPx;
+      globe.lon = ((globe.lon + dLon + 540) % 360) - 180;
+      globe.skyLon += dLon;
+      globe.lat = Math.max(-85, Math.min(85, globe.lat - e.deltaY * degPerPx));
+      globe.skyLat = globe.lat;
+      scheduleGlobeRender(true);
     }
   }, { passive: false });
-  svgNode.addEventListener("dblclick", (e) => {
-    const [mx, my] = getSvgCoords(e);
+
+  canvas.addEventListener("dblclick", (e) => {
+    const [mx, my] = getCssCoords(e.clientX, e.clientY);
     zoomMap(1.85, mx, my);
   });
 
-  let dragging = false, sx = 0, sy = 0;
-  svgNode.addEventListener("mousedown", (e) => { dragging = true; sx = e.clientX; sy = e.clientY; });
-  window.addEventListener("mouseup", () => { dragging = false; });
-  window.addEventListener("mousemove", (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (uiPrefs.mapProj === "flat") {
-      const rect = svgNode.getBoundingClientRect();
-      flatCam.tx += dx * (1000 / rect.width);
-      flatCam.ty += dy * (500 / rect.height);
-      applyFlatTransform();
-    } else {
-      const sens = 65 / globe.scale;
-      globe.lon = ((globe.lon - dx * sens + 540) % 360) - 180;
-      globe.lat = Math.max(-85, Math.min(85, globe.lat + dy * sens));
-      scheduleGlobeRender(true);
-    }
+  // Mouse Drag + Explore Hover + Click-vs-Drag detection (ignoring synthetic touch mouse events)
+  let lastTouchAt = 0;
+  let dragging = false, sx = 0, sy = 0, downX = 0, downY = 0, totalMouseDist = 0;
+  let hoverThrottleAt = 0;
+
+  canvas.addEventListener("mousedown", (e) => {
+    if (performance.now() - lastTouchAt < 650 || e.button !== 0) return;
+    stopGlobeMotion();
+    dragging = true;
     sx = e.clientX; sy = e.clientY;
+    downX = e.clientX; downY = e.clientY;
+    totalMouseDist = 0;
+    inertiaVx = 0; inertiaVy = 0;
+    document.getElementById("globe-tooltip").classList.remove("show");
   });
 
-  /* Native Mobile Touch Gestures: 1-finger pan/rotate + 2-finger pinch-to-zoom */
-  let tMode = null, tLastX = 0, tLastY = 0, tPinchDist = 0;
-  svgNode.addEventListener("touchstart", (e) => {
+  window.addEventListener("mouseup", (e) => {
+    if (!dragging) return;
+    dragging = false;
+    if (performance.now() - lastTouchAt < 650) return;
+    if (totalMouseDist < 7 && e.target === canvas) {
+      const [mx, my] = getCssCoords(e.clientX, e.clientY);
+      handleMapTap(mx, my);
+    } else {
+      launchInertia();
+    }
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (performance.now() - lastTouchAt < 650) return;
+    if (dragging) {
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      totalMouseDist += Math.hypot(dx, dy);
+      sx = e.clientX; sy = e.clientY;
+      inertiaVx = inertiaVx * 0.45 + dx * 0.55;
+      inertiaVy = inertiaVy * 0.45 + dy * 0.55;
+      lastMoveTime = performance.now();
+      rotateByPixels(dx, dy);
+      scheduleGlobeRender(true);
+      return;
+    }
+    if (state.tab !== "map" || e.target !== canvas) {
+      if (globe.hoverCode) { globe.hoverCode = ""; scheduleGlobeRender(false); }
+      return;
+    }
+    const now = performance.now();
+    if (now - hoverThrottleAt < 28) return;
+    hoverThrottleAt = now;
+    const [mx, my] = getCssCoords(e.clientX, e.clientY);
+    const c = pickCountryAt(mx, my);
+    const newCode = c ? c.code : "";
+    if (newCode !== globe.hoverCode) {
+      globe.hoverCode = newCode;
+      scheduleGlobeRender(false);
+    }
+    const tip = document.getElementById("globe-tooltip");
+    if (state.mapExplore && c) {
+      const stage = document.querySelector(".map-stage").getBoundingClientRect();
+      document.getElementById("gt-flag").src = `https://flagcdn.com/w40/${c.code.toLowerCase()}.png`;
+      document.getElementById("gt-name").textContent = c.name;
+      document.getElementById("gt-sub").textContent = `${c.capital} · ${c.region}`;
+      tip.style.left = Math.min(stage.width - 220, e.clientX - stage.left + 16) + "px";
+      tip.style.top = Math.max(10, e.clientY - stage.top - 52) + "px";
+      tip.classList.add("show");
+    } else {
+      tip.classList.remove("show");
+    }
+  });
+
+  canvas.addEventListener("mouseleave", () => {
+    if (globe.hoverCode) { globe.hoverCode = ""; scheduleGlobeRender(false); }
+    document.getElementById("globe-tooltip").classList.remove("show");
+  });
+
+  /* Native Mobile Multi-Touch Gestures: 1-finger 1:1 spin + inertia, 2-finger pinch + simultaneous pan, tap detection */
+  let tMode = null, tLastX = 0, tLastY = 0, tMidX = 0, tMidY = 0, tPinchDist = 0;
+  let tTotalDist = 0, tWasMulti = false;
+
+  canvas.addEventListener("touchstart", (e) => {
+    lastTouchAt = performance.now();
+    stopGlobeMotion();
+    if (globe.hoverCode) globe.hoverCode = "";
+    document.getElementById("globe-tooltip").classList.remove("show");
     if (e.touches.length === 1) {
       tMode = "pan";
       tLastX = e.touches[0].clientX;
       tLastY = e.touches[0].clientY;
-    } else if (e.touches.length === 2) {
+      tTotalDist = 0;
+      tWasMulti = false;
+      inertiaVx = 0; inertiaVy = 0;
+    } else if (e.touches.length >= 2) {
       tMode = "pinch";
+      tWasMulti = true;
       tPinchDist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
       );
+      tMidX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+      tMidY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
+      inertiaVx = 0; inertiaVy = 0;
     }
   }, { passive: true });
-  svgNode.addEventListener("touchmove", (e) => {
+
+  canvas.addEventListener("touchmove", (e) => {
+    lastTouchAt = performance.now();
     if (e.touches.length === 1 && tMode === "pan") {
       e.preventDefault();
-      const dx = e.touches[0].clientX - tLastX;
-      const dy = e.touches[0].clientY - tLastY;
-      if (uiPrefs.mapProj === "flat") {
-        const rect = svgNode.getBoundingClientRect();
-        flatCam.tx += dx * (1000 / rect.width);
-        flatCam.ty += dy * (500 / rect.height);
-        applyFlatTransform();
-      } else {
-        const sens = 65 / globe.scale;
-        globe.lon = ((globe.lon - dx * sens + 540) % 360) - 180;
-        globe.lat = Math.max(-85, Math.min(85, globe.lat + dy * sens));
-        scheduleGlobeRender(true);
-      }
-      tLastX = e.touches[0].clientX;
-      tLastY = e.touches[0].clientY;
-    } else if (e.touches.length === 2) {
+      const cxp = e.touches[0].clientX, cyp = e.touches[0].clientY;
+      const dx = cxp - tLastX, dy = cyp - tLastY;
+      tTotalDist += Math.hypot(dx, dy);
+      tLastX = cxp; tLastY = cyp;
+      inertiaVx = inertiaVx * 0.4 + dx * 0.6;
+      inertiaVy = inertiaVy * 0.4 + dy * 0.6;
+      lastMoveTime = performance.now();
+      rotateByPixels(dx, dy);
+      scheduleGlobeRender(true);
+    } else if (e.touches.length >= 2) {
       e.preventDefault();
+      tMode = "pinch";
+      tWasMulti = true;
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
       );
+      const midX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
       if (tPinchDist > 0 && dist > 0) {
-        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        const rect = svgNode.getBoundingClientRect();
-        const mx = (midX - rect.left) / rect.width * 1000;
-        const my = (midY - rect.top) / rect.height * 500;
-        zoomMap(dist / tPinchDist, mx, my);
+        const [mx, my] = getCssCoords(midX, midY);
+        const factor = Math.max(0.5, Math.min(2.0, dist / tPinchDist));
+        // Pan delta from midpoint shift + pinch zoom centered on midpoint
+        rotateByPixels(midX - tMidX, midY - tMidY);
+        if (uiPrefs.mapProj === "flat") {
+          const oldK = flatCam.k;
+          const newK = Math.max(0.95, Math.min(28, oldK * factor));
+          const ratio = newK / oldK;
+          const fcX = (globe.w || 800) * 0.5, fcY = (globe.h || 500) * 0.55;
+          flatCam.tx = (mx - fcX) - (mx - fcX - flatCam.tx) * ratio;
+          flatCam.ty = (my - fcY) - (my - fcY - flatCam.ty) * ratio;
+          flatCam.k = newK;
+          clampFlatCam();
+        } else {
+          const proj = configureMapProjection(true);
+          const before = proj.invert([mx, my]);
+          globe.scale = Math.max(150, Math.min(5500, globe.scale * factor));
+          configureMapProjection(true);
+          if (before && isFinite(before[0]) && isFinite(before[1])) {
+            const after = globe.proj.invert([mx, my]);
+            if (after && isFinite(after[0]) && isFinite(after[1])) {
+              const adjLon = ((before[0] - after[0] + 540) % 360) - 180;
+              globe.lon = ((globe.lon + adjLon + 540) % 360) - 180;
+              globe.skyLon += adjLon;
+              globe.lat = Math.max(-85, Math.min(85, globe.lat + (before[1] - after[1])));
+              globe.skyLat = globe.lat;
+            }
+          }
+        }
+        scheduleGlobeRender(true);
       }
       tPinchDist = dist;
-      tMode = "pinch";
+      tMidX = midX;
+      tMidY = midY;
     }
   }, { passive: false });
-  svgNode.addEventListener("touchend", () => { tMode = null; tPinchDist = 0; }, { passive: true });
+
+  canvas.addEventListener("touchend", (e) => {
+    lastTouchAt = performance.now();
+    if (e.touches.length === 1) {
+      // Seamless transition from 2-finger pinch to 1-finger pan without freeze
+      tMode = "pan";
+      tLastX = e.touches[0].clientX;
+      tLastY = e.touches[0].clientY;
+      tPinchDist = 0;
+      inertiaVx = 0; inertiaVy = 0;
+      return;
+    }
+    if (e.touches.length === 0) {
+      const wasPan = tMode === "pan";
+      tMode = null;
+      tPinchDist = 0;
+      if (wasPan && !tWasMulti && tTotalDist < 9 && e.changedTouches.length === 1) {
+        const t = e.changedTouches[0];
+        const [mx, my] = getCssCoords(t.clientX, t.clientY);
+        handleMapTap(mx, my);
+      } else if (wasPan && !tWasMulti) {
+        launchInertia();
+      } else {
+        scheduleGlobeRender(false);
+      }
+    }
+  }, { passive: true });
 }
 
 function clearMapClasses() {
-  document.querySelectorAll("#map-viewport [data-code]").forEach(el => {
-    el.classList.remove("correct", "wrong", "hint");
-  });
+  globe.marks = {};
+  scheduleGlobeRender(false);
 }
 function markMap(code, cls) {
-  document.querySelectorAll(`#map-viewport [data-code="${code}"]`).forEach(el => el.classList.add(cls));
+  if (!code) return;
+  globe.marks[code] = cls;
+  scheduleGlobeRender(false);
 }
 function flyToCountry(c) {
   if (!c) return;
@@ -3619,6 +4065,7 @@ function inspectCountryOnGlobe(code) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById("view-map").classList.add("active");
   if (!state.mapBuilt) buildWorldMap();
+  else { syncGlobeCanvasSize(); }
   state.mapAnswered = true;
   clearMapClasses();
   markMap(c.code, "correct");
@@ -3653,89 +4100,172 @@ function toggleAtlasUnlearned() {
 function closeAtlasModal() {
   document.getElementById("atlas-modal").classList.remove("open");
 }
-let modalGlobeFeatures = null;
+let modalMiniData = null;
 function renderModalMiniGlobe(c) {
   const wrap = document.getElementById("am-globe-wrap");
   wrap.style.display = "block";
-  const svg = d3.select("#am-mini-globe");
-  svg.selectAll("*").remove();
-  if (!modalGlobeFeatures && window.WORLD_TOPO && typeof topojson !== "undefined") {
-    modalGlobeFeatures = topojson.feature(window.WORLD_TOPO, window.WORLD_TOPO.objects.countries).features;
-  }
-  if (!modalGlobeFeatures) return;
-
-  const defs = svg.append("defs");
-  const grad = defs.append("radialGradient").attr("id", "miniOceanGrad").attr("cx", "38%").attr("cy", "32%").attr("r", "70%");
-  grad.append("stop").attr("offset", "0%").attr("stop-color", "var(--ocean-1)");
-  grad.append("stop").attr("offset", "100%").attr("stop-color", "var(--ocean-2)");
-
-  const sf = svg.append("g").attr("class", "mini-starfield");
-  const cols = ["#ffffff", "#ffffff", "#cad8ff", "#fff4d6", "#ffd2a1"];
-  for (let i = 0; i < 85; i++) {
-    sf.append("circle")
-      .attr("class", i % 4 === 0 ? "star-dot" : "")
-      .attr("cx", ((i * 73.1 + 19) % 368).toFixed(1))
-      .attr("cy", ((i * 119.7 + 11) % 220).toFixed(1))
-      .attr("r", i % 15 === 0 ? 1.25 : (i % 4 === 0 ? 0.8 : 0.45))
-      .attr("fill", cols[i % cols.length])
-      .attr("opacity", i % 15 === 0 ? 0.92 : 0.5)
-      .style("animation-delay", ((i * 0.33) % 5).toFixed(2) + "s");
-  }
-
-  let mLon = c.lon || 0, mLat = Math.max(-85, Math.min(85, c.lat || 0));
-  let mScale = 96;
-  const proj = d3.geoOrthographic().translate([184, 110]).scale(mScale).clipAngle(90).precision(0.6).rotate([-mLon, -mLat]);
-  const pg = d3.geoPath(proj);
-  const targetNum = String(c.num || "").padStart(3, "0");
-
-  const sphere = svg.append("path")
-    .attr("fill", "url(#miniOceanGrad)")
-    .attr("stroke", "var(--border-strong)")
-    .attr("stroke-width", "1.3")
-    .style("filter", "drop-shadow(0 0 18px color-mix(in srgb, var(--primary) 28%, transparent))");
-
-  const paths = svg.selectAll("path.mg-c")
-    .data(modalGlobeFeatures)
-    .enter()
-    .append("path")
-    .attr("fill", d => String(d.id || "").padStart(3, "0") === targetNum ? "var(--emerald)" : "var(--land)")
-    .attr("stroke", "var(--land-stroke)")
-    .attr("stroke-width", "0.95")
-    .attr("stroke-linejoin", "round");
-
-  let rafPending = false;
-  const redraw = () => {
-    rafPending = false;
-    proj.rotate([-mLon, -mLat]).scale(mScale);
-    sphere.attr("d", pg({ type: "Sphere" }));
-    paths.attr("d", pg);
-    sf.attr("transform", `translate(${(-mLon * 0.1).toFixed(1)},${(mLat * 0.1).toFixed(1)})`);
-  };
-  redraw();
-
   const node = document.getElementById("am-mini-globe");
-  let drag = false, sx = 0, sy = 0;
+  if (!node) return;
+  if (!modalMiniData && typeof topojson !== "undefined") {
+    const t50 = window.WORLD_TOPO;
+    const t110 = window.WORLD_TOPO_110M || t50;
+    if (t50 && t50.objects) {
+      const fc = topojson.feature(t50, t50.objects.countries);
+      const byNum = {};
+      fc.features.forEach(f => { byNum[String(f.id || "").padStart(3, "0")] = f; });
+      modalMiniData = {
+        land50: t50.objects.land ? topojson.feature(t50, t50.objects.land) : topojson.merge(t50, t50.objects.countries.geometries),
+        borders50: topojson.mesh(t50, t50.objects.countries, (a, b) => a !== b),
+        land110: t110 && t110.objects ? (t110.objects.land ? topojson.feature(t110, t110.objects.land) : topojson.merge(t110, t110.objects.countries.geometries)) : null,
+        borders110: t110 && t110.objects ? topojson.mesh(t110, t110.objects.countries, (a, b) => a !== b) : null,
+        byNum,
+      };
+    }
+  }
+  if (!modalMiniData) return;
+
+  const rect = node.getBoundingClientRect();
+  const w = Math.max(240, Math.round(rect.width || 368));
+  const h = Math.max(180, Math.round(rect.height || 220));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  node.width = Math.round(w * dpr);
+  node.height = Math.round(h * dpr);
+
+  let mLon = c.lon || 0, mSkyLon = mLon, mLat = Math.max(-85, Math.min(85, c.lat || 0));
+  let mScale = Math.min(w, h) * 0.43;
+  const proj = d3.geoOrthographic().translate([w * 0.5, h * 0.5]).scale(mScale).clipAngle(90);
+  const targetNum = String(c.num || "").padStart(3, "0");
+  const targetFeat = modalMiniData.byNum[targetNum] || null;
+  const ctx = node.getContext("2d");
+  const colors = getGlobeThemeColors();
+  const tile = ensureStarTileCanvas();
+
+  let rafId = 0, settleTimer = 0, isFast = false;
+  function draw(fast = false) {
+    proj.rotate([-mLon, -mLat]).scale(mScale).precision(fast ? 1.4 : 0.4);
+    const pg = d3.geoPath(proj, ctx);
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const T = tile.width;
+    const ox = (((-mSkyLon * 0.35) % T) + T) % T;
+    const oy = (((mLat * 0.28) % T) + T) % T;
+    for (let x = ox - T; x < w; x += T) {
+      for (let y = oy - T; y < h; y += T) ctx.drawImage(tile, x, y);
+    }
+
+    const cx = w * 0.5, cy = h * 0.5;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, mScale, 0, Math.PI * 2);
+    ctx.clip();
+
+    const og = ctx.createRadialGradient(cx - mScale * 0.26, cy - mScale * 0.28, mScale * 0.08, cx, cy, mScale);
+    og.addColorStop(0, colors.ocean1);
+    og.addColorStop(1, colors.ocean2);
+    ctx.fillStyle = og;
+    ctx.fillRect(0, 0, w, h);
+
+    const useLow = fast && modalMiniData.land110;
+    const lObj = useLow ? modalMiniData.land110 : modalMiniData.land50;
+    const bObj = useLow ? modalMiniData.borders110 : modalMiniData.borders50;
+    if (lObj) { ctx.beginPath(); pg(lObj); ctx.fillStyle = colors.land; ctx.fill(); }
+    if (bObj) { ctx.beginPath(); pg(bObj); ctx.strokeStyle = colors.landStroke; ctx.lineWidth = 0.85; ctx.lineJoin = "round"; ctx.stroke(); }
+
+    if (targetFeat) {
+      ctx.beginPath();
+      pg(targetFeat);
+      ctx.fillStyle = colors.emerald;
+      ctx.fill();
+      ctx.strokeStyle = colors.landStroke;
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+    }
+    if (c.small || !targetFeat) {
+      const pt = proj([c.lon || 0, c.lat || 0]);
+      if (pt && isFinite(pt[0]) && isFinite(pt[1])) {
+        ctx.strokeStyle = colors.emerald;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pt[0], pt[1], 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = colors.borderStrong;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, mScale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function schedule(fast = true) {
+    if (fast) {
+      isFast = true;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => { isFast = false; draw(false); }, 110);
+    } else {
+      isFast = false;
+      clearTimeout(settleTimer);
+    }
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => { rafId = 0; draw(isFast); });
+  }
+  draw(false);
+
+  let drag = false, sx = 0, sy = 0, tMode = null, tLastX = 0, tLastY = 0, tPinch = 0;
+  const rotPx = (dx, dy) => {
+    const degPerPx = 180 / (Math.PI * Math.max(30, mScale));
+    const dLon = -dx * degPerPx;
+    mLon = ((mLon + dLon + 540) % 360) - 180;
+    mSkyLon += dLon;
+    mLat = Math.max(-85, Math.min(85, mLat + dy * degPerPx));
+  };
   node.onmousedown = (e) => { drag = true; sx = e.clientX; sy = e.clientY; };
   node.onmouseup = () => { drag = false; };
   node.onmouseleave = () => { drag = false; };
   node.onmousemove = (e) => {
     if (!drag) return;
-    const sens = 50 / mScale;
-    mLon = ((mLon - (e.clientX - sx) * sens + 540) % 360) - 180;
-    mLat = Math.max(-85, Math.min(85, mLat + (e.clientY - sy) * sens));
+    rotPx(e.clientX - sx, e.clientY - sy);
     sx = e.clientX; sy = e.clientY;
-    if (!rafPending) { rafPending = true; requestAnimationFrame(redraw); }
+    schedule(true);
   };
   node.onwheel = (e) => {
     e.preventDefault();
     if (e.ctrlKey) {
-      mScale = Math.max(70, Math.min(900, mScale * Math.exp(-e.deltaY * 0.012)));
+      mScale = Math.max(60, Math.min(900, mScale * Math.exp(-e.deltaY * 0.012)));
     } else {
-      const sens = 42 / mScale;
-      mLon = ((mLon + e.deltaX * sens + 540) % 360) - 180;
-      mLat = Math.max(-85, Math.min(85, mLat - e.deltaY * sens));
+      rotPx(-e.deltaX * 0.85, -e.deltaY * 0.85);
     }
-    if (!rafPending) { rafPending = true; requestAnimationFrame(redraw); }
+    schedule(true);
+  };
+  node.ontouchstart = (e) => {
+    if (e.touches.length === 1) {
+      tMode = "pan"; tLastX = e.touches[0].clientX; tLastY = e.touches[0].clientY;
+    } else if (e.touches.length >= 2) {
+      tMode = "pinch";
+      tPinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    }
+  };
+  node.ontouchmove = (e) => {
+    if (e.touches.length === 1 && tMode === "pan") {
+      e.preventDefault();
+      rotPx(e.touches[0].clientX - tLastX, e.touches[0].clientY - tLastY);
+      tLastX = e.touches[0].clientX; tLastY = e.touches[0].clientY;
+      schedule(true);
+    } else if (e.touches.length >= 2) {
+      e.preventDefault();
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      if (tPinch > 0 && d > 0) mScale = Math.max(60, Math.min(900, mScale * (d / tPinch)));
+      tPinch = d; tMode = "pinch";
+      schedule(true);
+    }
+  };
+  node.ontouchend = (e) => {
+    if (e.touches.length === 1) { tMode = "pan"; tLastX = e.touches[0].clientX; tLastY = e.touches[0].clientY; tPinch = 0; }
+    else if (e.touches.length === 0) { tMode = null; tPinch = 0; schedule(false); }
   };
 }
 
@@ -5178,6 +5708,12 @@ async function ensureRiversLoaded() {
     try {
       const tr = await fetch("data/world-50m.json");
       if (tr.ok) window.WORLD_TOPO = await tr.json();
+    } catch (_) {}
+  }
+  if (!window.WORLD_TOPO_110M) {
+    try {
+      const tr110 = await fetch("data/world-110m.json");
+      if (tr110.ok) window.WORLD_TOPO_110M = await tr110.json();
     } catch (_) {}
   }
   if (!riversCountriesFc && window.WORLD_TOPO && typeof topojson !== "undefined") {
