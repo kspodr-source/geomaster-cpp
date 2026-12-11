@@ -499,12 +499,52 @@
   }
   .reg-cnt { font-size: 11px; opacity: 0.78; font-weight: 600; }
 
-  .seg-toggle {
-    display: flex;
+  .seg, .seg-toggle {
+    display: inline-flex;
+    align-items: center;
     padding: 3px;
     border-radius: 12px;
     background: var(--bg);
     border: 1px solid var(--border);
+  }
+  .seg-toggle { display: flex; }
+  .map-ctrl-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    border: 1px solid var(--border-strong);
+    background: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.16);
+    transition: transform 0.14s ease, background 0.16s ease;
+  }
+  .map-ctrl-btn:hover { background: var(--surface-hover); }
+  .map-ctrl-btn:active { transform: scale(0.94); }
+  .mobile-bottom-nav,
+  .mob-sheet-backdrop,
+  .mob-quiz-bar,
+  .mob-map-tools-btn,
+  .mob-sheet-head {
+    display: none;
+  }
+  .map-top-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .map-top-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
   }
   .seg-btn {
     flex: 1;
@@ -1280,120 +1320,569 @@
   .river-status-pill.learning { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
   .river-status-pill.new { background: var(--surface-2); color: var(--muted); }
 
-  /* Mobile & Android Responsive Layout */
+  /* Native Mobile & Android Interface (Desktop > 768px stays 100% original) */
+  @keyframes sheetUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
   @media (max-width: 768px) {
     html, body {
       overflow-x: hidden;
       max-width: 100vw;
+      -webkit-tap-highlight-color: transparent;
     }
     body {
-      padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(12px + env(safe-area-inset-bottom, 0px));
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(76px + env(safe-area-inset-bottom, 0px));
+    }
+    body.kb-open {
+      padding-bottom: 10px !important;
+    }
+    body.kb-open .mobile-bottom-nav {
+      display: none !important;
+    }
+    body.kb-open #view-map.active,
+    body.kb-open #view-rivers.active,
+    body.kb-open #view-cities.active,
+    body.kb-open #view-seas.active,
+    body.kb-open #view-mountains.active {
+      padding-bottom: 10px !important;
     }
     main {
       overflow-x: hidden;
       padding: 0;
+      padding-bottom: 14px;
     }
+    /* Replace crowded top desktop header with native bottom tab bar */
     header {
-      padding: 6px 8px;
-      gap: 6px;
-      margin-bottom: 10px;
-      justify-content: space-between;
+      display: none !important;
     }
-    .brand { display: none !important; }
-    .nav-pills {
-      position: static !important;
-      left: auto !important;
-      transform: none !important;
-      flex: 1;
-      min-width: 0;
+
+    /* Native Bottom Navigation Bar */
+    .mobile-bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      z-index: 60;
+      padding: 5px 4px;
+      border-radius: 22px;
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .mob-nav-item {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 16px;
+      cursor: pointer;
+      min-height: 50px;
+      position: relative;
+      transition: color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+    }
+    .mob-nav-item:active { transform: scale(0.93); }
+    .mob-nav-item svg {
+      width: 21px;
+      height: 21px;
+      stroke-width: 2;
+      transition: transform 0.18s ease;
+    }
+    .mob-nav-lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.1;
       max-width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      padding: 3px;
-      gap: 2px;
-      justify-content: flex-start;
-    }
-    .nav-pills::-webkit-scrollbar { display: none; }
-    .nav-btn {
-      padding: 8px 11px;
-      font-size: 12.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    .mob-nav-item.active {
+      color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 13%, transparent);
+    }
+    .mob-nav-item.active svg {
+      transform: translateY(-1px);
+    }
+    .mob-nav-item.menu-open {
+      color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 18%, transparent);
+    }
+
+    /* Native Bottom Sheet Backdrop & Sheets */
+    .mob-sheet-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 980;
+      background: rgba(5, 8, 20, 0.48);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .mob-sheet-backdrop.open { display: block; }
+    .mob-sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 4px;
+    }
+    .mob-sheet-head span {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .mob-sheet-close {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .appear-popover {
+      position: fixed !important;
+      top: auto !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      max-width: 100vw !important;
+      max-height: 82vh !important;
+      border-radius: 26px 26px 0 0 !important;
+      padding: 12px 16px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      border-bottom: none !important;
+      border-left: none !important;
+      border-right: none !important;
+      z-index: 999 !important;
+      animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      gap: 12px !important;
+    }
+    .appear-popover::before {
+      content: "";
+      display: block;
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      margin: 0 auto 4px;
       flex-shrink: 0;
+    }
+    .nav-group-popover {
+      width: 100% !important;
+      gap: 8px !important;
+    }
+    .nav-sub-item {
+      min-height: 54px;
+      padding: 13px 15px;
+      border-radius: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .nav-sub-title { font-size: 15px; }
+    .nav-sub-meta { font-size: 12px; }
+    .region-list {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .reg-btn {
+      padding: 10px 11px;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    .limit-btn {
+      padding: 10px 6px;
+      font-size: 13.5px;
+      border-radius: 11px;
+    }
+    .menu-item {
+      padding: 12px 14px;
+      font-size: 14.5px;
+      border-radius: 13px;
+      background: var(--surface-2);
+    }
+    .theme-opt {
+      padding: 12px 10px;
+      font-size: 13px;
+    }
+
+    /* Quiz View — clean one-screen mobile layout */
+    .quiz-head {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .quiz-title {
+      font-size: 18px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .quiz-head .seg-toggle {
+      flex-shrink: 0;
+      padding: 3px;
+    }
+    .quiz-head .seg-btn {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .mob-quiz-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 8px 11px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .mob-quiz-stats {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .mob-quiz-stats::-webkit-scrollbar { display: none; }
+    .mob-stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .mob-stat-pill strong {
+      color: var(--text);
+      font-weight: 800;
+    }
+    .mob-stat-pill.accent strong { color: var(--primary); }
+    .mob-filter-pill {
+      flex-shrink: 0;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+      background: color-mix(in srgb, var(--primary) 12%, var(--surface-2));
+      color: var(--primary);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      max-width: 155px;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .quiz-grid {
       grid-template-columns: 1fr !important;
       gap: 12px;
     }
+    .side-card { display: none !important; }
     .quiz-card {
-      padding: 16px 14px;
+      padding: 16px 15px;
       border-radius: 22px;
+      gap: 14px;
       min-width: 0;
     }
-    .quiz-head {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .quiz-title { font-size: 18px; }
-    .flag-img { height: 118px; max-width: 100%; }
-    .quiz-prompt { font-size: 22px; margin: 10px 0 14px; }
+    .flag-wrap { min-height: 108px; }
+    .flag-img { height: 110px; max-width: 100%; border-radius: 12px; }
+    .quiz-prompt { font-size: 22px; margin: 2px 0 4px; line-height: 1.2; }
     .choices-grid {
       grid-template-columns: 1fr !important;
       gap: 9px;
     }
     .choice-btn {
-      padding: 13px 14px;
-      font-size: 15px;
-      min-height: 48px;
+      padding: 13px 16px;
+      font-size: 15.5px;
+      min-height: 52px;
+      border-radius: 16px;
     }
     .kbd { display: none !important; }
-    .side-card {
-      padding: 16px 14px;
-      min-width: 0;
+    .text-input {
+      font-size: 16px !important;
+      padding: 11px 14px;
+      border-radius: 14px;
     }
-    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .analytics-grid { grid-template-columns: 1fr; gap: 12px; }
-    .ach-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .atlas-top { flex-direction: column; align-items: stretch; gap: 10px; }
-    .atlas-top > div { flex-wrap: wrap; }
-    #atlas-search { width: 100% !important; }
-    .river-reg-pills { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: none; }
-    .river-reg-pills::-webkit-scrollbar { display: none; }
-    .river-reg-pill { white-space: nowrap; flex-shrink: 0; }
-    .atlas-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    th, td { padding: 10px 10px; font-size: 13px; }
-    #view-map.active, #view-rivers.active, #view-cities.active, #view-seas.active, #view-mountains.active {
-      padding: calc(64px + env(safe-area-inset-top, 0px)) 8px calc(10px + env(safe-area-inset-bottom, 0px));
+    .typing-row { gap: 8px; }
+    .typing-row .btn { height: 46px; padding: 0 16px; border-radius: 14px; }
+    .feedback-box { padding: 13px 14px; border-radius: 16px; gap: 10px; }
+    .feedback-top { flex-wrap: wrap; gap: 10px; }
+    .srs-grid { gap: 6px; }
+    .srs-btn {
+      min-height: 42px;
+      padding: 8px 4px;
+      font-size: 11.5px;
+      border-radius: 12px;
+    }
+
+    /* Full-Screen Maps & 3D Globe — clean HUD with collapsible filters */
+    #view-map.active,
+    #view-rivers.active,
+    #view-cities.active,
+    #view-seas.active,
+    #view-mountains.active {
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(74px + env(safe-area-inset-bottom, 0px));
     }
     .map-top {
       flex-direction: column;
       align-items: stretch;
       gap: 8px;
       padding: 10px 12px;
+      border-radius: 20px;
+      margin-bottom: 8px;
     }
-    .map-top > div:last-child {
-      flex-wrap: wrap;
+    .map-top-head {
+      justify-content: space-between;
+      width: 100%;
+      gap: 8px;
+    }
+    .map-target-wrap {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      min-width: 0;
+      flex: 1;
+    }
+    .map-target-lbl {
+      font-size: 11px;
+      line-height: 1.1;
+    }
+    .map-target-name {
+      font-size: 18px;
+      line-height: 1.2;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mob-map-tools-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .mob-map-tools-btn svg { width: 15px; height: 15px; }
+    .mob-map-tools-btn.active {
+      background: color-mix(in srgb, var(--primary) 18%, var(--surface-2));
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .map-top-actions {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
       gap: 6px !important;
+      padding-bottom: 1px;
     }
-    .map-target-name { font-size: 18px; }
-    .map-controls { right: 10px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-    .appear-popover {
-      position: fixed !important;
-      top: calc(64px + env(safe-area-inset-top, 0px)) !important;
-      right: 10px !important;
-      left: 10px !important;
-      width: auto !important;
-      max-width: calc(100vw - 20px) !important;
-      max-height: calc(100vh - 90px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
-      overflow-y: auto !important;
+    .map-top-actions::-webkit-scrollbar { display: none; }
+    .map-top.tools-open .map-top-actions {
+      flex-wrap: wrap;
+      overflow-x: visible;
+    }
+    .map-top:not(.tools-open) .mob-extra-ctrl {
+      display: none !important;
+    }
+    .map-top .btn,
+    .map-top select.btn {
+      height: 34px;
+      padding: 0 11px;
+      font-size: 12px;
+      border-radius: 11px;
+      flex-shrink: 0;
+    }
+    .map-top .seg {
+      flex-shrink: 0;
+      padding: 2px !important;
+      border-radius: 11px;
+    }
+    .map-top .seg .seg-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .map-fb {
+      padding: 9px 13px;
+      font-size: 13px;
+      border-radius: 16px;
+      margin-bottom: 6px;
+    }
+    .map-controls {
+      right: 10px;
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      flex-direction: column;
+      gap: 7px;
+      z-index: 22;
+    }
+    #view-cities .map-controls,
+    #view-rivers .map-controls,
+    #view-seas .map-controls,
+    #view-mountains .map-controls {
+      bottom: calc(158px + env(safe-area-inset-bottom, 0px));
+    }
+    .map-controls .btn,
+    .map-controls .map-ctrl-btn {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border-radius: 14px;
+      font-size: 16px;
+      justify-content: center;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    #view-map .map-controls .btn:last-child {
+      font-size: 11px;
+      width: auto;
+      padding: 0 10px;
+      height: 36px;
+    }
+    .river-bottom-bar {
+      padding: 10px 12px;
+      border-radius: 20px;
+      gap: 8px;
+      max-width: 100%;
+    }
+    .river-input-row {
+      gap: 7px;
+    }
+    .river-input-row .text-input {
+      min-width: 0;
+      padding: 10px 12px;
+    }
+    .river-input-row .btn {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Progress & Analytics */
+    #view-srs .quiz-head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    #view-srs .quiz-title {
+      white-space: normal;
+      font-size: 19px;
+    }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi-card { padding: 15px 14px; border-radius: 20px; }
+    .kpi-val { font-size: 28px; }
+    .analytics-grid { grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
+    .chart-card, .reg-card { padding: 16px 14px; border-radius: 20px; }
+    .reg-row { grid-template-columns: 104px 1fr 42px; gap: 8px; font-size: 12.5px; }
+    .ach-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+    /* Atlas View — horizontal tabs + compact mobile tables without horizontal scroll */
+    .atlas-top {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .atlas-top > div:first-child {
+      flex-direction: column;
+      align-items: stretch !important;
+      gap: 8px !important;
+    }
+    .atlas-top .seg {
+      display: flex;
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .atlas-top .seg::-webkit-scrollbar { display: none; }
+    .atlas-top .seg .seg-btn {
+      flex: 0 0 auto;
+      padding: 7px 11px;
+      font-size: 12.5px;
+    }
+    .atlas-top > div:last-child {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: stretch !important;
+      gap: 8px !important;
+    }
+    #atlas-search { width: 100% !important; }
+    .river-atlas-bar { gap: 8px; margin-bottom: 10px; }
+    .river-reg-pills { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: none; }
+    .river-reg-pills::-webkit-scrollbar { display: none; }
+    .river-reg-pill { white-space: nowrap; flex-shrink: 0; padding: 6px 11px; }
+    .atlas-table-wrap {
+      border-radius: 18px;
+      overflow-x: auto;
       -webkit-overflow-scrolling: touch;
     }
-    .modal-card {
-      width: calc(100vw - 20px) !important;
-      max-height: 88vh;
+    th, td { padding: 10px 9px; font-size: 13px; }
+    th { font-size: 10.5px; }
+    .mini-flag { width: 24px; height: 16px; margin-right: 7px; }
+    /* Hide secondary low-priority columns on narrow phone screens (all details show in tap sheet) */
+    #atlas-countries-wrap th:nth-child(4), #atlas-countries-wrap td:nth-child(4) { display: none; }
+    #atlas-cities-wrap th:nth-child(3), #atlas-cities-wrap td:nth-child(3) { display: none; }
+    #atlas-rivers-wrap th:nth-child(4), #atlas-rivers-wrap td:nth-child(4) { display: none; }
+    #atlas-seas-wrap th:nth-child(4), #atlas-seas-wrap td:nth-child(4) { display: none; }
+    #atlas-mountains-wrap th:nth-child(3), #atlas-mountains-wrap td:nth-child(3) { display: none; }
+
+    /* Atlas Detail Modal -> Bottom Sheet */
+    .atlas-modal-backdrop {
+      align-items: flex-end !important;
+      justify-content: center;
+    }
+    .atlas-modal {
+      width: 100% !important;
+      max-width: 100vw !important;
+      max-height: 90vh;
       overflow-y: auto;
-      padding: 16px;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 26px 26px 0 0 !important;
+      padding: 16px 16px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+      gap: 12px;
+      animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
   }
 </style>
@@ -1466,6 +1955,7 @@
 <div class="appear-popover nav-group-popover" id="nav-group-popover" onclick="event.stopPropagation()"></div>
 
 <div class="appear-popover" id="filter-popover" style="right: 26px; top: 132px; width: 270px;" onclick="event.stopPropagation()">
+  <div class="mob-sheet-head"><span>Фильтр и лимит</span><button class="mob-sheet-close" onclick="closePop()">✕</button></div>
   <div id="fp-country-sec" style="display:flex;flex-direction:column;gap:8px;">
     <div class="pop-title">Режим</div>
     <div class="seg-toggle">
@@ -1490,6 +1980,7 @@
 </div>
 
 <div class="appear-popover" id="appear-popover" onclick="event.stopPropagation()">
+  <div class="mob-sheet-head"><span>Меню и оформление</span><button class="mob-sheet-close" onclick="closePop()">✕</button></div>
   <div style="display:flex; flex-direction:column; gap:2px;">
     <button class="menu-item" onclick="closePop(); openStorage(0)">Память и файл</button>
     <button class="menu-item" onclick="closePop(); openStorage(1)">Кабинет</button>
@@ -1553,6 +2044,14 @@
         <button class="seg-btn" id="mode-typing" onclick="setInputMode('typing')">Ввод текста</button>
       </div>
     </div>
+    <div class="mob-quiz-bar">
+      <div class="mob-quiz-stats">
+        <span class="mob-stat-pill accent"><strong id="mob-st-pct">0%</strong></span>
+        <span class="mob-stat-pill">Повтор <strong id="mob-st-due">0</strong></span>
+        <span class="mob-stat-pill">Серия <strong id="mob-st-streak">0</strong></span>
+      </div>
+      <button class="mob-filter-pill" id="btn-filter-quiz-mob" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
+    </div>
     <div class="quiz-grid">
       <div class="card quiz-card">
         <div class="quiz-meta">
@@ -1607,17 +2106,23 @@
   <!-- MAP VIEW -->
   <section class="view" id="view-map">
     <div class="card map-top">
-      <div class="map-target-wrap">
-        <span class="map-target-lbl">Найдите на карте:</span>
-        <span class="map-target-name" id="map-target">—</span>
+      <div class="map-top-head">
+        <div class="map-target-wrap">
+          <span class="map-target-lbl">Найдите на карте:</span>
+          <span class="map-target-name" id="map-target">—</span>
+        </div>
+        <button class="mob-map-tools-btn" onclick="toggleMapTools(this)" title="Фильтры">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          <span>Фильтр</span>
+        </button>
       </div>
-      <div style="display:flex; gap:8px; align-items:center;">
+      <div class="map-top-actions">
         <div class="seg" style="padding:3px;">
           <button class="seg-btn active" id="btn-proj-globe" onclick="setMapProjection('globe')">Глобус</button>
           <button class="seg-btn" id="btn-proj-flat" onclick="setMapProjection('flat')">Карта</button>
         </div>
-        <button class="btn" id="btn-map-explore" onclick="toggleMapExplore()">Обзор</button>
-        <button class="btn" id="btn-filter-map" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
+        <button class="btn mob-extra-ctrl" id="btn-map-explore" onclick="toggleMapExplore()">Обзор</button>
+        <button class="btn mob-extra-ctrl" id="btn-filter-map" onclick="toggleFilterPopover(event)">Весь мир · SRS</button>
         <button class="btn btn-hint" id="btn-map-hint" onclick="mapHint()">Подсказка</button>
         <button class="btn" id="btn-map-skip" onclick="mapReveal()">Показать ответ</button>
         <button class="btn btn-primary" id="btn-map-next" style="display:none" onclick="loadMapQuestion()">Дальше</button>
@@ -1645,21 +2150,27 @@
   <!-- CITIES MAP VIEW -->
   <section class="view" id="view-cities">
     <div class="card map-top">
-      <div class="map-target-wrap">
-        <span class="map-target-lbl" id="city-target-lbl">Найдите город:</span>
-        <span class="map-target-name" id="city-target">—</span>
+      <div class="map-top-head">
+        <div class="map-target-wrap">
+          <span class="map-target-lbl" id="city-target-lbl">Найдите город:</span>
+          <span class="map-target-name" id="city-target">—</span>
+        </div>
+        <button class="mob-map-tools-btn" onclick="toggleMapTools(this)" title="Фильтры">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          <span>Фильтр</span>
+        </button>
       </div>
-      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <div class="map-top-actions" style="gap:6px;">
         <div class="seg" style="padding:3px;">
           <button class="seg-btn active" id="btn-cmode-find" onclick="setCityPlayMode('find')">Точки</button>
           <button class="seg-btn" id="btn-cmode-type" onclick="setCityPlayMode('type')">Ввод</button>
         </div>
-        <select id="city-scope-sel" class="btn" onchange="onCityFilterChange()" style="cursor:pointer;">
+        <select id="city-scope-sel" class="btn mob-extra-ctrl" onchange="onCityFilterChange()" style="cursor:pointer;">
           <option value="ALL">Все (527)</option>
           <option value="CAP">Столицы (195)</option>
           <option value="NONCAP">Нестоличные (332)</option>
         </select>
-        <select id="city-region-sel" class="btn" onchange="onCityFilterChange()" style="cursor:pointer;">
+        <select id="city-region-sel" class="btn mob-extra-ctrl" onchange="onCityFilterChange()" style="cursor:pointer;">
           <option value="ALL">Весь мир</option>
           <option value="Европа">Европа</option>
           <option value="Азия">Азия</option>
@@ -1668,8 +2179,8 @@
           <option value="Южная Америка">Южная Америка</option>
           <option value="Океания">Океания</option>
         </select>
-        <button class="btn" id="btn-city-limit" onclick="toggleFilterPopover(event, 'cities')">Лимит: 20/д</button>
-        <button class="btn" id="btn-city-explore" onclick="toggleCityExplore()">Обзор</button>
+        <button class="btn mob-extra-ctrl" id="btn-city-limit" onclick="toggleFilterPopover(event, 'cities')">Лимит: 20/д</button>
+        <button class="btn mob-extra-ctrl" id="btn-city-explore" onclick="toggleCityExplore()">Обзор</button>
         <button class="btn btn-hint" onclick="cityHint()">Подсказка</button>
         <button class="btn" onclick="cityReveal()">Ответ</button>
       </div>
@@ -1711,12 +2222,18 @@
 
   <section class="view" id="view-rivers">
     <div class="card map-top">
-      <div class="map-target-wrap">
-        <span class="map-target-lbl">Назовите реку на карте:</span>
-        <span class="map-target-name" id="river-region-lbl">Весь мир</span>
+      <div class="map-top-head">
+        <div class="map-target-wrap">
+          <span class="map-target-lbl">Назовите реку на карте:</span>
+          <span class="map-target-name" id="river-region-lbl">Весь мир</span>
+        </div>
+        <button class="mob-map-tools-btn" onclick="toggleMapTools(this)" title="Фильтры">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          <span>Фильтр</span>
+        </button>
       </div>
-      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-        <select id="river-region-sel" class="btn" onchange="loadRiverQuestion()" style="cursor:pointer;">
+      <div class="map-top-actions">
+        <select id="river-region-sel" class="btn mob-extra-ctrl" onchange="loadRiverQuestion()" style="cursor:pointer;">
           <option value="ALL">Все регионы (97)</option>
           <option value="Европа">Европа</option>
           <option value="Азия">Азия</option>
@@ -1725,7 +2242,7 @@
           <option value="Южная Америка">Южная Америка</option>
           <option value="Океания">Океания</option>
         </select>
-        <button class="btn" id="btn-river-limit" onclick="toggleFilterPopover(event, 'rivers')">Лимит: 20/д</button>
+        <button class="btn mob-extra-ctrl" id="btn-river-limit" onclick="toggleFilterPopover(event, 'rivers')">Лимит: 20/д</button>
         <button class="btn btn-hint" onclick="riverHint()">Подсказка</button>
         <button class="btn" onclick="riverReveal()">Показать ответ</button>
       </div>
@@ -1756,21 +2273,27 @@
   <!-- SEAS VIEW -->
   <section class="view" id="view-seas">
     <div class="card map-top">
-      <div class="map-target-wrap">
-        <span class="map-target-lbl" id="sea-target-lbl">Назовите море:</span>
-        <span class="map-target-name" id="sea-target">—</span>
+      <div class="map-top-head">
+        <div class="map-target-wrap">
+          <span class="map-target-lbl" id="sea-target-lbl">Назовите море:</span>
+          <span class="map-target-name" id="sea-target">—</span>
+        </div>
+        <button class="mob-map-tools-btn" onclick="toggleMapTools(this)" title="Фильтры">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          <span>Фильтр</span>
+        </button>
       </div>
-      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <div class="map-top-actions" style="gap:6px;">
         <div class="seg" style="padding:3px;">
           <button class="seg-btn active" id="btn-smode-type" onclick="setSeaPlayMode('type')">Ввод</button>
           <button class="seg-btn" id="btn-smode-find" onclick="setSeaPlayMode('find')">Найти</button>
         </div>
-        <select id="sea-type-sel" class="btn" onchange="onSeaFilterChange()" style="cursor:pointer;">
+        <select id="sea-type-sel" class="btn mob-extra-ctrl" onchange="onSeaFilterChange()" style="cursor:pointer;">
           <option value="ALL">Все (97)</option>
           <option value="sea">Только моря (83)</option>
           <option value="gulf">Только заливы (14)</option>
         </select>
-        <select id="sea-ocean-sel" class="btn" onchange="onSeaFilterChange()" style="cursor:pointer;">
+        <select id="sea-ocean-sel" class="btn mob-extra-ctrl" onchange="onSeaFilterChange()" style="cursor:pointer;">
           <option value="ALL">Все океаны</option>
           <option value="Атлантический океан">Атлантический</option>
           <option value="Тихий океан">Тихий</option>
@@ -1778,8 +2301,8 @@
           <option value="Северный Ледовитый океан">Сев. Ледовитый</option>
           <option value="Бессточный бассейн">Внутренние</option>
         </select>
-        <button class="btn" id="btn-sea-limit" onclick="toggleFilterPopover(event, 'seas')">Лимит: 20/д</button>
-        <button class="btn" id="btn-sea-explore" onclick="toggleSeaExplore()">Обзор</button>
+        <button class="btn mob-extra-ctrl" id="btn-sea-limit" onclick="toggleFilterPopover(event, 'seas')">Лимит: 20/д</button>
+        <button class="btn mob-extra-ctrl" id="btn-sea-explore" onclick="toggleSeaExplore()">Обзор</button>
         <button class="btn btn-hint" onclick="seaHint()">Подсказка</button>
         <button class="btn" onclick="seaReveal()">Ответ</button>
       </div>
@@ -1821,16 +2344,22 @@
   <!-- MOUNTAINS VIEW -->
   <section class="view" id="view-mountains">
     <div class="card map-top">
-      <div class="map-target-wrap">
-        <span class="map-target-lbl" id="mnt-target-lbl">Назовите горный массив:</span>
-        <span class="map-target-name" id="mnt-target">—</span>
+      <div class="map-top-head">
+        <div class="map-target-wrap">
+          <span class="map-target-lbl" id="mnt-target-lbl">Назовите горный массив:</span>
+          <span class="map-target-name" id="mnt-target">—</span>
+        </div>
+        <button class="mob-map-tools-btn" onclick="toggleMapTools(this)" title="Фильтры">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          <span>Фильтр</span>
+        </button>
       </div>
-      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <div class="map-top-actions" style="gap:6px;">
         <div class="seg" style="padding:3px;">
           <button class="seg-btn active" id="btn-mmode-type" onclick="setMntPlayMode('type')">Ввод</button>
           <button class="seg-btn" id="btn-mmode-find" onclick="setMntPlayMode('find')">Найти</button>
         </div>
-        <select id="mnt-region-sel" class="btn" onchange="onMntFilterChange()" style="cursor:pointer;">
+        <select id="mnt-region-sel" class="btn mob-extra-ctrl" onchange="onMntFilterChange()" style="cursor:pointer;">
           <option value="ALL">Все регионы (68)</option>
           <option value="Европа">Европа</option>
           <option value="Азия">Азия</option>
@@ -1839,8 +2368,8 @@
           <option value="Южная Америка">Южная Америка</option>
           <option value="Океания">Океания и Антарктида</option>
         </select>
-        <button class="btn" id="btn-mnt-limit" onclick="toggleFilterPopover(event, 'mountains')">Лимит: 20/д</button>
-        <button class="btn" id="btn-mnt-explore" onclick="toggleMntExplore()">Обзор</button>
+        <button class="btn mob-extra-ctrl" id="btn-mnt-limit" onclick="toggleFilterPopover(event, 'mountains')">Лимит: 20/д</button>
+        <button class="btn mob-extra-ctrl" id="btn-mnt-explore" onclick="toggleMntExplore()">Обзор</button>
         <button class="btn btn-hint" onclick="mntHint()">Подсказка</button>
         <button class="btn" onclick="mntReveal()">Ответ</button>
       </div>
@@ -2062,6 +2591,51 @@
   </div>
 </div>
 
+<div class="mob-sheet-backdrop" id="mob-sheet-backdrop" onclick="closePop()"></div>
+
+<nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Навигация">
+  <button class="mob-nav-item active" id="mob-nav-political" onclick="toggleNavGroupPopover(event, 'political')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M3.6 9h16.8M3.6 15h16.8"></path>
+      <path d="M12 3a14.5 14.5 0 0 0 0 18 14.5 14.5 0 0 0 0-18z"></path>
+    </svg>
+    <span class="mob-nav-lbl" id="mob-nav-political-lbl">Столицы</span>
+  </button>
+  <button class="mob-nav-item" id="mob-nav-nature" onclick="toggleNavGroupPopover(event, 'nature')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 18l6-11 4 6 3-4 5 9z"></path>
+      <path d="M2 21c2.5-1.2 4.5-1.2 7 0s4.5 1.2 7 0 4.5-1.2 6 0"></path>
+    </svg>
+    <span class="mob-nav-lbl" id="mob-nav-nature-lbl">Природа</span>
+  </button>
+  <button class="mob-nav-item" id="mob-nav-srs" data-mob-tab="srs" onclick="switchTab('srs')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 19V5"></path>
+      <path d="M4 19h16"></path>
+      <rect x="7" y="12" width="3" height="7" rx="1"></rect>
+      <rect x="12" y="8" width="3" height="11" rx="1"></rect>
+      <rect x="17" y="5" width="3" height="14" rx="1"></rect>
+    </svg>
+    <span class="mob-nav-lbl">Прогресс</span>
+  </button>
+  <button class="mob-nav-item" id="mob-nav-atlas" data-mob-tab="atlas" onclick="switchTab('atlas')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"></path>
+      <path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20"></path>
+    </svg>
+    <span class="mob-nav-lbl">Атлас</span>
+  </button>
+  <button class="mob-nav-item" id="mob-nav-menu" onclick="toggleAppearPopover(event)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="4" y1="7" x2="20" y2="7"></line>
+      <line x1="4" y1="12" x2="20" y2="12"></line>
+      <line x1="4" y1="17" x2="20" y2="17"></line>
+    </svg>
+    <span class="mob-nav-lbl">Меню</span>
+  </button>
+</nav>
+
 <script>
 const API = window.GEOMASTER_API_URL || "http://127.0.0.1:8080";
 let qtBridge = null;
@@ -2189,6 +2763,26 @@ const NAV_GROUPS = {
 };
 let openNavGroupKey = null;
 
+function syncSheetBackdrop() {
+  const bd = document.getElementById("mob-sheet-backdrop");
+  if (!bd) return;
+  const p1 = document.getElementById("appear-popover");
+  const p2 = document.getElementById("filter-popover");
+  const p3 = document.getElementById("nav-group-popover");
+  const anyOpen = !!((p1 && p1.classList.contains("open")) || (p2 && p2.classList.contains("open")) || (p3 && p3.classList.contains("open")));
+  bd.classList.toggle("open", anyOpen);
+  const mobMenu = document.getElementById("mob-nav-menu");
+  if (mobMenu) mobMenu.classList.toggle("menu-open", !!(p1 && p1.classList.contains("open")));
+}
+
+function toggleMapTools(btn) {
+  playTap(540);
+  const top = btn && btn.closest(".map-top");
+  if (!top) return;
+  const open = top.classList.toggle("tools-open");
+  btn.classList.toggle("active", open);
+}
+
 function updateNavGroupingUI() {
   Object.entries(NAV_GROUPS).forEach(([gKey, grp]) => {
     const btn = document.getElementById(grp.btnId);
@@ -2201,9 +2795,21 @@ function updateNavGroupingUI() {
     if (lbl) {
       lbl.textContent = activeItem ? `${grp.baseLabel} · ${activeItem.short}` : grp.baseLabel;
     }
+    const mobBtn = document.getElementById("mob-nav-" + gKey);
+    const mobLbl = document.getElementById("mob-nav-" + gKey + "-lbl");
+    if (mobBtn) {
+      mobBtn.classList.toggle("active", !!activeItem);
+      mobBtn.classList.toggle("menu-open", openNavGroupKey === gKey);
+    }
+    if (mobLbl) {
+      mobLbl.textContent = activeItem ? activeItem.short : grp.baseLabel;
+    }
   });
   document.querySelectorAll(".nav-direct-btn").forEach(b => {
     b.classList.toggle("active", b.dataset.tab === state.tab);
+  });
+  document.querySelectorAll("[data-mob-tab]").forEach(b => {
+    b.classList.toggle("active", b.dataset.mobTab === state.tab);
   });
 }
 
@@ -2221,13 +2827,15 @@ function toggleNavGroupPopover(e, gKey) {
     pNav.classList.remove("open");
     openNavGroupKey = null;
     updateNavGroupingUI();
+    syncSheetBackdrop();
     return;
   }
 
   const grp = NAV_GROUPS[gKey];
   if (!grp) return;
   openNavGroupKey = gKey;
-  pNav.innerHTML = grp.items.map(it => `
+  const sheetHead = `<div class="mob-sheet-head"><span>${grp.baseLabel}</span><button class="mob-sheet-close" onclick="closePop()">✕</button></div>`;
+  pNav.innerHTML = sheetHead + grp.items.map(it => `
     <button class="nav-sub-item ${state.tab === it.tab ? 'active' : ''}" onclick="switchTab('${it.tab}')">
       <span class="nav-sub-title">${it.title}</span>
       <span class="nav-sub-meta">${it.meta}</span>
@@ -2249,6 +2857,7 @@ function toggleNavGroupPopover(e, gKey) {
   }
   pNav.classList.add("open");
   updateNavGroupingUI();
+  syncSheetBackdrop();
 }
 
 function closePop() {
@@ -2262,17 +2871,21 @@ function closePop() {
     openNavGroupKey = null;
     updateNavGroupingUI();
   }
+  syncSheetBackdrop();
 }
 function toggleAppearPopover(e) {
   e.stopPropagation();
+  playTap(540);
   const p2 = document.getElementById("filter-popover");
   const p3 = document.getElementById("nav-group-popover");
   if (p2) p2.classList.remove("open");
   if (p3) { p3.classList.remove("open"); openNavGroupKey = null; updateNavGroupingUI(); }
   document.getElementById("appear-popover").classList.toggle("open");
+  syncSheetBackdrop();
 }
 function toggleFilterPopover(e, forcedDeck) {
   e.stopPropagation();
+  playTap(540);
   const p1 = document.getElementById("appear-popover");
   const p3 = document.getElementById("nav-group-popover");
   if (p1) p1.classList.remove("open");
@@ -2285,6 +2898,7 @@ function toggleFilterPopover(e, forcedDeck) {
   activeLimitDeck = deck;
   renderDeckLimitUI();
   pop.classList.toggle("open");
+  syncSheetBackdrop();
 }
 function updateFilterChip() {
   const lbl = (REGIONS.find(([k]) => k === state.region) || REGIONS[0])[1];
@@ -2293,7 +2907,7 @@ function updateFilterChip() {
   const lim = getDeckLimit(curDeck);
   const limTxt = lim === 0 ? "∞" : `${lim}/д`;
   const txt = `${lbl} · ${m} · ${limTxt}`;
-  ["btn-filter-quiz", "btn-filter-map"].forEach(id => {
+  ["btn-filter-quiz", "btn-filter-quiz-mob", "btn-filter-map"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.textContent = txt;
   });
@@ -2306,6 +2920,20 @@ function updateFilterChip() {
   const bm = document.getElementById("btn-mnt-limit");
   if (bm) { const lm = getDeckLimit("mountains"); bm.textContent = "Лимит: " + (lm === 0 ? "∞" : `${lm}/д`); }
 }
+/* Hide bottom dock while Android soft keyboard is open so input rows sit flush above keyboard */
+document.addEventListener("focusin", (e) => {
+  if (window.innerWidth <= 768 && e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
+    document.body.classList.add("kb-open");
+  }
+});
+document.addEventListener("focusout", () => {
+  setTimeout(() => {
+    const a = document.activeElement;
+    if (!a || (a.tagName !== "INPUT" && a.tagName !== "TEXTAREA")) {
+      document.body.classList.remove("kb-open");
+    }
+  }, 120);
+});
 window.addEventListener("click", closePop);
 window.addEventListener("wheel", (e) => {
   if (e.ctrlKey && !e.target.closest("#world-canvas") && !e.target.closest("#am-mini-globe") && !e.target.closest("#cities-svg") && !e.target.closest("#seas-svg") && !e.target.closest("#mountains-svg")) e.preventDefault();
@@ -3058,7 +3686,7 @@ function getGlobeMetrics() {
   const w = globe.w || 800;
   const h = globe.h || 500;
   const cx = w * 0.5;
-  const cy = h * (h > w ? 0.54 : 0.52);
+  const cy = w <= 768 ? h * 0.51 : h * 0.52;
   const actualR = globe.scale * (globe.baseRadius / 225);
   return { w, h, cx, cy, actualR };
 }
@@ -3080,7 +3708,9 @@ function syncGlobeCanvasSize() {
     globe.w = w;
     globe.h = h;
     globe.dpr = dpr;
-    globe.baseRadius = Math.max(118, Math.min(w * 0.43, h * 0.36));
+    globe.baseRadius = w <= 768
+      ? Math.max(122, Math.min(w * 0.44, Math.max(240, h - 200) * 0.44))
+      : Math.max(118, Math.min(w * 0.43, h * 0.36));
     globe.baseMercScale = Math.max(w / (2 * Math.PI), Math.min(w, h) / 4.4);
   }
   return changed;
@@ -3985,6 +4615,12 @@ async function refreshTelemetry() {
     document.getElementById("st-mastered").textContent = `${mastered} / ${total}`;
     document.getElementById("st-due").textContent = due;
     document.getElementById("st-streak").textContent = streak;
+    const mp = document.getElementById("mob-st-pct");
+    if (mp) mp.textContent = pct + "%";
+    const md = document.getElementById("mob-st-due");
+    if (md) md.textContent = due;
+    const ms = document.getElementById("mob-st-streak");
+    if (ms) ms.textContent = streak;
   } catch (e) {}
 }
 
@@ -4065,7 +4701,7 @@ function inspectCountryOnGlobe(code) {
   if (!c) return;
   playTap(600);
   state.tab = "map";
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "map"));
+  updateNavGroupingUI();
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById("view-map").classList.add("active");
   if (!state.mapBuilt) buildWorldMap();
