@@ -1365,13 +1365,19 @@
   <!-- ATLAS VIEW -->
   <section class="view" id="view-atlas">
     <div class="atlas-top">
-      <div class="quiz-title">Справочник стран мира (195)</div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+        <div class="quiz-title" id="atlas-heading">Справочник</div>
+        <div class="seg" style="padding:3px;">
+          <button class="seg-btn active" id="btn-atlas-countries" onclick="setAtlasMode('countries')">Страны (195)</button>
+          <button class="seg-btn" id="btn-atlas-rivers" onclick="setAtlasMode('rivers')">Реки (97)</button>
+        </div>
+      </div>
       <div style="display:flex;gap:8px;align-items:center;">
         <button class="btn" id="btn-atlas-unlearned" onclick="toggleAtlasUnlearned()">Только невыученные</button>
         <input id="atlas-search" class="text-input" style="width:260px" placeholder="Поиск по стране или столице..." oninput="loadAtlas()" />
       </div>
     </div>
-    <div class="atlas-table-wrap">
+    <div class="atlas-table-wrap" id="atlas-countries-wrap">
       <table>
         <thead>
           <tr>
@@ -1382,6 +1388,20 @@
           </tr>
         </thead>
         <tbody id="atlas-body"></tbody>
+      </table>
+    </div>
+    <div class="atlas-table-wrap" id="atlas-rivers-wrap" style="display:none;">
+      <table>
+        <thead>
+          <tr>
+            <th>Река</th>
+            <th>Регион</th>
+            <th>Длина</th>
+            <th>Страны</th>
+            <th>Статус</th>
+          </tr>
+        </thead>
+        <tbody id="atlas-rivers-body"></tbody>
       </table>
     </div>
   </section>
@@ -2786,7 +2806,70 @@ async function loadCountryFacts(code) {
   } catch (e) { el.innerHTML = ""; }
 }
 
+let atlasMode = "countries";
+function setAtlasMode(mode) {
+  playTap(580);
+  atlasMode = mode === "rivers" ? "rivers" : "countries";
+  document.getElementById("btn-atlas-countries").classList.toggle("active", atlasMode === "countries");
+  document.getElementById("btn-atlas-rivers").classList.toggle("active", atlasMode === "rivers");
+  document.getElementById("atlas-countries-wrap").style.display = atlasMode === "countries" ? "block" : "none";
+  document.getElementById("atlas-rivers-wrap").style.display = atlasMode === "rivers" ? "block" : "none";
+  const inp = document.getElementById("atlas-search");
+  if (inp) inp.placeholder = atlasMode === "rivers" ? "Поиск по реке, региону или стране..." : "Поиск по стране или столице...";
+  loadAtlas();
+}
+
+function openRiverFromAtlas(id) {
+  playTap(600);
+  const r = riversData.find(x => x.id === id);
+  if (!r) return;
+  switchTab("rivers");
+  setTimeout(async () => {
+    await ensureRiversLoaded();
+    currentRiver = r;
+    riverAnswered = false;
+    document.getElementById("river-region-lbl").textContent = r.region;
+    document.getElementById("river-fb").style.display = "none";
+    const inp = document.getElementById("river-input");
+    inp.value = ""; inp.disabled = false;
+    document.getElementById("river-next-row").style.display = "none";
+    renderRiverOnMap(r);
+  }, 50);
+}
+
+async function loadAtlasRivers() {
+  await ensureRiversLoaded();
+  const q = (document.getElementById("atlas-search").value || "").trim().toLowerCase();
+  const srs = (uiPrefs && uiPrefs.riverSrs) || {};
+  let list = riversData.slice();
+  if (atlasOnlyUnlearned) {
+    list = list.filter(r => !srs[r.id] || (srs[r.id].reps || 0) < 2);
+  }
+  if (q) {
+    list = list.filter(r =>
+      r.name.toLowerCase().includes(q) ||
+      (r.region || "").toLowerCase().includes(q) ||
+      (r.countries || "").toLowerCase().includes(q) ||
+      (r.aliases || []).some(a => a.toLowerCase().includes(q))
+    );
+  }
+  list.sort((a, b) => (b.length || 0) - (a.length || 0));
+  document.getElementById("atlas-rivers-body").innerHTML = list.map(r => {
+    const reps = (srs[r.id] && srs[r.id].reps) || 0;
+    const status = reps >= 2 ? "Освоена" : (reps > 0 ? "Изучается" : "Новая");
+    const col = reps >= 2 ? "var(--emerald)" : (reps > 0 ? "var(--amber)" : "var(--muted)");
+    return `<tr style="cursor:pointer" onclick="openRiverFromAtlas('${r.id}')">
+      <td>${r.name}</td>
+      <td>${r.region}</td>
+      <td>${r.length} км</td>
+      <td>${r.countries}</td>
+      <td style="color:${col};font-weight:700;">${status}</td>
+    </tr>`;
+  }).join("");
+}
+
 async function loadAtlas() {
+  if (atlasMode === "rivers") { await loadAtlasRivers(); return; }
   const q = encodeURIComponent(document.getElementById("atlas-search").value.trim());
   let rows = await apiGet(`/api/countries?region=${encodeURIComponent(state.region)}&q=${q}`);
   if (atlasSort.onlyUnlearned) {
