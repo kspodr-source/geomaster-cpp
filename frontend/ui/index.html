@@ -2965,7 +2965,8 @@ async function rateQuiz(qVal) {
 }
 
 /* High-DPI Canvas2D 3D Orthographic Globe + Google Maps Web Mercator Engine */
-let globe = {
+var globe = {
+  built: false,
   lon: 20, lat: 25, skyLon: 20, skyLat: 25, scale: 225,
   w: 800, h: 500, dpr: 1, baseRadius: 225, baseMercScale: 130,
   proj: null,
@@ -2976,9 +2977,9 @@ let globe = {
   countryItems: [],
   byCode: {}
 };
-let flatCam = { tx: 0, ty: 0, k: 1 };
+var flatCam = { tx: 0, ty: 0, k: 1 };
 
-let globeThemeCache = null;
+var globeThemeCache = null;
 function invalidateGlobeThemeCache() {
   globeThemeCache = null;
 }
@@ -3016,7 +3017,7 @@ function getGlobeThemeColors() {
   return globeThemeCache;
 }
 
-let globeStarTile = null;
+var globeStarTile = null;
 function ensureStarTileCanvas() {
   if (globeStarTile) return globeStarTile;
   const S = 512;
@@ -3150,14 +3151,15 @@ function setMapProjection(mode) {
   renderGlobe(false);
 }
 
-let globeRafId = 0;
-let globeSettleTimer = 0;
-let globeFastMode = false;
-let globeCachedGrat = null;
-let globeCachedNightMin = -1;
-let globeCachedNightGeo = null;
+var globeRafId = 0;
+var globeSettleTimer = 0;
+var globeFastMode = false;
+var globeCachedGrat = null;
+var globeCachedNightMin = -1;
+var globeCachedNightGeo = null;
 
 function scheduleGlobeRender(fast = true) {
+  if (!globe || !globe.built) return;
   if (fast) {
     globeFastMode = true;
     clearTimeout(globeSettleTimer);
@@ -3207,6 +3209,7 @@ function drawHighlightedCountry(ctx, pathGen, item, fillCol, strokeCol, lw, actu
 }
 
 function renderGlobe(fast = false) {
+  if (!globe || !globe.built) return;
   const canvas = document.getElementById("world-canvas");
   if (!canvas) return;
   syncGlobeCanvasSize();
@@ -3482,8 +3485,8 @@ const REGION_CAMERA = {
   "Океания": { lon: 148, lat: -22, scale: 440 },
 };
 
-let globeAnimId = 0;
-let globeInertiaId = 0;
+var globeAnimId = 0;
+var globeInertiaId = 0;
 function stopGlobeMotion() {
   cancelAnimationFrame(globeAnimId);
   cancelAnimationFrame(globeInertiaId);
@@ -3564,6 +3567,7 @@ function handleMapTap(cssX, cssY) {
 
 function buildWorldMap() {
   state.mapBuilt = true;
+  globe.built = true;
   const canvas = document.getElementById("world-canvas");
   if (!canvas) return;
 
