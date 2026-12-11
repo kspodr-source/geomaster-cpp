@@ -638,7 +638,7 @@
   .stat-row span:last-child { font-weight: 700; }
 
   /* Map view — Full-Screen Canvas */
-  #view-map.active {
+  #view-map.active, #view-rivers.active {
     position: fixed;
     inset: 0;
     z-index: 5;
@@ -647,7 +647,40 @@
     flex-direction: column;
     pointer-events: none;
   }
-  #view-map.active > * { pointer-events: auto; }
+  #view-map.active > *, #view-rivers.active > * { pointer-events: auto; }
+  .river-bottom-bar {
+    position: relative;
+    z-index: 20;
+    margin-top: auto;
+    max-width: 660px;
+    width: 100%;
+    align-self: center;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .river-input-row { display: flex; gap: 8px; }
+  .river-glow {
+    fill: none;
+    stroke: #38bdf8;
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.34;
+    filter: blur(2.5px);
+  }
+  .river-line {
+    fill: none;
+    stroke: #0284c7;
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  [data-theme="nordic"] .river-line,
+  [data-theme="geopulse"] .river-line {
+    stroke: #38bdf8;
+  }
   header { position: relative; z-index: 40; }
   .map-top {
     position: relative;
@@ -948,7 +981,7 @@
     #atlas-search { width: 100% !important; }
     .atlas-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     th, td { padding: 10px 10px; font-size: 13px; }
-    #view-map.active {
+    #view-map.active, #view-rivers.active {
       padding: calc(64px + env(safe-area-inset-top, 0px)) 8px calc(10px + env(safe-area-inset-bottom, 0px));
     }
     .map-top {
@@ -1022,6 +1055,7 @@
     <button class="nav-btn active" data-tab="capital">Столицы</button>
     <button class="nav-btn" data-tab="flag">Флаги</button>
     <button class="nav-btn" data-tab="map">Карта</button>
+    <button class="nav-btn" data-tab="rivers">Реки</button>
     <button class="nav-btn" data-tab="srs">Прогресс</button>
     <button class="nav-btn" data-tab="atlas">Справочник</button>
   </nav>
@@ -1212,6 +1246,49 @@
   </section>
 
   <!-- PROGRESS VIEW -->
+  <section class="view" id="view-rivers">
+    <div class="card map-top">
+      <div class="map-target-wrap">
+        <span class="map-target-lbl">Назовите реку на карте:</span>
+        <span class="map-target-name" id="river-region-lbl">Весь мир</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <select id="river-region-sel" class="btn" onchange="loadRiverQuestion()" style="cursor:pointer;">
+          <option value="ALL">Все регионы (97)</option>
+          <option value="Европа">Европа</option>
+          <option value="Азия">Азия</option>
+          <option value="Африка">Африка</option>
+          <option value="Северная Америка">Северная Америка</option>
+          <option value="Южная Америка">Южная Америка</option>
+          <option value="Океания">Океания</option>
+        </select>
+        <button class="btn btn-hint" onclick="riverHint()">Подсказка</button>
+        <button class="btn" onclick="riverReveal()">Показать ответ</button>
+      </div>
+    </div>
+    <div class="map-stage flat-mode" id="rivers-stage">
+      <svg id="rivers-svg" viewBox="0 0 1000 500" style="width:100%;height:100%;display:block;">
+        <g id="rivers-vp"></g>
+      </svg>
+    </div>
+    <div class="card river-bottom-bar">
+      <div id="river-fb" style="display:none; font-size:14px; font-weight:700;"></div>
+      <div class="river-input-row" id="river-input-row">
+        <input id="river-input" class="text-input" placeholder="Введите название реки и нажмите Enter..." onkeydown="if(event.key==='Enter') submitRiverAnswer()" />
+        <button class="btn btn-primary" onclick="submitRiverAnswer()">Проверить</button>
+      </div>
+      <div id="river-next-row" style="display:none; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+        <div class="srs-grid" style="display:grid; flex:1; margin-top:0;">
+          <button class="srs-btn s1" onclick="rateRiver(1)">Снова</button>
+          <button class="srs-btn s2" onclick="rateRiver(2)">Трудно</button>
+          <button class="srs-btn s3" onclick="rateRiver(3)">Хорошо</button>
+          <button class="srs-btn s4" onclick="rateRiver(4)">Легко</button>
+        </div>
+        <button class="btn btn-primary" onclick="loadRiverQuestion()">Дальше</button>
+      </div>
+    </div>
+  </section>
+
   <section class="view" id="view-srs">
     <div class="quiz-head">
       <div class="quiz-title">Прогресс и интервальное повторение (SM-2)</div>
@@ -1803,6 +1880,9 @@ function switchTab(tab) {
     document.getElementById("view-map").classList.add("active");
     if (!state.mapBuilt) buildWorldMap();
     loadMapQuestion();
+  } else if (tab === "rivers") {
+    document.getElementById("view-rivers").classList.add("active");
+    loadRiverQuestion();
   } else if (tab === "srs") {
     document.getElementById("view-srs").classList.add("active");
     loadStatsDashboard();
@@ -2707,6 +2787,7 @@ function renderCmdResults() {
     { label: "Открыть Столицы", run: () => switchTab("capital") },
     { label: "Открыть Флаги", run: () => switchTab("flag") },
     { label: "Открыть 3D-глобус", run: () => switchTab("map") },
+    { label: "Открыть Реки мира", run: () => switchTab("rivers") },
     { label: "Открыть Прогресс", run: () => switchTab("srs") },
     { label: "Открыть Справочник", run: () => switchTab("atlas") },
     { label: "Zen-режим (вкл/выкл)", run: () => toggleZenMode() },
@@ -2743,7 +2824,7 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { closeCmdPalette(); closeAtlasModal(); closePop(); return; }
   // macOS Cmd+1..6 tab switching, Cmd+. Zen mode, Cmd+K Command Palette
   if (e.metaKey || e.ctrlKey) {
-    const tabMap = { "1": "capital", "2": "flag", "3": "map", "4": "srs", "5": "atlas" };
+    const tabMap = { "1": "capital", "2": "flag", "3": "map", "4": "rivers", "5": "srs", "6": "atlas" };
     if (tabMap[e.key]) { e.preventDefault(); switchTab(tabMap[e.key]); return; }
     if (e.key === ".") { e.preventDefault(); toggleZenMode(); return; }
     if (e.key.toLowerCase() === "k") { e.preventDefault(); openCmdPalette(); return; }
@@ -2760,6 +2841,158 @@ window.addEventListener("keydown", (e) => {
     else if (state.tab === "map" && state.mapAnswered) { e.preventDefault(); loadMapQuestion(); }
   }
 });
+
+/* === RIVERS OF THE WORLD MODE === */
+let riversData = Array.isArray(window.RIVERS_DATA) ? window.RIVERS_DATA : [];
+let currentRiver = null;
+let riverAnswered = false;
+let riversMapBuilt = false;
+let riversCountriesFc = null;
+
+async function ensureRiversLoaded() {
+  if (!riversData.length) {
+    try {
+      const r = await fetch("data/rivers.json");
+      if (r.ok) riversData = await r.json();
+    } catch (_) {}
+  }
+  if (!window.WORLD_TOPO) {
+    try {
+      const tr = await fetch("data/world-50m.json");
+      if (tr.ok) window.WORLD_TOPO = await tr.json();
+    } catch (_) {}
+  }
+  if (!riversCountriesFc && window.WORLD_TOPO && typeof topojson !== "undefined") {
+    riversCountriesFc = topojson.feature(window.WORLD_TOPO, window.WORLD_TOPO.objects.countries);
+  }
+}
+
+function renderRiverOnMap(river) {
+  const vp = d3.select("#rivers-vp");
+  vp.selectAll("*").remove();
+  if (!riversCountriesFc || !river || !river.coords || river.coords.length < 2) return;
+
+  const lineFeature = { type: "Feature", geometry: { type: "LineString", coordinates: river.coords } };
+  const lons = river.coords.map(p => p[0]);
+  const lats = river.coords.map(p => p[1]);
+  const padLon = Math.max(10, (Math.max(...lons) - Math.min(...lons)) * 0.9);
+  const padLat = Math.max(7, (Math.max(...lats) - Math.min(...lats)) * 0.9);
+  const boxFeature = {
+    type: "Feature",
+    geometry: {
+      type: "LineString",
+      coordinates: [
+        [Math.max(-175, Math.min(...lons) - padLon), Math.max(-75, Math.min(...lats) - padLat)],
+        [Math.min(175, Math.max(...lons) + padLon), Math.min(80, Math.max(...lats) + padLat)],
+      ],
+    },
+  };
+
+  const proj = d3.geoMercator().fitExtent([[60, 70], [940, 410]], boxFeature);
+  const pathGen = d3.geoPath(proj);
+
+  vp.selectAll("path.country-path")
+    .data(riversCountriesFc.features)
+    .enter()
+    .append("path")
+    .attr("class", "country-path")
+    .attr("d", pathGen)
+    .style("pointer-events", "none");
+
+  const dStr = pathGen(lineFeature);
+  vp.append("path").attr("class", "river-glow").attr("d", dStr);
+  vp.append("path").attr("class", "river-line").attr("d", dStr);
+
+  const mouth = proj(river.coords[river.coords.length - 1]);
+  if (mouth) {
+    vp.append("circle").attr("cx", mouth[0]).attr("cy", mouth[1]).attr("r", 4.5).attr("fill", "#0284c7").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  }
+}
+
+async function loadRiverQuestion() {
+  await ensureRiversLoaded();
+  if (!riversData.length) return;
+  if (!uiPrefs.riverSrs || typeof uiPrefs.riverSrs !== "object") uiPrefs.riverSrs = {};
+  const regSel = document.getElementById("river-region-sel");
+  const reg = regSel ? regSel.value : "ALL";
+  const pool = reg === "ALL" ? riversData : riversData.filter(r => r.region === reg);
+  if (!pool.length) return;
+
+  const now = Date.now();
+  const duePool = pool.filter(r => { const c = uiPrefs.riverSrs[r.id]; return c && c.reps > 0 && c.dueAt <= now; });
+  const pickFrom = duePool.length ? duePool : pool;
+  let next = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+  if (pickFrom.length > 1 && currentRiver && next.id === currentRiver.id) {
+    next = pickFrom[(pickFrom.indexOf(next) + 1) % pickFrom.length];
+  }
+  currentRiver = next;
+  riverAnswered = false;
+
+  const masteredCnt = Object.values(uiPrefs.riverSrs).filter(x => x.reps >= 2).length;
+  document.getElementById("river-region-lbl").textContent = `${next.region} · Изучено ${masteredCnt}/${riversData.length}`;
+  const fb = document.getElementById("river-fb");
+  fb.style.display = "none";
+  fb.textContent = "";
+  const inp = document.getElementById("river-input");
+  inp.value = "";
+  inp.disabled = false;
+  document.getElementById("river-input-row").style.display = "flex";
+  document.getElementById("river-next-row").style.display = "none";
+  renderRiverOnMap(next);
+  setTimeout(() => inp.focus(), 60);
+}
+
+function normRiverName(s) {
+  return (s || "").toLowerCase().replace(/ё/g, "е").replace(/река/g, "").replace(/[^а-яa-z0-9]/g, "");
+}
+
+function submitRiverAnswer() {
+  if (riverAnswered || !currentRiver) return;
+  const val = (document.getElementById("river-input").value || "").trim();
+  if (!val) return;
+  const userN = normRiverName(val);
+  const valid = [currentRiver.name, ...(currentRiver.aliases || [])].map(normRiverName);
+  const ok = valid.includes(userN);
+  finishRiverAnswer(ok);
+}
+
+function riverHint() {
+  if (riverAnswered || !currentRiver) return;
+  playTap(520);
+  const fb = document.getElementById("river-fb");
+  fb.style.display = "block";
+  fb.style.color = "var(--amber)";
+  fb.textContent = `Подсказка: начинается на «${currentRiver.name[0]}», длина ~${currentRiver.length} км (${currentRiver.countries})`;
+}
+
+function riverReveal() {
+  if (riverAnswered || !currentRiver) return;
+  finishRiverAnswer(false);
+}
+
+function finishRiverAnswer(ok) {
+  riverAnswered = true;
+  playSfx(ok);
+  recordActivityTick();
+  const fb = document.getElementById("river-fb");
+  fb.style.display = "block";
+  fb.style.color = ok ? "var(--emerald)" : "var(--rose)";
+  fb.textContent = `${ok ? "Верно!" : "Ответ:"} ${currentRiver.name} — ${currentRiver.length} км (${currentRiver.countries})`;
+  document.getElementById("river-input").disabled = true;
+  document.getElementById("river-next-row").style.display = "flex";
+}
+
+function rateRiver(qVal) {
+  if (!currentRiver) return;
+  playTap(480 + qVal * 95);
+  if (!uiPrefs.riverSrs) uiPrefs.riverSrs = {};
+  const prev = uiPrefs.riverSrs[currentRiver.id] || { reps: 0, interval: 0 };
+  const nextReps = qVal === 1 ? 0 : prev.reps + 1;
+  const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * (qVal === 4 ? 2.5 : 1.8)));
+  uiPrefs.riverSrs[currentRiver.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
+  persistUiPrefs();
+  loadRiverQuestion();
+}
 
 (async function init() {
   setTimeout(() => {
