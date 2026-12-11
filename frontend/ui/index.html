@@ -638,7 +638,7 @@
   .stat-row span:last-child { font-weight: 700; }
 
   /* Map view — Full-Screen Canvas */
-  #view-map.active, #view-rivers.active, #view-cities.active {
+  #view-map.active, #view-rivers.active, #view-cities.active, #view-seas.active {
     position: fixed;
     inset: 0;
     z-index: 5;
@@ -647,7 +647,45 @@
     flex-direction: column;
     pointer-events: none;
   }
-  #view-map.active > *, #view-rivers.active > *, #view-cities.active > * { pointer-events: auto; }
+  #view-map.active > *, #view-rivers.active > *, #view-cities.active > *, #view-seas.active > * { pointer-events: auto; }
+  .sea-basin {
+    fill: rgba(14, 165, 233, 0.22);
+    stroke: rgba(14, 165, 233, 0.45);
+    stroke-width: 1.2;
+    vector-effect: non-scaling-stroke;
+    cursor: pointer;
+    transition: fill 0.16s ease, stroke 0.16s ease;
+  }
+  .sea-basin:hover {
+    fill: rgba(14, 165, 233, 0.42);
+    stroke: #0284c7;
+  }
+  .sea-basin.ask-glow {
+    fill: rgba(6, 182, 212, 0.56) !important;
+    stroke: #0284c7 !important;
+    stroke-width: 2.2 !important;
+  }
+  .sea-basin.correct {
+    fill: rgba(16, 185, 129, 0.56) !important;
+    stroke: var(--emerald) !important;
+    stroke-width: 2.2 !important;
+  }
+  .sea-basin.wrong {
+    fill: rgba(244, 63, 94, 0.48) !important;
+    stroke: var(--rose) !important;
+    stroke-width: 2 !important;
+  }
+  .sea-pin {
+    fill: #0284c7;
+    stroke: #ffffff;
+    stroke-width: 1.4;
+    vector-effect: non-scaling-stroke;
+    cursor: pointer;
+  }
+  .sea-pin:hover { fill: #38bdf8; }
+  .sea-pin.correct { fill: var(--emerald) !important; }
+  .sea-pin.wrong { fill: var(--rose) !important; }
+  .sea-pin.ask-glow { fill: #06b6d4 !important; }
   .city-dot {
     fill: var(--primary);
     stroke: #ffffff;
@@ -1184,7 +1222,7 @@
     .river-reg-pill { white-space: nowrap; flex-shrink: 0; }
     .atlas-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     th, td { padding: 10px 10px; font-size: 13px; }
-    #view-map.active, #view-rivers.active, #view-cities.active {
+    #view-map.active, #view-rivers.active, #view-cities.active, #view-seas.active {
       padding: calc(64px + env(safe-area-inset-top, 0px)) 8px calc(10px + env(safe-area-inset-bottom, 0px));
     }
     .map-top {
@@ -1266,6 +1304,7 @@
     <button class="nav-btn" data-tab="map">Карта</button>
     <button class="nav-btn" data-tab="cities">Города</button>
     <button class="nav-btn" data-tab="rivers">Реки</button>
+    <button class="nav-btn" data-tab="seas">Моря</button>
     <button class="nav-btn" data-tab="srs">Прогресс</button>
     <button class="nav-btn" data-tab="atlas">Справочник</button>
   </nav>
@@ -1570,6 +1609,66 @@
     </div>
   </section>
 
+  <!-- SEAS VIEW -->
+  <section class="view" id="view-seas">
+    <div class="card map-top">
+      <div class="map-target-wrap">
+        <span class="map-target-lbl" id="sea-target-lbl">Назовите море:</span>
+        <span class="map-target-name" id="sea-target">—</span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <div class="seg" style="padding:3px;">
+          <button class="seg-btn active" id="btn-smode-type" onclick="setSeaPlayMode('type')">Ввод</button>
+          <button class="seg-btn" id="btn-smode-find" onclick="setSeaPlayMode('find')">Найти</button>
+        </div>
+        <select id="sea-ocean-sel" class="btn" onchange="onSeaFilterChange()" style="cursor:pointer;">
+          <option value="ALL">Все океаны (70)</option>
+          <option value="Атлантический океан">Атлантический</option>
+          <option value="Тихий океан">Тихий</option>
+          <option value="Индийский океан">Индийский</option>
+          <option value="Северный Ледовитый океан">Сев. Ледовитый</option>
+          <option value="Бессточный бассейн">Внутренние</option>
+        </select>
+        <button class="btn" id="btn-sea-limit" onclick="toggleFilterPopover(event, 'seas')">Лимит: 20/д</button>
+        <button class="btn" id="btn-sea-explore" onclick="toggleSeaExplore()">Обзор</button>
+        <button class="btn btn-hint" onclick="seaHint()">Подсказка</button>
+        <button class="btn" onclick="seaReveal()">Ответ</button>
+      </div>
+    </div>
+    <div class="map-stage flat-mode" id="seas-stage">
+      <div class="globe-tooltip" id="sea-tooltip">
+        <div>
+          <div style="font-weight:700;" id="st-name"></div>
+          <div style="font-size:11.5px;color:var(--muted);" id="st-sub"></div>
+        </div>
+      </div>
+      <svg id="seas-svg" viewBox="0 0 1000 500" style="width:100%;height:100%;display:block;cursor:grab;touch-action:none;">
+        <g id="seas-vp"></g>
+      </svg>
+      <div class="map-controls">
+        <button class="map-ctrl-btn" onclick="zoomSeasMap(1.5)" title="Приблизить">+</button>
+        <button class="map-ctrl-btn" onclick="zoomSeasMap(0.67)" title="Отдалить">−</button>
+        <button class="map-ctrl-btn" onclick="resetSeasMap()" title="Сбросить вид">⟲</button>
+      </div>
+    </div>
+    <div class="card river-bottom-bar" id="sea-bottom-bar">
+      <div id="sea-fb" style="display:none; font-size:14px; font-weight:700;"></div>
+      <div class="river-input-row" id="sea-input-row">
+        <input id="sea-input" class="text-input" placeholder="Введите название моря или залива и нажмите Enter..." onkeydown="if(event.key==='Enter') submitSeaTyping()" />
+        <button class="btn btn-primary" onclick="submitSeaTyping()">Проверить</button>
+      </div>
+      <div id="sea-next-row" style="display:none; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+        <div class="srs-grid" style="display:grid; flex:1; margin-top:0;">
+          <button class="srs-btn s1" onclick="rateSea(1)">Снова</button>
+          <button class="srs-btn s2" onclick="rateSea(2)">Трудно</button>
+          <button class="srs-btn s3" onclick="rateSea(3)">Хорошо</button>
+          <button class="srs-btn s4" onclick="rateSea(4)">Легко</button>
+        </div>
+        <button class="btn btn-primary" onclick="loadSeaQuestion()">Дальше</button>
+      </div>
+    </div>
+  </section>
+
   <section class="view" id="view-srs">
     <div class="quiz-head">
       <div class="quiz-title">Прогресс и интервальное повторение (SM-2)</div>
@@ -1620,6 +1719,7 @@
           <button class="seg-btn active" id="btn-atlas-countries" onclick="setAtlasMode('countries')">Страны (195)</button>
           <button class="seg-btn" id="btn-atlas-cities" onclick="setAtlasMode('cities')">Города (527)</button>
           <button class="seg-btn" id="btn-atlas-rivers" onclick="setAtlasMode('rivers')">Реки (97)</button>
+          <button class="seg-btn" id="btn-atlas-seas" onclick="setAtlasMode('seas')">Моря (70)</button>
         </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
@@ -1674,6 +1774,24 @@
           </tr>
         </thead>
         <tbody id="atlas-rivers-body"></tbody>
+      </table>
+    </div>
+    <div class="river-atlas-bar" id="sea-atlas-bar">
+      <div class="river-reg-pills" id="sea-ocean-pills"></div>
+      <div class="river-stats-chips" id="sea-stats-chips"></div>
+    </div>
+    <div class="atlas-table-wrap" id="atlas-seas-wrap" style="display:none;">
+      <table>
+        <thead>
+          <tr>
+            <th class="sortable" onclick="sortAtlasSeas('name')">Море / Залив <span id="ssort-name"></span></th>
+            <th class="sortable" onclick="sortAtlasSeas('ocean')">Океан <span id="ssort-ocean"></span></th>
+            <th class="sortable" onclick="sortAtlasSeas('area')">Площадь <span id="ssort-area">↓</span></th>
+            <th class="sortable" onclick="sortAtlasSeas('maxDepth')">Макс. глубина <span id="ssort-maxDepth"></span></th>
+            <th class="sortable" onclick="sortAtlasSeas('status')">Статус <span id="ssort-status"></span></th>
+          </tr>
+        </thead>
+        <tbody id="atlas-seas-body"></tbody>
       </table>
     </div>
   </section>
@@ -1797,7 +1915,7 @@ function toggleFilterPopover(e, forcedDeck) {
   const p1 = document.getElementById("appear-popover");
   if (p1) p1.classList.remove("open");
   const pop = document.getElementById("filter-popover");
-  const deck = forcedDeck || (["capital", "flag", "map", "cities", "rivers"].includes(state.tab) ? state.tab : "capital");
+  const deck = forcedDeck || (["capital", "flag", "map", "cities", "rivers", "seas"].includes(state.tab) ? state.tab : "capital");
   const isCountryDeck = (deck === "capital" || deck === "flag" || deck === "map");
   const cSec = document.getElementById("fp-country-sec");
   if (cSec) cSec.style.display = isCountryDeck ? "flex" : "none";
@@ -1820,10 +1938,12 @@ function updateFilterChip() {
   if (bc) { const lc = getDeckLimit("cities"); bc.textContent = "Лимит: " + (lc === 0 ? "∞" : `${lc}/д`); }
   const br = document.getElementById("btn-river-limit");
   if (br) { const lr = getDeckLimit("rivers"); br.textContent = "Лимит: " + (lr === 0 ? "∞" : `${lr}/д`); }
+  const bs = document.getElementById("btn-sea-limit");
+  if (bs) { const ls = getDeckLimit("seas"); bs.textContent = "Лимит: " + (ls === 0 ? "∞" : `${ls}/д`); }
 }
 window.addEventListener("click", closePop);
 window.addEventListener("wheel", (e) => {
-  if (e.ctrlKey && !e.target.closest("#world-svg") && !e.target.closest("#cities-svg")) e.preventDefault();
+  if (e.ctrlKey && !e.target.closest("#world-svg") && !e.target.closest("#cities-svg") && !e.target.closest("#seas-svg")) e.preventDefault();
 }, { passive: false });
 window.addEventListener("gesturestart", (e) => e.preventDefault());
 window.addEventListener("gesturechange", (e) => e.preventDefault());
@@ -1958,6 +2078,7 @@ const LIMIT_DECKS = [
   ["map", "Карта"],
   ["cities", "Города"],
   ["rivers", "Реки"],
+  ["seas", "Моря"],
 ];
 let activeLimitDeck = "capital";
 
@@ -2286,7 +2407,7 @@ function switchTab(tab) {
   playTap(560);
   closePop();
   state.tab = tab;
-  if (["capital", "flag", "map", "cities", "rivers"].includes(tab)) {
+  if (["capital", "flag", "map", "cities", "rivers", "seas"].includes(tab)) {
     activeLimitDeck = tab;
     updateFilterChip();
   }
@@ -2307,6 +2428,9 @@ function switchTab(tab) {
   } else if (tab === "rivers") {
     document.getElementById("view-rivers").classList.add("active");
     loadRiverQuestion();
+  } else if (tab === "seas") {
+    document.getElementById("view-seas").classList.add("active");
+    openSeasTab();
   } else if (tab === "srs") {
     document.getElementById("view-srs").classList.add("active");
     loadStatsDashboard();
@@ -3301,25 +3425,204 @@ let atlasRiverSort = { col: "length", asc: false };
 let atlasCityRegion = "ALL";
 let atlasCityScope = "ALL";
 let atlasCitySort = { col: "pop", asc: false };
+let atlasSeaOcean = "ALL";
+let atlasSeaSort = { col: "area", asc: false };
 
 function setAtlasMode(mode) {
   playTap(580);
-  atlasMode = (mode === "rivers" || mode === "cities") ? mode : "countries";
+  atlasMode = (mode === "rivers" || mode === "cities" || mode === "seas") ? mode : "countries";
   document.getElementById("btn-atlas-countries").classList.toggle("active", atlasMode === "countries");
   document.getElementById("btn-atlas-cities").classList.toggle("active", atlasMode === "cities");
   document.getElementById("btn-atlas-rivers").classList.toggle("active", atlasMode === "rivers");
+  document.getElementById("btn-atlas-seas").classList.toggle("active", atlasMode === "seas");
   document.getElementById("atlas-countries-wrap").style.display = atlasMode === "countries" ? "block" : "none";
   document.getElementById("atlas-cities-wrap").style.display = atlasMode === "cities" ? "block" : "none";
   document.getElementById("atlas-rivers-wrap").style.display = atlasMode === "rivers" ? "block" : "none";
+  document.getElementById("atlas-seas-wrap").style.display = atlasMode === "seas" ? "block" : "none";
   document.getElementById("city-atlas-bar").style.display = atlasMode === "cities" ? "flex" : "none";
   document.getElementById("river-atlas-bar").style.display = atlasMode === "rivers" ? "flex" : "none";
+  document.getElementById("sea-atlas-bar").style.display = atlasMode === "seas" ? "flex" : "none";
   const inp = document.getElementById("atlas-search");
   if (inp) {
     if (atlasMode === "rivers") inp.placeholder = "Поиск по реке, стране или синониму...";
     else if (atlasMode === "cities") inp.placeholder = "Поиск по городу или стране...";
+    else if (atlasMode === "seas") inp.placeholder = "Поиск по морю, заливу или океану...";
     else inp.placeholder = "Поиск по стране или столице...";
   }
   loadAtlas();
+}
+
+function setAtlasSeaOcean(oc) { playTap(540); atlasSeaOcean = oc; loadAtlasSeas(); }
+function sortAtlasSeas(col) {
+  playTap(520);
+  if (atlasSeaSort.col === col) atlasSeaSort.asc = !atlasSeaSort.asc;
+  else { atlasSeaSort.col = col; atlasSeaSort.asc = (col !== "area" && col !== "maxDepth" && col !== "status"); }
+  ["name", "ocean", "area", "maxDepth", "status"].forEach(k => {
+    const el = document.getElementById("ssort-" + k);
+    if (el) el.textContent = k === atlasSeaSort.col ? (atlasSeaSort.asc ? "↑" : "↓") : "";
+  });
+  loadAtlasSeas();
+}
+
+function renderSeaMiniMap(sea) {
+  const svg = d3.select("#am-river-svg");
+  svg.selectAll("*").remove();
+  if (!riversCountriesFc || !sea || !sea.polygon) return;
+  const lons = sea.polygon.map(p => p[0]);
+  const lats = sea.polygon.map(p => p[1]);
+  const padLon = Math.max(8, (Math.max(...lons) - Math.min(...lons)) * 0.65);
+  const padLat = Math.max(5.5, (Math.max(...lats) - Math.min(...lats)) * 0.65);
+  const box = {
+    type: "Feature",
+    geometry: {
+      type: "LineString",
+      coordinates: [
+        [Math.max(-175, Math.min(...lons) - padLon), Math.max(-78, Math.min(...lats) - padLat)],
+        [Math.min(175, Math.max(...lons) + padLon), Math.min(82, Math.max(...lats) + padLat)],
+      ],
+    },
+  };
+  const proj = d3.geoMercator().fitExtent([[14, 14], [354, 181]], box);
+  const pg = d3.geoPath(proj);
+  const isInland = sea.ocean === "Бессточный бассейн";
+  const ringPts = sea.polygon.map(p => proj(p)).filter(Boolean);
+  const polyD = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5))(ringPts);
+
+  if (!isInland && polyD) {
+    svg.append("path").attr("class", "sea-basin ask-glow").attr("d", polyD);
+  }
+  svg.selectAll("path.country-path")
+    .data(riversCountriesFc.features)
+    .enter()
+    .append("path")
+    .attr("class", "country-path")
+    .attr("d", pg)
+    .style("pointer-events", "none");
+  if (isInland && polyD) {
+    svg.append("path").attr("class", "sea-basin ask-glow").attr("d", polyD);
+  }
+  const cPt = proj([sea.lon, sea.lat]);
+  if (cPt) {
+    svg.append("circle").attr("class", "city-pulse-ring").attr("cx", cPt[0]).attr("cy", cPt[1]).attr("r", 6.5);
+    svg.append("circle").attr("class", "sea-pin ask-glow").attr("cx", cPt[0]).attr("cy", cPt[1]).attr("r", 4.2);
+  }
+}
+
+async function openSeaModal(id) {
+  await ensureSeasLoaded();
+  const s = seasData.find(x => x.id === id);
+  if (!s) return;
+  playTap(600);
+  if (!uiPrefs.seaSrs) uiPrefs.seaSrs = {};
+  const card = uiPrefs.seaSrs[s.id] || { reps: 0, interval: 0 };
+  const isMastered = (card.reps || 0) >= 2;
+  const statusTxt = isMastered ? "Освоено" : (card.reps > 0 ? "Изучается" : "Новое");
+
+  document.getElementById("am-flag-row").style.display = "none";
+  document.getElementById("am-globe-wrap").style.display = "none";
+  document.getElementById("am-decks").style.display = "none";
+  document.getElementById("am-river-map-wrap").style.display = "block";
+  document.getElementById("am-region").textContent = s.ocean || "—";
+  document.getElementById("am-name").textContent = s.name;
+  document.getElementById("am-capital").textContent = `${s.lat.toFixed(1)}°, ${s.lon.toFixed(1)}°`;
+
+  document.getElementById("am-facts").innerHTML = `
+    <div class="fact-pill"><span>Площадь</span>${(s.area || 0).toLocaleString("ru-RU")} тыс. км²</div>
+    <div class="fact-pill"><span>Макс. глубина</span>${(s.maxDepth || 0).toLocaleString("ru-RU")} м</div>
+    <div class="fact-pill"><span>Статус SM-2</span>${statusTxt}</div>
+    <div class="fact-pill"><span>Повторений</span>${card.reps || 0}</div>
+  `;
+
+  const btnTrain = document.getElementById("am-globe-btn");
+  btnTrain.textContent = "Тренировать на карте морей";
+  btnTrain.onclick = () => { closeAtlasModal(); openSeaFromAtlas(s.id); };
+
+  const btnMaster = document.getElementById("am-river-master-btn");
+  btnMaster.style.display = "inline-flex";
+  btnMaster.textContent = isMastered ? "Сбросить" : "Освоено";
+  btnMaster.onclick = () => {
+    playTap(580);
+    if (isMastered) delete uiPrefs.seaSrs[s.id];
+    else uiPrefs.seaSrs[s.id] = { reps: 3, interval: 14, dueAt: Date.now() + 14 * 86400000 };
+    persistUiPrefs();
+    loadAtlasSeas();
+    openSeaModal(s.id);
+  };
+
+  renderSeaMiniMap(s);
+  document.getElementById("atlas-modal").classList.add("open");
+}
+
+async function loadAtlasSeas() {
+  await ensureSeasLoaded();
+  const q = (document.getElementById("atlas-search").value || "").trim().toLowerCase();
+  const srs = (uiPrefs && uiPrefs.seaSrs) || {};
+
+  const ocCounts = {};
+  let totalMastered = 0;
+  seasData.forEach(s => {
+    ocCounts[s.ocean] = (ocCounts[s.ocean] || 0) + 1;
+    if (((srs[s.id] && srs[s.id].reps) || 0) >= 2) totalMastered++;
+  });
+  const ocOrder = [
+    ["ALL", "Все"],
+    ["Атлантический океан", "Атлантический"],
+    ["Тихий океан", "Тихий"],
+    ["Индийский океан", "Индийский"],
+    ["Северный Ледовитый океан", "Сев. Ледовитый"],
+    ["Бессточный бассейн", "Внутренние"],
+  ];
+  const pillsEl = document.getElementById("sea-ocean-pills");
+  if (pillsEl) {
+    pillsEl.innerHTML = ocOrder.map(([k, lbl]) => {
+      const cnt = k === "ALL" ? seasData.length : (ocCounts[k] || 0);
+      return `<button class="river-reg-pill ${atlasSeaOcean === k ? 'active' : ''}" onclick="setAtlasSeaOcean('${k}')">${lbl} · ${cnt}</button>`;
+    }).join("");
+  }
+
+  let list = seasData.slice();
+  if (atlasSeaOcean !== "ALL") list = list.filter(s => s.ocean === atlasSeaOcean);
+  if (atlasSort.onlyUnlearned) list = list.filter(s => !srs[s.id] || (srs[s.id].reps || 0) < 2);
+  if (q) {
+    list = list.filter(s =>
+      s.name.toLowerCase().includes(q) ||
+      (s.ocean || "").toLowerCase().includes(q) ||
+      (s.aliases || []).some(a => a.toLowerCase().includes(q))
+    );
+  }
+
+  const chipsEl = document.getElementById("sea-stats-chips");
+  if (chipsEl) {
+    chipsEl.innerHTML = `
+      <span class="river-chip">Показано: ${list.length}</span>
+      <span class="river-chip" style="color:var(--emerald)">Освоено: ${totalMastered}/${seasData.length}</span>
+    `;
+  }
+
+  const dir = atlasSeaSort.asc ? 1 : -1;
+  const col = atlasSeaSort.col;
+  list.sort((a, b) => {
+    if (col === "area" || col === "maxDepth") return ((a[col] || 0) - (b[col] || 0)) * dir;
+    if (col === "status") {
+      const sa = (srs[a.id] && srs[a.id].reps) || 0;
+      const sb = (srs[b.id] && srs[b.id].reps) || 0;
+      return (sa - sb) * dir;
+    }
+    return String(a[col] || "").localeCompare(String(b[col] || ""), "ru") * dir;
+  });
+
+  document.getElementById("atlas-seas-body").innerHTML = list.map(s => {
+    const reps = (srs[s.id] && srs[s.id].reps) || 0;
+    const cls = reps >= 2 ? "mastered" : (reps > 0 ? "learning" : "new");
+    const status = reps >= 2 ? "Освоено" : (reps > 0 ? "Изучается" : "Новое");
+    return `<tr style="cursor:pointer" title="Открыть карточку моря" onclick="openSeaModal('${s.id}')">
+      <td>${s.name}</td>
+      <td>${s.ocean}</td>
+      <td>${(s.area || 0).toLocaleString("ru-RU")} тыс. км²</td>
+      <td>${(s.maxDepth || 0).toLocaleString("ru-RU")} м</td>
+      <td><span class="river-status-pill ${cls}">${status}</span></td>
+    </tr>`;
+  }).join("");
 }
 
 function setAtlasCityRegion(reg) { playTap(540); atlasCityRegion = reg; loadAtlasCities(); }
@@ -3703,6 +4006,7 @@ async function loadAtlasRivers() {
 async function loadAtlas() {
   if (atlasMode === "rivers") { await loadAtlasRivers(); return; }
   if (atlasMode === "cities") { await loadAtlasCities(); return; }
+  if (atlasMode === "seas") { await loadAtlasSeas(); return; }
   const q = encodeURIComponent(document.getElementById("atlas-search").value.trim());
   let rows = await apiGet(`/api/countries?region=${encodeURIComponent(state.region)}&q=${q}`);
   if (atlasSort.onlyUnlearned) {
@@ -3737,6 +4041,7 @@ function renderCmdResults() {
     { label: "Открыть 3D-глобус", run: () => switchTab("map") },
     { label: "Открыть Города на карте", run: () => switchTab("cities") },
     { label: "Открыть Реки мира", run: () => switchTab("rivers") },
+    { label: "Открыть Моря мира", run: () => switchTab("seas") },
     { label: "Открыть Прогресс", run: () => switchTab("srs") },
     { label: "Открыть Справочник", run: () => switchTab("atlas") },
     { label: "Zen-режим (вкл/выкл)", run: () => toggleZenMode() },
@@ -3755,7 +4060,10 @@ function renderCmdResults() {
     ? riversData.filter(r => r.name.toLowerCase().includes(q) || (r.aliases || []).some(a => a.toLowerCase().includes(q))).slice(0, 3)
     : [];
   const matchedCities = q
-    ? citiesData.filter(c => c.name.toLowerCase().includes(q) || (c.aliases || []).some(a => a.toLowerCase().includes(q))).slice(0, 4)
+    ? citiesData.filter(c => c.name.toLowerCase().includes(q) || (c.aliases || []).some(a => a.toLowerCase().includes(q))).slice(0, 3)
+    : [];
+  const matchedSeas = q
+    ? seasData.filter(s => s.name.toLowerCase().includes(q) || (s.aliases || []).some(a => a.toLowerCase().includes(q))).slice(0, 3)
     : [];
   const el = document.getElementById("cmd-results");
   el.innerHTML = "";
@@ -3787,13 +4095,20 @@ function renderCmdResults() {
     b.onclick = () => { closeCmdPalette(); openCityModal(c.id); };
     el.appendChild(b);
   });
+  matchedSeas.forEach(s => {
+    const b = document.createElement("button");
+    b.className = "menu-item";
+    b.textContent = `Море: ${s.name} — ${s.ocean}`;
+    b.onclick = () => { closeCmdPalette(); openSeaModal(s.id); };
+    el.appendChild(b);
+  });
 }
 
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { closeCmdPalette(); closeAtlasModal(); closePop(); return; }
-  // macOS Cmd+1..7 tab switching, Cmd+. Zen mode, Cmd+K Command Palette
+  // macOS Cmd+1..8 tab switching, Cmd+. Zen mode, Cmd+K Command Palette
   if (e.metaKey || e.ctrlKey) {
-    const tabMap = { "1": "capital", "2": "flag", "3": "map", "4": "cities", "5": "rivers", "6": "srs", "7": "atlas" };
+    const tabMap = { "1": "capital", "2": "flag", "3": "map", "4": "cities", "5": "rivers", "6": "seas", "7": "srs", "8": "atlas" };
     if (tabMap[e.key]) { e.preventDefault(); switchTab(tabMap[e.key]); return; }
     if (e.key === ".") { e.preventDefault(); toggleZenMode(); return; }
     if (e.key.toLowerCase() === "k") { e.preventDefault(); openCmdPalette(); return; }
@@ -3810,6 +4125,7 @@ window.addEventListener("keydown", (e) => {
     else if (state.tab === "map" && state.mapAnswered) { e.preventDefault(); loadMapQuestion(); }
     else if (state.tab === "cities" && cityAnswered) { e.preventDefault(); loadCityQuestion(); }
     else if (state.tab === "rivers" && riverAnswered) { e.preventDefault(); loadRiverQuestion(); }
+    else if (state.tab === "seas" && seaAnswered) { e.preventDefault(); loadSeaQuestion(); }
   }
 });
 
@@ -4461,6 +4777,467 @@ function rateRiver(qVal) {
   loadRiverQuestion();
 }
 
+/* === WORLD SEAS MODE === */
+let seasData = Array.isArray(window.SEAS_DATA) ? window.SEAS_DATA : [];
+let seasMapBuilt = false;
+let seasProj = null;
+let seaCam = { tx: 0, ty: 0, k: 1 };
+let currentSea = null;
+let seaAnswered = false;
+let seaExplore = false;
+let seaPlayMode = "type"; // "type" (highlighted sea -> type name) | "find" (click sea on map)
+
+async function ensureSeasLoaded() {
+  if (!seasData.length) {
+    try {
+      const r = await fetch("data/seas.json");
+      if (r.ok) seasData = await r.json();
+    } catch (_) {}
+  }
+  await ensureRiversLoaded();
+}
+
+function getFilteredSeas() {
+  const oc = (document.getElementById("sea-ocean-sel") || {}).value || "ALL";
+  return oc === "ALL" ? seasData : seasData.filter(s => s.ocean === oc);
+}
+
+function clampSeaCam() {
+  seaCam.k = Math.max(1.0, Math.min(20, seaCam.k));
+  const minTx = 1000 - 1000 * seaCam.k - 60;
+  const maxTx = 60;
+  const minTy = 500 - 670 * seaCam.k;
+  const maxTy = 190 * seaCam.k;
+  seaCam.tx = Math.max(minTx, Math.min(maxTx, seaCam.tx));
+  seaCam.ty = Math.max(minTy, Math.min(maxTy, seaCam.ty));
+}
+
+function applySeaTransform() {
+  const vp = document.getElementById("seas-vp");
+  if (!vp) return;
+  clampSeaCam();
+  vp.setAttribute("transform", `translate(${seaCam.tx.toFixed(1)},${seaCam.ty.toFixed(1)}) scale(${seaCam.k.toFixed(4)})`);
+  const rPin = Math.max(0.85, 4.2 / Math.pow(seaCam.k, 0.78));
+  d3.selectAll("#seas-pins circle.sea-pin").attr("r", rPin);
+  d3.selectAll("#seas-overlay .city-label-pop").attr("font-size", (12 / Math.pow(seaCam.k, 0.85)).toFixed(2) + "px");
+}
+
+function zoomSeasMap(factor, svgX = 500, svgY = 250) {
+  const oldK = seaCam.k;
+  const newK = Math.max(1.0, Math.min(20, oldK * factor));
+  const ratio = newK / oldK;
+  seaCam.tx = svgX - (svgX - seaCam.tx) * ratio;
+  seaCam.ty = svgY - (svgY - seaCam.ty) * ratio;
+  seaCam.k = newK;
+  applySeaTransform();
+}
+
+function focusSeaOnMap(sea) {
+  if (!seasProj || !sea) return;
+  const pts = (sea.polygon || [[sea.lon, sea.lat]]).map(p => seasProj(p)).filter(Boolean);
+  if (!pts.length) return;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const spanX = Math.max(38, Math.max(...xs) - Math.min(...xs));
+  const spanY = Math.max(26, Math.max(...ys) - Math.min(...ys));
+  const targetK = Math.max(1.8, Math.min(9.5, Math.min(480 / spanX, 230 / spanY)));
+  seaCam.k = targetK;
+  seaCam.tx = 500 - cx * targetK;
+  seaCam.ty = 235 - cy * targetK;
+  applySeaTransform();
+}
+
+const SEA_OCEAN_VIEW = {
+  "ALL": { lon: 15, lat: 20, k: 1.0 },
+  "Атлантический океан": { lon: -25, lat: 32, k: 1.5 },
+  "Тихий океан": { lon: 138, lat: 10, k: 1.7 },
+  "Индийский океан": { lon: 78, lat: 5, k: 2.0 },
+  "Северный Ледовитый океан": { lon: 55, lat: 72, k: 2.2 },
+  "Бессточный бассейн": { lon: 49, lat: 41, k: 4.5 },
+};
+
+function resetSeasMap() {
+  const oc = (document.getElementById("sea-ocean-sel") || {}).value || "ALL";
+  const v = SEA_OCEAN_VIEW[oc] || SEA_OCEAN_VIEW.ALL;
+  if (oc === "ALL" || !seasProj) {
+    seaCam = { tx: 0, ty: 0, k: 1 };
+    applySeaTransform();
+    return;
+  }
+  const pt = seasProj([v.lon, v.lat]);
+  if (pt) {
+    seaCam.k = v.k;
+    seaCam.tx = 500 - pt[0] * v.k;
+    seaCam.ty = 250 - pt[1] * v.k;
+  }
+  applySeaTransform();
+}
+
+function renderSeasLayer() {
+  const underG = d3.select("#seas-under");
+  const overG = d3.select("#seas-over");
+  const pinsG = d3.select("#seas-pins");
+  const ovG = d3.select("#seas-overlay");
+  if (underG.empty() || !seasProj) return;
+  underG.selectAll("*").remove();
+  overG.selectAll("*").remove();
+  pinsG.selectAll("*").remove();
+  ovG.selectAll("*").remove();
+
+  const list = getFilteredSeas();
+  const spline = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5));
+  const bindEvents = (sel) => {
+    sel.on("click", (ev, d) => {
+      ev.stopPropagation();
+      if (seaExplore) {
+        playTap(600);
+        showSeaOverlay(d, "correct", true);
+        const fb = document.getElementById("sea-fb");
+        document.getElementById("sea-bottom-bar").style.display = "flex";
+        fb.style.display = "block";
+        fb.style.color = "var(--primary)";
+        fb.textContent = `${d.name} (${d.ocean}) — ${(d.area || 0).toLocaleString("ru-RU")} тыс. км², макс. глубина ${(d.maxDepth || 0).toLocaleString("ru-RU")} м`;
+        return;
+      }
+      if (seaPlayMode === "find") onSeaClick(d);
+    })
+    .on("mousemove", (ev, d) => {
+      if (!seaExplore) return;
+      const tip = document.getElementById("sea-tooltip");
+      const stage = document.getElementById("seas-stage").getBoundingClientRect();
+      document.getElementById("st-name").textContent = d.name;
+      document.getElementById("st-sub").textContent = `${d.ocean} · ${(d.area || 0).toLocaleString("ru-RU")} тыс. км²`;
+      tip.style.left = Math.min(stage.width - 230, ev.clientX - stage.left + 16) + "px";
+      tip.style.top = Math.max(10, ev.clientY - stage.top - 52) + "px";
+      tip.classList.add("show");
+    })
+    .on("mouseleave", () => {
+      document.getElementById("sea-tooltip").classList.remove("show");
+    });
+  };
+
+  // Oceanic seas go UNDER land coastlines (pixel-perfect coastline clipping!); inland seas go OVER land
+  const oceanic = list.filter(s => s.ocean !== "Бессточный бассейн");
+  const inland = list.filter(s => s.ocean === "Бессточный бассейн");
+
+  bindEvents(
+    underG.selectAll("path.sea-basin")
+      .data(oceanic, d => d.id)
+      .enter()
+      .append("path")
+      .attr("class", "sea-basin")
+      .attr("data-sid", d => d.id)
+      .attr("d", d => spline((d.polygon || []).map(p => seasProj(p)).filter(Boolean)) || "")
+  );
+  bindEvents(
+    overG.selectAll("path.sea-basin")
+      .data(inland, d => d.id)
+      .enter()
+      .append("path")
+      .attr("class", "sea-basin")
+      .attr("data-sid", d => d.id)
+      .attr("d", d => spline((d.polygon || []).map(p => seasProj(p)).filter(Boolean)) || "")
+  );
+  bindEvents(
+    pinsG.selectAll("circle.sea-pin")
+      .data(list, d => d.id)
+      .enter()
+      .append("circle")
+      .attr("class", "sea-pin")
+      .attr("data-sid", d => d.id)
+      .attr("cx", d => { const p = seasProj([d.lon, d.lat]); return p ? p[0].toFixed(2) : -999; })
+      .attr("cy", d => { const p = seasProj([d.lon, d.lat]); return p ? p[1].toFixed(2) : -999; })
+      .attr("r", 4.2)
+  );
+  applySeaTransform();
+}
+
+function showSeaOverlay(sea, cls, withLabel) {
+  const ovG = d3.select("#seas-overlay");
+  if (!seasProj || !sea) return;
+  const pt = seasProj([sea.lon, sea.lat]);
+  if (!pt) return;
+  const scalePow = Math.pow(seaCam.k, 0.78);
+  const pulseR = Math.max(1.5, 6.5 / scalePow);
+  ovG.append("circle").attr("class", "city-pulse-ring").attr("cx", pt[0]).attr("cy", pt[1]).attr("r", pulseR);
+  if (withLabel) {
+    ovG.append("text")
+      .attr("class", "city-label-pop")
+      .attr("x", pt[0])
+      .attr("y", pt[1] - Math.max(2.5, 9 / scalePow))
+      .attr("text-anchor", "middle")
+      .attr("font-size", (12 / Math.pow(seaCam.k, 0.85)).toFixed(2) + "px")
+      .text(sea.name);
+  }
+  if (cls) {
+    d3.selectAll(`#seas-vp [data-sid="${sea.id}"]`).classed(cls, true);
+  }
+}
+
+function buildSeasMap() {
+  seasMapBuilt = true;
+  const vp = d3.select("#seas-vp");
+  vp.selectAll("*").remove();
+
+  seasProj = d3.geoMercator().rotate([0, 0]).translate([500, 288]).scale(155).precision(0.4);
+  const pg = d3.geoPath(seasProj);
+
+  vp.append("g").attr("id", "seas-under");
+  if (riversCountriesFc) {
+    vp.append("g").attr("id", "seas-land")
+      .selectAll("path.country-path")
+      .data(riversCountriesFc.features)
+      .enter()
+      .append("path")
+      .attr("class", "country-path")
+      .attr("d", pg)
+      .style("pointer-events", "none");
+  }
+  vp.append("g").attr("id", "seas-over");
+  vp.append("g").attr("id", "seas-pins");
+  vp.append("g").attr("id", "seas-overlay");
+
+  const svgNode = document.getElementById("seas-svg");
+  const getCoords = (e) => {
+    const rect = svgNode.getBoundingClientRect();
+    return [(e.clientX - rect.left) / rect.width * 1000, (e.clientY - rect.top) / rect.height * 500];
+  };
+  svgNode.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    if (e.ctrlKey) {
+      const [mx, my] = getCoords(e);
+      zoomSeasMap(Math.exp(-e.deltaY * 0.015), mx, my);
+    } else {
+      seaCam.tx -= e.deltaX * 0.9;
+      seaCam.ty -= e.deltaY * 0.9;
+      applySeaTransform();
+    }
+  }, { passive: false });
+  svgNode.addEventListener("dblclick", (e) => {
+    const [mx, my] = getCoords(e);
+    zoomSeasMap(1.85, mx, my);
+  });
+
+  let drag = false, sx = 0, sy = 0;
+  svgNode.addEventListener("mousedown", (e) => { drag = true; sx = e.clientX; sy = e.clientY; });
+  window.addEventListener("mouseup", () => { drag = false; });
+  window.addEventListener("mousemove", (e) => {
+    if (!drag) return;
+    const rect = svgNode.getBoundingClientRect();
+    seaCam.tx += (e.clientX - sx) * (1000 / rect.width);
+    seaCam.ty += (e.clientY - sy) * (500 / rect.height);
+    sx = e.clientX; sy = e.clientY;
+    applySeaTransform();
+  });
+
+  let tMode = null, tLastX = 0, tLastY = 0, tDist = 0;
+  svgNode.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) { tMode = "pan"; tLastX = e.touches[0].clientX; tLastY = e.touches[0].clientY; }
+    else if (e.touches.length === 2) {
+      tMode = "pinch";
+      tDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    }
+  }, { passive: true });
+  svgNode.addEventListener("touchmove", (e) => {
+    if (e.touches.length === 1 && tMode === "pan") {
+      e.preventDefault();
+      const rect = svgNode.getBoundingClientRect();
+      seaCam.tx += (e.touches[0].clientX - tLastX) * (1000 / rect.width);
+      seaCam.ty += (e.touches[0].clientY - tLastY) * (500 / rect.height);
+      tLastX = e.touches[0].clientX; tLastY = e.touches[0].clientY;
+      applySeaTransform();
+    } else if (e.touches.length === 2) {
+      e.preventDefault();
+      const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      if (tDist > 0 && dist > 0) {
+        const rect = svgNode.getBoundingClientRect();
+        const mx = ((e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left) / rect.width * 1000;
+        const my = ((e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top) / rect.height * 500;
+        zoomSeasMap(dist / tDist, mx, my);
+      }
+      tDist = dist; tMode = "pinch";
+    }
+  }, { passive: false });
+  svgNode.addEventListener("touchend", () => { tMode = null; tDist = 0; }, { passive: true });
+
+  renderSeasLayer();
+}
+
+async function openSeasTab() {
+  await ensureSeasLoaded();
+  if (!seasMapBuilt) buildSeasMap();
+  if (!currentSea) loadSeaQuestion();
+}
+
+function setSeaPlayMode(mode) {
+  playTap(580);
+  seaPlayMode = mode === "find" ? "find" : "type";
+  document.getElementById("btn-smode-type").classList.toggle("active", seaPlayMode === "type");
+  document.getElementById("btn-smode-find").classList.toggle("active", seaPlayMode === "find");
+  loadSeaQuestion();
+}
+
+function toggleSeaExplore() {
+  playTap(580);
+  seaExplore = !seaExplore;
+  document.getElementById("btn-sea-explore").classList.toggle("btn-primary", seaExplore);
+  document.getElementById("sea-tooltip").classList.remove("show");
+  if (seaExplore) {
+    document.getElementById("sea-target-lbl").textContent = "Режим обзора:";
+    document.getElementById("sea-target").textContent = "Наведите или нажмите на море";
+    document.getElementById("sea-input-row").style.display = "none";
+    document.getElementById("sea-next-row").style.display = "none";
+  } else {
+    loadSeaQuestion();
+  }
+}
+
+function onSeaFilterChange() {
+  renderSeasLayer();
+  resetSeasMap();
+  if (!seaExplore) loadSeaQuestion();
+}
+
+function loadSeaQuestion(forcedSea = null) {
+  const pool = getFilteredSeas();
+  if (!pool.length) return;
+  if (!uiPrefs.seaSrs || typeof uiPrefs.seaSrs !== "object") uiPrefs.seaSrs = {};
+  const now = Date.now();
+  let next = forcedSea;
+  if (!next) {
+    const duePool = pool.filter(s => { const k = uiPrefs.seaSrs[s.id]; return k && k.reps > 0 && k.dueAt <= now; });
+    const startedPool = pool.filter(s => { const k = uiPrefs.seaSrs[s.id]; return k && k.reps > 0; });
+    const lim = getDeckLimit("seas");
+    const allowNew = lim === 0 || getDeckDailyUsed("seas") < lim;
+    const pickFrom = duePool.length ? duePool : ((!allowNew && startedPool.length) ? startedPool : pool);
+    next = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+    if (pickFrom.length > 1 && currentSea && next.id === currentSea.id) {
+      next = pickFrom[(pickFrom.indexOf(next) + 1) % pickFrom.length];
+    }
+  }
+  currentSea = next;
+  seaAnswered = false;
+
+  d3.selectAll("#seas-vp [data-sid]").classed("correct", false).classed("wrong", false).classed("ask-glow", false);
+  d3.select("#seas-overlay").selectAll("*").remove();
+
+  const bar = document.getElementById("sea-bottom-bar");
+  const fb = document.getElementById("sea-fb");
+  const inpRow = document.getElementById("sea-input-row");
+  const nextRow = document.getElementById("sea-next-row");
+  const inp = document.getElementById("sea-input");
+
+  fb.style.display = "none";
+  fb.textContent = "";
+  nextRow.style.display = "none";
+  inp.value = "";
+  inp.disabled = false;
+
+  if (seaPlayMode === "type") {
+    document.getElementById("sea-target-lbl").textContent = "Назовите акваторию:";
+    document.getElementById("sea-target").textContent = next.ocean;
+    bar.style.display = "flex";
+    inpRow.style.display = "flex";
+    focusSeaOnMap(next);
+    showSeaOverlay(next, "ask-glow", false);
+    setTimeout(() => inp.focus(), 60);
+  } else {
+    document.getElementById("sea-target-lbl").textContent = "Найдите на карте:";
+    document.getElementById("sea-target").textContent = next.name;
+    bar.style.display = "none";
+    inpRow.style.display = "none";
+  }
+}
+
+function normSeaName(s) {
+  return (s || "").toLowerCase().replace(/ё/g, "е").replace(/\b(море|залив)\b/g, "").replace(/[^а-яa-z0-9]/g, "");
+}
+
+function onSeaClick(clicked) {
+  if (seaAnswered || !currentSea) return;
+  const ok = clicked.id === currentSea.id;
+  if (!ok) showSeaOverlay(clicked, "wrong", true);
+  finishSeaAnswer(ok, ok ? null : clicked);
+}
+
+function submitSeaTyping() {
+  if (seaAnswered || !currentSea) return;
+  const val = (document.getElementById("sea-input").value || "").trim();
+  if (!val) return;
+  const userN = normSeaName(val);
+  const valid = [currentSea.name, ...(currentSea.aliases || [])].map(normSeaName);
+  const ok = valid.includes(userN);
+  finishSeaAnswer(ok, null);
+}
+
+function seaHint() {
+  if (seaAnswered || !currentSea) return;
+  playTap(520);
+  const bar = document.getElementById("sea-bottom-bar");
+  const fb = document.getElementById("sea-fb");
+  bar.style.display = "flex";
+  fb.style.display = "block";
+  fb.style.color = "var(--amber)";
+  if (seaPlayMode === "find") {
+    focusSeaOnMap(currentSea);
+    fb.textContent = `Подсказка: ${currentSea.ocean}, площадь ~${(currentSea.area || 0).toLocaleString("ru-RU")} тыс. км² (карта приближена)`;
+  } else {
+    fb.textContent = `Подсказка: начинается на «${currentSea.name[0]}», площадь ~${(currentSea.area || 0).toLocaleString("ru-RU")} тыс. км², макс. глубина ${currentSea.maxDepth} м`;
+  }
+}
+
+function seaReveal() {
+  if (seaAnswered || !currentSea) return;
+  focusSeaOnMap(currentSea);
+  finishSeaAnswer(false, null);
+}
+
+function finishSeaAnswer(ok, wrongClicked) {
+  seaAnswered = true;
+  playSfx(ok);
+  recordActivityTick();
+  showSeaOverlay(currentSea, "correct", true);
+  const bar = document.getElementById("sea-bottom-bar");
+  const fb = document.getElementById("sea-fb");
+  bar.style.display = "flex";
+  fb.style.display = "block";
+  fb.style.color = ok ? "var(--emerald)" : "var(--rose)";
+  const wrongTxt = wrongClicked ? `Вы выбрали: ${wrongClicked.name}. ` : "";
+  fb.textContent = `${ok ? "Верно!" : wrongTxt + "Ответ:"} ${currentSea.name} (${currentSea.ocean}) · ${(currentSea.area || 0).toLocaleString("ru-RU")} тыс. км², до ${currentSea.maxDepth} м`;
+  document.getElementById("sea-input").disabled = true;
+  document.getElementById("sea-next-row").style.display = "flex";
+}
+
+function rateSea(qVal) {
+  if (!currentSea) return;
+  playTap(480 + qVal * 95);
+  if (!uiPrefs.seaSrs) uiPrefs.seaSrs = {};
+  const prev = uiPrefs.seaSrs[currentSea.id] || { reps: 0, interval: 0 };
+  if (prev.reps === 0) incDeckDailyUsed("seas");
+  const nextReps = qVal === 1 ? 0 : prev.reps + 1;
+  const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * (qVal === 4 ? 2.5 : 1.8)));
+  uiPrefs.seaSrs[currentSea.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
+  persistUiPrefs();
+  loadSeaQuestion();
+}
+
+function openSeaFromAtlas(id) {
+  playTap(600);
+  const s = seasData.find(x => x.id === id);
+  if (!s) return;
+  seaExplore = false;
+  document.getElementById("btn-sea-explore").classList.remove("btn-primary");
+  document.getElementById("sea-ocean-sel").value = "ALL";
+  switchTab("seas");
+  setTimeout(async () => {
+    await ensureSeasLoaded();
+    if (!seasMapBuilt) buildSeasMap();
+    renderSeasLayer();
+    loadSeaQuestion(s);
+  }, 60);
+}
+
 (async function init() {
   setTimeout(() => {
     const sp = document.getElementById("splash-screen");
@@ -4497,6 +5274,7 @@ function rateRiver(qVal) {
   refreshTelemetry();
   loadQuizQuestion();
   ensureCitiesLoaded();
+  ensureSeasLoaded();
   setTimeout(() => checkGitHubReleaseUpdate(false), 3800);
   setTimeout(() => {
     const sp = document.getElementById("splash-screen");
