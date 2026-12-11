@@ -273,6 +273,72 @@
     font-weight: 700;
     box-shadow: var(--shadow-pill);
   }
+  .nav-group-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-chevron {
+    width: 12px;
+    height: 12px;
+    opacity: 0.72;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+    flex-shrink: 0;
+  }
+  .nav-group-btn.menu-open .nav-chevron {
+    transform: rotate(180deg);
+    opacity: 1;
+  }
+  .nav-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border-strong);
+    opacity: 0.55;
+    margin: 0 3px;
+    flex-shrink: 0;
+  }
+  .nav-group-popover {
+    width: 232px;
+    padding: 8px;
+    gap: 4px;
+  }
+  .nav-sub-item {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    border-radius: 12px;
+    padding: 9px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    transition: all 0.14s ease;
+  }
+  .nav-sub-item:hover {
+    background: var(--surface-hover);
+    border-color: var(--border);
+  }
+  .nav-sub-item.active {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    border-color: color-mix(in srgb, var(--primary) 42%, transparent);
+    color: var(--primary);
+  }
+  .nav-sub-title {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .nav-sub-meta {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .nav-sub-item.active .nav-sub-meta {
+    color: var(--primary);
+    opacity: 0.85;
+  }
 
   :root {
     --glass-alpha: 84%;
@@ -1375,15 +1441,17 @@
     </div>
   </div>
   <nav class="nav-pills">
-    <button class="nav-btn active" data-tab="capital">Столицы</button>
-    <button class="nav-btn" data-tab="flag">Флаги</button>
-    <button class="nav-btn" data-tab="map">Карта</button>
-    <button class="nav-btn" data-tab="cities">Города</button>
-    <button class="nav-btn" data-tab="rivers">Реки</button>
-    <button class="nav-btn" data-tab="seas">Моря</button>
-    <button class="nav-btn" data-tab="mountains">Горы</button>
-    <button class="nav-btn" data-tab="srs">Прогресс</button>
-    <button class="nav-btn" data-tab="atlas">Справочник</button>
+    <button class="nav-btn nav-group-btn active" id="nav-grp-political" onclick="toggleNavGroupPopover(event, 'political')">
+      <span id="nav-grp-political-lbl">Страны · Столицы</span>
+      <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <button class="nav-btn nav-group-btn" id="nav-grp-nature" onclick="toggleNavGroupPopover(event, 'nature')">
+      <span id="nav-grp-nature-lbl">Природа</span>
+      <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <span class="nav-sep"></span>
+    <button class="nav-btn nav-direct-btn" data-tab="srs" onclick="switchTab('srs')">Прогресс</button>
+    <button class="nav-btn nav-direct-btn" data-tab="atlas" onclick="switchTab('atlas')">Справочник</button>
   </nav>
   <div class="header-actions">
     <button class="btn btn-dots" id="btn-appear" onclick="toggleAppearPopover(event)" title="Меню и вид">
@@ -1395,6 +1463,8 @@
     </button>
   </div>
 </header>
+
+<div class="appear-popover nav-group-popover" id="nav-group-popover" onclick="event.stopPropagation()"></div>
 
 <div class="appear-popover" id="filter-popover" style="right: 26px; top: 132px; width: 270px;" onclick="event.stopPropagation()">
   <div id="fp-country-sec" style="display:flex;flex-direction:column;gap:8px;">
@@ -2060,22 +2130,119 @@ function openUpdates() {
   checkGitHubReleaseUpdate(true);
 }
 
+const NAV_GROUPS = {
+  political: {
+    baseLabel: "Страны",
+    btnId: "nav-grp-political",
+    lblId: "nav-grp-political-lbl",
+    items: [
+      { tab: "capital", short: "Столицы", title: "Столицы", meta: "195 стран" },
+      { tab: "flag", short: "Флаги", title: "Флаги", meta: "195 флагов" },
+      { tab: "map", short: "Карта", title: "Карта и глобус", meta: "195 стран" },
+      { tab: "cities", short: "Города", title: "Города мира", meta: "527 городов" },
+    ],
+  },
+  nature: {
+    baseLabel: "Природа",
+    btnId: "nav-grp-nature",
+    lblId: "nav-grp-nature-lbl",
+    items: [
+      { tab: "rivers", short: "Реки", title: "Реки мира", meta: "97 рек" },
+      { tab: "seas", short: "Моря", title: "Моря и заливы", meta: "97 акваторий" },
+      { tab: "mountains", short: "Горы", title: "Горные массивы", meta: "68 систем" },
+    ],
+  },
+};
+let openNavGroupKey = null;
+
+function updateNavGroupingUI() {
+  Object.entries(NAV_GROUPS).forEach(([gKey, grp]) => {
+    const btn = document.getElementById(grp.btnId);
+    const lbl = document.getElementById(grp.lblId);
+    const activeItem = grp.items.find(it => it.tab === state.tab);
+    if (btn) {
+      btn.classList.toggle("active", !!activeItem);
+      btn.classList.toggle("menu-open", openNavGroupKey === gKey);
+    }
+    if (lbl) {
+      lbl.textContent = activeItem ? `${grp.baseLabel} · ${activeItem.short}` : grp.baseLabel;
+    }
+  });
+  document.querySelectorAll(".nav-direct-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === state.tab);
+  });
+}
+
+function toggleNavGroupPopover(e, gKey) {
+  e.stopPropagation();
+  playTap(540);
+  const p1 = document.getElementById("appear-popover");
+  const p2 = document.getElementById("filter-popover");
+  const pNav = document.getElementById("nav-group-popover");
+  if (p1) p1.classList.remove("open");
+  if (p2) p2.classList.remove("open");
+  if (!pNav) return;
+
+  if (pNav.classList.contains("open") && openNavGroupKey === gKey) {
+    pNav.classList.remove("open");
+    openNavGroupKey = null;
+    updateNavGroupingUI();
+    return;
+  }
+
+  const grp = NAV_GROUPS[gKey];
+  if (!grp) return;
+  openNavGroupKey = gKey;
+  pNav.innerHTML = grp.items.map(it => `
+    <button class="nav-sub-item ${state.tab === it.tab ? 'active' : ''}" onclick="switchTab('${it.tab}')">
+      <span class="nav-sub-title">${it.title}</span>
+      <span class="nav-sub-meta">${it.meta}</span>
+    </button>
+  `).join("");
+
+  const btn = document.getElementById(grp.btnId);
+  if (btn && window.innerWidth > 768) {
+    const rect = btn.getBoundingClientRect();
+    const popW = 232;
+    const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left + rect.width / 2 - popW / 2));
+    pNav.style.top = (rect.bottom + 10) + "px";
+    pNav.style.left = left + "px";
+    pNav.style.right = "auto";
+  } else {
+    pNav.style.left = "";
+    pNav.style.right = "";
+    pNav.style.top = "";
+  }
+  pNav.classList.add("open");
+  updateNavGroupingUI();
+}
+
 function closePop() {
   const p1 = document.getElementById("appear-popover");
   const p2 = document.getElementById("filter-popover");
+  const p3 = document.getElementById("nav-group-popover");
   if (p1) p1.classList.remove("open");
   if (p2) p2.classList.remove("open");
+  if (p3) p3.classList.remove("open");
+  if (openNavGroupKey) {
+    openNavGroupKey = null;
+    updateNavGroupingUI();
+  }
 }
 function toggleAppearPopover(e) {
   e.stopPropagation();
   const p2 = document.getElementById("filter-popover");
+  const p3 = document.getElementById("nav-group-popover");
   if (p2) p2.classList.remove("open");
+  if (p3) { p3.classList.remove("open"); openNavGroupKey = null; updateNavGroupingUI(); }
   document.getElementById("appear-popover").classList.toggle("open");
 }
 function toggleFilterPopover(e, forcedDeck) {
   e.stopPropagation();
   const p1 = document.getElementById("appear-popover");
+  const p3 = document.getElementById("nav-group-popover");
   if (p1) p1.classList.remove("open");
+  if (p3) { p3.classList.remove("open"); openNavGroupKey = null; updateNavGroupingUI(); }
   const pop = document.getElementById("filter-popover");
   const deck = forcedDeck || (["capital", "flag", "map", "cities", "rivers", "seas", "mountains"].includes(state.tab) ? state.tab : "capital");
   const isCountryDeck = (deck === "capital" || deck === "flag" || deck === "map");
@@ -2564,19 +2731,15 @@ function renderRegions() {
   updateFilterChip();
 }
 
-document.querySelectorAll(".nav-btn").forEach(btn => {
-  btn.onclick = () => switchTab(btn.dataset.tab);
-});
-
 function switchTab(tab) {
   playTap(560);
-  closePop();
   state.tab = tab;
+  closePop();
   if (["capital", "flag", "map", "cities", "rivers", "seas", "mountains"].includes(tab)) {
     activeLimitDeck = tab;
     updateFilterChip();
   }
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  updateNavGroupingUI();
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   if (tab === "capital" || tab === "flag") {
     document.getElementById("view-quiz").classList.add("active");
