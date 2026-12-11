@@ -2099,27 +2099,64 @@ function showUpdateBanner(tag, url, assetName) {
   `;
 }
 
+function compareSemver(a, b) {
+  const pa = String(a || "").replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
+  const pb = String(b || "").replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const da = pa[i] || 0, db = pb[i] || 0;
+    if (da > db) return 1;
+    if (da < db) return -1;
+  }
+  return 0;
+}
+
 async function checkGitHubReleaseUpdate(manual = false) {
   try {
+    let tag = "";
+    let assets = [];
+    let htmlUrl = "https://github.com/kspodr-source/geomaster-cpp/releases/latest";
+
     const res = await fetch(GH_RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
-    if (!res.ok) return;
-    const rel = await res.json();
-    const tag = (rel.tag_name || "").trim();
+    if (res.ok) {
+      const rel = await res.json();
+      tag = (rel.tag_name || "").trim();
+      assets = Array.isArray(rel.assets) ? rel.assets : [];
+      htmlUrl = rel.html_url || htmlUrl;
+    } else {
+      // Fallback via redirect URL (immune to GitHub API 60 req/hr rate limit)
+      const r2 = await fetch(htmlUrl, { method: "GET" });
+      const m = (r2.url || "").match(/\/releases\/tag\/([^/?#]+)/);
+      if (m) tag = decodeURIComponent(m[1]).trim();
+    }
+
     const latestVer = tag.replace(/^v/i, "");
     if (!latestVer) return;
     const seen = localStorage.getItem("gm_seen_release") || "";
-    const isNewer = latestVer !== APP_VERSION && (manual || seen !== tag);
+    const isNewer = compareSemver(latestVer, APP_VERSION) > 0 && (manual || seen !== tag);
     if (!isNewer) return;
 
     const ua = navigator.userAgent || "";
     const isAndroid = /Android/i.test(ua);
     const isWin = /Windows/i.test(ua);
-    const assets = Array.isArray(rel.assets) ? rel.assets : [];
-    let match = null;
-    if (isAndroid) match = assets.find(a => /\.apk$/i.test(a.name));
-    else if (isWin) match = assets.find(a => /windows.*\.zip$|\.exe$/i.test(a.name));
-    const url = (match && match.browser_download_url) || rel.html_url;
-    const assetName = (match && match.name) || tag;
+    let url = htmlUrl;
+    let assetName = tag;
+
+    if (assets.length) {
+      let match = null;
+      if (isAndroid) match = assets.find(a => /\.apk$/i.test(a.name));
+      else if (isWin) match = assets.find(a => /windows.*\.zip$|\.exe$/i.test(a.name));
+      else match = assets.find(a => /\.dmg$/i.test(a.name));
+      if (match && match.browser_download_url) {
+        url = match.browser_download_url;
+        assetName = match.name;
+      }
+    } else if (tag) {
+      const dlBase = `https://github.com/kspodr-source/geomaster-cpp/releases/download/${encodeURIComponent(tag)}`;
+      if (isAndroid) { url = `${dlBase}/GeoMaster-Android.apk`; assetName = "GeoMaster-Android.apk"; }
+      else if (isWin) { url = `${dlBase}/GeoMaster-Windows.zip`; assetName = "GeoMaster-Windows.zip"; }
+      else { url = `${dlBase}/GeoMaster-macOS.dmg`; assetName = "GeoMaster-macOS.dmg"; }
+    }
     if (url) showUpdateBanner(tag, url, assetName);
   } catch (_) {}
 }
