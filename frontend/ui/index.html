@@ -786,69 +786,79 @@
   }
   #view-map.active > *, #view-rivers.active > *, #view-cities.active > *, #view-seas.active > *, #view-mountains.active > * { pointer-events: auto; }
   .mnt-region {
-    fill: rgba(180, 83, 9, 0.24);
-    stroke: rgba(180, 83, 9, 0.62);
-    stroke-width: 1.3;
+    fill: rgba(180, 83, 9, 0.26);
+    stroke: rgba(146, 64, 14, 0.88);
+    stroke-width: 1.65;
+    stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
     cursor: pointer;
     transition: fill 0.16s ease, stroke 0.16s ease;
   }
   [data-theme="nordic"] .mnt-region,
   [data-theme="geopulse"] .mnt-region {
-    fill: rgba(245, 158, 11, 0.22);
-    stroke: rgba(251, 191, 36, 0.58);
+    fill: rgba(245, 158, 11, 0.24);
+    stroke: rgba(251, 191, 36, 0.86);
   }
   .mnt-region:hover {
     fill: rgba(217, 119, 6, 0.44);
-    stroke: #b45309;
+    stroke: #92400e;
+    stroke-width: 2.1;
   }
   [data-theme="nordic"] .mnt-region:hover,
   [data-theme="geopulse"] .mnt-region:hover {
     fill: rgba(245, 158, 11, 0.42);
-    stroke: #fbbf24;
+    stroke: #fde047;
   }
   .mnt-core {
-    fill: rgba(146, 64, 14, 0.24);
-    stroke: none;
+    fill: rgba(146, 64, 14, 0.28);
+    stroke: rgba(120, 53, 15, 0.44);
+    stroke-width: 0.9;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
     pointer-events: none;
-    transition: fill 0.16s ease;
+    transition: fill 0.16s ease, stroke 0.16s ease;
   }
   [data-theme="nordic"] .mnt-core,
   [data-theme="geopulse"] .mnt-core {
-    fill: rgba(251, 191, 36, 0.24);
+    fill: rgba(251, 191, 36, 0.26);
+    stroke: rgba(253, 224, 71, 0.40);
   }
   .mnt-region.ask-glow {
     fill: rgba(217, 119, 6, 0.48) !important;
-    stroke: #b45309 !important;
-    stroke-width: 2.1 !important;
+    stroke: #92400e !important;
+    stroke-width: 2.5 !important;
   }
   [data-theme="nordic"] .mnt-region.ask-glow,
   [data-theme="geopulse"] .mnt-region.ask-glow {
     fill: rgba(245, 158, 11, 0.46) !important;
-    stroke: #fbbf24 !important;
+    stroke: #fde047 !important;
   }
   .mnt-core.ask-glow {
-    fill: rgba(146, 64, 14, 0.38) !important;
+    fill: rgba(146, 64, 14, 0.40) !important;
+    stroke: rgba(120, 53, 15, 0.65) !important;
   }
   [data-theme="nordic"] .mnt-core.ask-glow,
   [data-theme="geopulse"] .mnt-core.ask-glow {
-    fill: rgba(251, 191, 36, 0.36) !important;
+    fill: rgba(251, 191, 36, 0.38) !important;
+    stroke: rgba(253, 224, 71, 0.65) !important;
   }
   .mnt-region.correct {
     fill: rgba(16, 185, 129, 0.48) !important;
     stroke: var(--emerald) !important;
-    stroke-width: 2.2 !important;
+    stroke-width: 2.4 !important;
   }
   .mnt-core.correct {
     fill: rgba(5, 150, 105, 0.36) !important;
+    stroke: rgba(5, 150, 105, 0.55) !important;
   }
   .mnt-region.wrong {
     fill: rgba(244, 63, 94, 0.44) !important;
     stroke: var(--rose) !important;
-    stroke-width: 2 !important;
+    stroke-width: 2.2 !important;
   }
   .mnt-core.wrong {
     fill: rgba(225, 29, 72, 0.34) !important;
+    stroke: rgba(225, 29, 72, 0.52) !important;
   }
   .mnt-pin {
     fill: #d97706;
@@ -862,31 +872,48 @@
   .mnt-pin.correct { fill: var(--emerald) !important; }
   .mnt-pin.wrong { fill: var(--rose) !important; }
   .sea-basin {
-    fill: rgba(14, 165, 233, 0.22);
-    stroke: rgba(14, 165, 233, 0.45);
-    stroke-width: 1.2;
+    fill: rgba(14, 165, 233, 0.24);
+    stroke: rgba(2, 132, 199, 0.82);
+    stroke-width: 1.55;
+    stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
     cursor: pointer;
     transition: fill 0.16s ease, stroke 0.16s ease;
   }
+  [data-theme="nordic"] .sea-basin,
+  [data-theme="geopulse"] .sea-basin {
+    fill: rgba(56, 189, 248, 0.22);
+    stroke: rgba(56, 189, 248, 0.85);
+  }
   .sea-basin:hover {
     fill: rgba(14, 165, 233, 0.42);
-    stroke: #0284c7;
+    stroke: #0369a1;
+    stroke-width: 2.0;
+  }
+  [data-theme="nordic"] .sea-basin:hover,
+  [data-theme="geopulse"] .sea-basin:hover {
+    fill: rgba(56, 189, 248, 0.38);
+    stroke: #7dd3fc;
   }
   .sea-basin.ask-glow {
-    fill: rgba(6, 182, 212, 0.56) !important;
-    stroke: #0284c7 !important;
-    stroke-width: 2.2 !important;
+    fill: rgba(6, 182, 212, 0.50) !important;
+    stroke: #0369a1 !important;
+    stroke-width: 2.5 !important;
+  }
+  [data-theme="nordic"] .sea-basin.ask-glow,
+  [data-theme="geopulse"] .sea-basin.ask-glow {
+    fill: rgba(34, 211, 238, 0.46) !important;
+    stroke: #38bdf8 !important;
   }
   .sea-basin.correct {
-    fill: rgba(16, 185, 129, 0.56) !important;
+    fill: rgba(16, 185, 129, 0.52) !important;
     stroke: var(--emerald) !important;
-    stroke-width: 2.2 !important;
+    stroke-width: 2.5 !important;
   }
   .sea-basin.wrong {
-    fill: rgba(244, 63, 94, 0.48) !important;
+    fill: rgba(244, 63, 94, 0.46) !important;
     stroke: var(--rose) !important;
-    stroke-width: 2 !important;
+    stroke-width: 2.3 !important;
   }
   .sea-pin {
     fill: #0284c7;
@@ -987,12 +1014,24 @@
     stroke: #38bdf8;
     stroke-linecap: round;
     stroke-linejoin: round;
-    opacity: 0.28;
-    filter: blur(3px);
+    opacity: 0.20;
+    filter: blur(2px);
+    pointer-events: none;
+  }
+  .river-bank {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.86);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  [data-theme="nordic"] .river-bank,
+  [data-theme="geopulse"] .river-bank {
+    stroke: rgba(7, 16, 33, 0.86);
   }
   .river-line {
     fill: none;
-    stroke: #0369a1;
+    stroke: #025e94;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
@@ -1003,6 +1042,7 @@
     stroke-linejoin: round;
     stroke-dasharray: 8 18;
     animation: riverFlow 2.6s linear infinite;
+    pointer-events: none;
   }
   @keyframes riverFlow {
     from { stroke-dashoffset: 26; }
@@ -1010,7 +1050,7 @@
   }
   [data-theme="nordic"] .river-line,
   [data-theme="geopulse"] .river-line {
-    stroke: #0ea5e9;
+    stroke: #38bdf8;
   }
   header { position: relative; z-index: 40; }
   .map-top {
@@ -2807,7 +2847,7 @@ const NAV_GROUPS = {
     items: [
       { tab: "capital", short: "Столицы", title: "Столицы", meta: "195 стран" },
       { tab: "flag", short: "Флаги", title: "Флаги", meta: "195 флагов" },
-      { tab: "map", short: "Карта", title: "Карта и глобус", meta: "195 стран" },
+      { tab: "map", short: "По карте", pillLabel: "Страны по карте", title: "Страны по карте", meta: "195 стран" },
       { tab: "cities", short: "Города", title: "Города мира", meta: "527 городов" },
     ],
   },
@@ -2854,7 +2894,7 @@ function updateNavGroupingUI() {
       btn.classList.toggle("menu-open", openNavGroupKey === gKey);
     }
     if (lbl) {
-      lbl.textContent = activeItem ? `${grp.baseLabel} · ${activeItem.short}` : grp.baseLabel;
+      lbl.textContent = activeItem ? (activeItem.pillLabel || `${grp.baseLabel} · ${activeItem.short}`) : grp.baseLabel;
     }
     const mobBtn = document.getElementById("mob-nav-" + gKey);
     const mobLbl = document.getElementById("mob-nav-" + gKey + "-lbl");
@@ -3136,7 +3176,7 @@ function toggleSfx() {
 const LIMIT_DECKS = [
   ["capital", "Столицы"],
   ["flag", "Флаги"],
-  ["map", "Карта"],
+  ["map", "Страны по карте"],
   ["cities", "Города"],
   ["rivers", "Реки"],
   ["seas", "Моря"],
@@ -5222,11 +5262,83 @@ function getMergedLandGeo() {
   return mergedLandGeo;
 }
 
+function getItemPolys(item) {
+  if (!item) return [];
+  if (item.polygons && item.polygons.length) return item.polygons;
+  if (item.polygon && item.polygon.length >= 3) return [item.polygon];
+  return [];
+}
+function getItemCores(item) {
+  if (!item) return [];
+  if (item.cores && item.cores.length) return item.cores;
+  if (item.core && item.core.length >= 3) return [item.core];
+  return [];
+}
+function getSafeExtentCoords(item, fallbackCoords) {
+  const polys = getItemPolys(item);
+  if (!polys.length) return fallbackCoords || (item ? [[item.lon, item.lat]] : []);
+  const all = polys.flat();
+  let minLo = 999, maxLo = -999;
+  for (let i = 0; i < all.length; i++) {
+    if (all[i][0] < minLo) minLo = all[i][0];
+    if (all[i][0] > maxLo) maxLo = all[i][0];
+  }
+  return (maxLo - minLo > 180) ? polys[0] : all;
+}
+function buildClosedPolySvgPath(pts) {
+  if (!pts || pts.length < 3) return "";
+  const gen = pts.length >= 20
+    ? d3.line().curve(d3.curveLinearClosed)
+    : d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5));
+  return gen(pts) || "";
+}
+function buildMultiPolySvgPath(rings, projFn) {
+  let out = "";
+  for (let i = 0; i < rings.length; i++) {
+    const pts = rings[i].map(p => projFn(p)).filter(Boolean);
+    const d = buildClosedPolySvgPath(pts);
+    if (d) out += (out ? " " : "") + d;
+  }
+  return out;
+}
+function drawTaperedSvgRiver(holder, pts, opts = {}) {
+  const isDense = pts.length >= 16;
+  const lineGen = isDense ? d3.line().curve(d3.curveLinear) : d3.line().curve(d3.curveCatmullRom.alpha(0.5));
+  const fullD = lineGen(pts);
+  const wMin = opts.wMin || 1.65;
+  const wSpan = opts.wSpan || 3.6;
+  const bankPad = opts.bankPad || 2.3;
+  holder.append("path").attr("class", "river-glow").attr("d", fullD).attr("stroke-width", opts.glowW || 9.5);
+  const bands = Math.min(10, Math.max(1, pts.length - 1));
+  const segCount = pts.length - 1;
+  for (let b = 0; b < bands; b++) {
+    const i0 = Math.floor((b / bands) * segCount);
+    const i1 = b === bands - 1 ? segCount : Math.max(i0 + 1, Math.floor(((b + 1) / bands) * segCount));
+    const t = (b + 0.5) / bands;
+    const w = wMin + Math.pow(t, 0.85) * wSpan;
+    const segD = lineGen(pts.slice(i0, i1 + 1));
+    if (segD) {
+      holder.append("path").attr("class", "river-bank").attr("d", segD).attr("stroke-width", (w + bankPad).toFixed(2));
+    }
+  }
+  for (let b = 0; b < bands; b++) {
+    const i0 = Math.floor((b / bands) * segCount);
+    const i1 = b === bands - 1 ? segCount : Math.max(i0 + 1, Math.floor(((b + 1) / bands) * segCount));
+    const t = (b + 0.5) / bands;
+    const w = wMin + Math.pow(t, 0.85) * wSpan;
+    const segD = lineGen(pts.slice(i0, i1 + 1));
+    if (segD) {
+      holder.append("path").attr("class", "river-line").attr("d", segD).attr("stroke-width", w.toFixed(2));
+    }
+  }
+  holder.append("path").attr("class", "river-sheen").attr("d", fullD).attr("stroke-width", opts.sheenW || 1.15);
+}
+
 function renderMountainMiniMap(mnt) {
   const svg = d3.select("#am-river-svg");
   svg.selectAll("*").remove();
   if (!riversCountriesFc || !mnt) return;
-  const ringSrc = mnt.polygon || mnt.coords || [];
+  const ringSrc = getSafeExtentCoords(mnt, mnt.coords);
   if (ringSrc.length < 2) return;
   const lons = ringSrc.map(p => p[0]);
   const lats = ringSrc.map(p => p[1]);
@@ -5262,14 +5374,13 @@ function renderMountainMiniMap(mnt) {
     areaHolder = svg.append("g").attr("clip-path", "url(#am-mnt-land-clip)");
   }
 
-  const closedSpline = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5));
-  const polyPts = (mnt.polygon || []).map(p => proj(p)).filter(Boolean);
-  if (polyPts.length >= 3) {
-    areaHolder.append("path").attr("class", "mnt-region ask-glow").attr("d", closedSpline(polyPts));
+  const polyD = buildMultiPolySvgPath(getItemPolys(mnt), proj);
+  if (polyD) {
+    areaHolder.append("path").attr("class", "mnt-region ask-glow").attr("d", polyD);
   }
-  const corePts = (mnt.core || []).map(p => proj(p)).filter(Boolean);
-  if (corePts.length >= 3) {
-    areaHolder.append("path").attr("class", "mnt-core ask-glow").attr("d", closedSpline(corePts));
+  const coreD = buildMultiPolySvgPath(getItemCores(mnt), proj);
+  if (coreD) {
+    areaHolder.append("path").attr("class", "mnt-core ask-glow").attr("d", coreD);
   }
 
   const cPt = proj([mnt.lon, mnt.lat]);
@@ -5413,9 +5524,12 @@ function sortAtlasSeas(col) {
 function renderSeaMiniMap(sea) {
   const svg = d3.select("#am-river-svg");
   svg.selectAll("*").remove();
-  if (!riversCountriesFc || !sea || !sea.polygon) return;
-  const lons = sea.polygon.map(p => p[0]);
-  const lats = sea.polygon.map(p => p[1]);
+  if (!riversCountriesFc || !sea) return;
+  const polys = getItemPolys(sea);
+  if (!polys.length) return;
+  const extentCoords = getSafeExtentCoords(sea);
+  const lons = extentCoords.map(p => p[0]);
+  const lats = extentCoords.map(p => p[1]);
   const padLon = Math.max(8, (Math.max(...lons) - Math.min(...lons)) * 0.65);
   const padLat = Math.max(5.5, (Math.max(...lats) - Math.min(...lats)) * 0.65);
   const box = {
@@ -5431,8 +5545,7 @@ function renderSeaMiniMap(sea) {
   const proj = d3.geoMercator().fitExtent([[14, 14], [354, 181]], box);
   const pg = d3.geoPath(proj);
   const isInland = sea.ocean === "Бессточный бассейн";
-  const ringPts = sea.polygon.map(p => proj(p)).filter(Boolean);
-  const polyD = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5))(ringPts);
+  const polyD = buildMultiPolySvgPath(polys, proj);
 
   if (!isInland && polyD) {
     svg.append("path").attr("class", "sea-basin ask-glow").attr("d", polyD);
@@ -5786,18 +5899,7 @@ function renderRiverMiniMap(river) {
   const rawPts = river.coords.map(c => proj(c)).filter(Boolean);
   if (rawPts.length < 2) return;
   const pts = buildOrganicRiverPoints(rawPts, river.id || river.name);
-  const spline = d3.line().curve(d3.curveCatmullRom.alpha(0.5));
-  const fullD = spline(pts);
-  svg.append("path").attr("class", "river-glow").attr("d", fullD).attr("stroke-width", 9);
-  const segs = Math.max(1, pts.length - 1);
-  for (let i = 0; i < segs; i++) {
-    const t = i / segs;
-    const w = 1.4 + Math.pow(t, 0.85) * 3.4;
-    const sub = pts.slice(Math.max(0, i - 1), Math.min(pts.length, i + 3));
-    const segD = d3.line().curve(d3.curveCatmullRom.alpha(0.5))(pts.slice(i, i + 2));
-    svg.append("path").attr("class", "river-line").attr("d", i === 0 || i === segs - 1 ? segD : spline(sub)).attr("stroke-width", w.toFixed(2));
-  }
-  svg.append("path").attr("class", "river-sheen").attr("d", fullD).attr("stroke-width", 1.1);
+  drawTaperedSvgRiver(svg, pts, { wMin: 1.5, wSpan: 3.1, bankPad: 2.0, glowW: 8.5, sheenW: 1.05 });
   const src = pts[0], mouth = pts[pts.length - 1];
   svg.append("circle").attr("cx", src[0]).attr("cy", src[1]).attr("r", 2.8).attr("fill", "#e0f2fe").attr("stroke", "#0369a1").attr("stroke-width", 1.2);
   svg.append("circle").attr("cx", mouth[0]).attr("cy", mouth[1]).attr("r", 5.5).attr("fill", "rgba(56,189,248,0.32)");
@@ -6004,7 +6106,7 @@ function renderCmdResults() {
   const actions = [
     { label: "Открыть Столицы", run: () => switchTab("capital") },
     { label: "Открыть Флаги", run: () => switchTab("flag") },
-    { label: "Открыть 3D-глобус", run: () => switchTab("map") },
+    { label: "Открыть Страны по карте", run: () => switchTab("map") },
     { label: "Открыть Города на карте", run: () => switchTab("cities") },
     { label: "Открыть Реки мира", run: () => switchTab("rivers") },
     { label: "Открыть Моря мира", run: () => switchTab("seas") },
@@ -6611,6 +6713,8 @@ async function ensureRiversLoaded() {
 }
 
 function buildOrganicRiverPoints(projectedPts, seedStr) {
+  // Authentic Natural Earth 10m river polylines already have real meanders; skip synthetic jitter
+  if (!projectedPts || projectedPts.length >= 12) return projectedPts || [];
   let h = 2166136261;
   for (let i = 0; i < seedStr.length; i++) {
     h ^= seedStr.charCodeAt(i);
@@ -6673,27 +6777,7 @@ function renderRiverOnMap(river) {
   const rawPts = river.coords.map(c => proj(c)).filter(Boolean);
   if (rawPts.length < 2) return;
   const pts = buildOrganicRiverPoints(rawPts, river.id || river.name);
-  const spline = d3.line().curve(d3.curveCatmullRom.alpha(0.5));
-  const fullD = spline(pts);
-
-  // Soft outer valley/water glow
-  vp.append("path").attr("class", "river-glow").attr("d", fullD).attr("stroke-width", 11);
-
-  // Tapered realistic river width from source (thin) to mouth (wide)
-  const segCount = Math.max(1, pts.length - 1);
-  for (let i = 0; i < segCount; i++) {
-    const t = i / segCount;
-    const w = 1.5 + Math.pow(t, 0.85) * 4.2;
-    const subPts = pts.slice(Math.max(0, i - 1), Math.min(pts.length, i + 3));
-    const segD = d3.line().curve(d3.curveCatmullRom.alpha(0.5))(pts.slice(i, i + 2));
-    vp.append("path")
-      .attr("class", "river-line")
-      .attr("d", i === 0 || i === segCount - 1 ? segD : spline(subPts))
-      .attr("stroke-width", w.toFixed(2));
-  }
-
-  // Flowing water sheen (shows direction from source -> mouth)
-  vp.append("path").attr("class", "river-sheen").attr("d", fullD).attr("stroke-width", 1.25);
+  drawTaperedSvgRiver(vp, pts, { wMin: 1.75, wSpan: 3.8, bankPad: 2.4, glowW: 10, sheenW: 1.2 });
 
   // Subtle source ring & mouth delta marker
   const src = pts[0];
@@ -6889,13 +6973,15 @@ function zoomSeasMap(factor, svgX = 500, svgY = 250) {
 
 function focusSeaOnMap(sea) {
   if (!sea) return;
+  const extCoords = getSafeExtentCoords(sea);
   if (modeGlobes.seas && uiPrefs.mapProj !== "flat") {
     modeGlobes.seas.bindEvents();
-    const cam = computeGeoExtentCamera(sea.polygon, sea.lon, sea.lat, 320, 1100);
+    const allSeaCoords = getItemPolys(sea).flat();
+    const cam = computeGeoExtentCamera(allSeaCoords.length ? allSeaCoords : extCoords, sea.lon, sea.lat, 320, 1100);
     modeGlobes.seas.flyTo(cam.lon, cam.lat, cam.scale, 560);
   }
   if (!seasProj) return;
-  const pts = (sea.polygon || [[sea.lon, sea.lat]]).map(p => seasProj(p)).filter(Boolean);
+  const pts = extCoords.map(p => seasProj(p)).filter(Boolean);
   if (!pts.length) return;
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
@@ -6952,7 +7038,6 @@ function renderSeasLayer() {
   ovG.selectAll("*").remove();
 
   const list = getFilteredSeas();
-  const spline = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5));
   const bindEvents = (sel) => {
     sel.on("click", (ev, d) => {
       ev.stopPropagation();
@@ -6991,7 +7076,7 @@ function renderSeasLayer() {
       .append("path")
       .attr("class", "sea-basin")
       .attr("data-sid", d => d.id)
-      .attr("d", d => spline((d.polygon || []).map(p => seasProj(p)).filter(Boolean)) || "")
+      .attr("d", d => buildMultiPolySvgPath(getItemPolys(d), seasProj))
   );
   bindEvents(
     overG.selectAll("path.sea-basin")
@@ -7000,7 +7085,7 @@ function renderSeasLayer() {
       .append("path")
       .attr("class", "sea-basin")
       .attr("data-sid", d => d.id)
-      .attr("d", d => spline((d.polygon || []).map(p => seasProj(p)).filter(Boolean)) || "")
+      .attr("d", d => buildMultiPolySvgPath(getItemPolys(d), seasProj))
   );
   bindEvents(
     pinsG.selectAll("circle.sea-pin")
@@ -7386,14 +7471,15 @@ function zoomMntMap(factor, svgX = 500, svgY = 250) {
 
 function focusMntOnMap(mnt) {
   if (!mnt) return;
+  const extCoords = getSafeExtentCoords(mnt, mnt.coords);
   if (modeGlobes.mountains && uiPrefs.mapProj !== "flat") {
     modeGlobes.mountains.bindEvents();
-    const cam = computeGeoExtentCamera(mnt.polygon || mnt.coords, mnt.lon, mnt.lat, 340, 1150);
+    const allMntCoords = getItemPolys(mnt).flat();
+    const cam = computeGeoExtentCamera(allMntCoords.length ? allMntCoords : (mnt.coords || extCoords), mnt.lon, mnt.lat, 340, 1150);
     modeGlobes.mountains.flyTo(cam.lon, cam.lat, cam.scale, 560);
   }
   if (!mntProj) return;
-  const srcPts = mnt.polygon || mnt.coords || [[mnt.lon, mnt.lat]];
-  const pts = srcPts.map(p => mntProj(p)).filter(Boolean);
+  const pts = extCoords.map(p => mntProj(p)).filter(Boolean);
   if (!pts.length) return;
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
@@ -7455,7 +7541,6 @@ function renderMountainsLayer() {
 
   // Sort from largest span to smallest so nested massifs (e.g. Tatras inside Carpathians) stay clickable on top!
   const list = getFilteredMountains().slice().sort((a, b) => (b.length || 0) - (a.length || 0));
-  const closedSpline = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5));
 
   const bindMntHandlers = (sel, m) => {
     sel.on("click", (ev) => {
@@ -7487,16 +7572,15 @@ function renderMountainsLayer() {
   };
 
   list.forEach(m => {
-    const polyPts = (m.polygon || []).map(p => mntProj(p)).filter(Boolean);
-    if (polyPts.length < 3) return;
-    const polyD = closedSpline(polyPts);
+    const polyD = buildMultiPolySvgPath(getItemPolys(m), mntProj);
+    if (!polyD) return;
     const grp = rG.append("g").attr("class", "mnt-area-grp").attr("data-mid", m.id);
     bindMntHandlers(grp, m);
 
     grp.append("path").attr("class", "mnt-region").attr("data-mid", m.id).attr("d", polyD);
-    const corePts = (m.core || []).map(p => mntProj(p)).filter(Boolean);
-    if (corePts.length >= 3) {
-      grp.append("path").attr("class", "mnt-core").attr("data-mid", m.id).attr("d", closedSpline(corePts));
+    const coreD = buildMultiPolySvgPath(getItemCores(m), mntProj);
+    if (coreD) {
+      grp.append("path").attr("class", "mnt-core").attr("data-mid", m.id).attr("d", coreD);
     }
 
     const cPt = mntProj([m.lon, m.lat]);
@@ -7896,7 +7980,13 @@ function projectClosedPolyOnGlobe(coords, camLon, camLat, cx, cy, actualR) {
 function traceSmoothClosedPoly(ctx, pts) {
   if (!pts || pts.length < 3) return;
   ctx.beginPath();
-  d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5)).context(ctx)(pts);
+  if (pts.length >= 20) {
+    // Crisp straight vector segments for dense Natural Earth 10m contours (no spline overshoots!)
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  } else {
+    d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5)).context(ctx)(pts);
+  }
   ctx.closePath();
 }
 
@@ -7931,6 +8021,7 @@ function drawGlobeLabel(ctx, text, x, y, fillCol) {
 
 function getGeoRiverCoords(river) {
   if (!river || !river.coords || river.coords.length < 2) return [];
+  if (river.coords.length >= 12) return river.coords;
   if (river._geoPts) return river._geoPts;
   let h = 2166136261;
   const seedStr = String(river.id || river.name || "r");
@@ -7970,6 +8061,10 @@ function computeGeoExtentCamera(coords, fallbackLon, fallbackLat, minSc = 320, m
     const lo = coords[i][0], la = coords[i][1];
     if (lo < minLo) minLo = lo; if (lo > maxLo) maxLo = lo;
     if (la < minLa) minLa = la; if (la > maxLa) maxLa = la;
+  }
+  if (maxLo - minLo > 180) {
+    // Antimeridian-straddling feature (e.g. Bering Sea, Ross Sea, Transantarctic Mountains)
+    return { lon: fallbackLon || 180, lat: Math.max(-80, Math.min(80, fallbackLat || 0)), scale: Math.max(minSc, 360) };
   }
   const lon = (minLo + maxLo) * 0.5;
   const lat = Math.max(-80, Math.min(80, (minLa + maxLa) * 0.5));
@@ -8596,63 +8691,98 @@ modeGlobes.rivers = createModeGlobe({
     const geoPts = getGeoRiverCoords(currentRiver);
     if (geoPts.length < 2) return;
     const { lon, lat, cx, cy, actualR, colors } = st;
-    const pts = [];
+    // Split into contiguous visible runs on the front hemisphere (no back-of-sphere chords!)
+    const runs = [];
+    let curRun = [];
+    let allVis = [];
     for (let i = 0; i < geoPts.length; i++) {
       const p = orthoProjectPoint(geoPts[i][0], geoPts[i][1], lon, lat, cx, cy, actualR);
-      if (p.z > -0.02) pts.push([p.x, p.y, i / (geoPts.length - 1)]);
+      if (p.z > -0.02) {
+        const pt = [p.x, p.y, i / (geoPts.length - 1)];
+        curRun.push(pt);
+        allVis.push(pt);
+      } else if (curRun.length) {
+        if (curRun.length >= 2) runs.push(curRun);
+        curRun = [];
+      }
     }
-    if (pts.length < 2) return;
+    if (curRun.length >= 2) runs.push(curRun);
+    if (!runs.length) return;
 
     const lineCol = riverGlobeOutcome === "ok" ? colors.emerald
-      : (riverGlobeOutcome === "err" ? colors.rose : (colors.isDark ? "#0ea5e9" : "#0369a1"));
+      : (riverGlobeOutcome === "err" ? colors.rose : (colors.isDark ? "#38bdf8" : "#025e94"));
     const glowCol = riverGlobeOutcome === "ok" ? colors.emerald
       : (riverGlobeOutcome === "err" ? colors.rose : "#38bdf8");
+    const bankCol = colors.isDark ? "rgba(7, 16, 33, 0.86)" : "rgba(255, 255, 255, 0.88)";
 
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
+    const traceRun = (run) => {
+      ctx.beginPath();
+      ctx.moveTo(run[0][0], run[0][1]);
+      for (let i = 1; i < run.length; i++) ctx.lineTo(run[i][0], run[i][1]);
+    };
+
     // Soft valley glow
-    ctx.beginPath();
-    d3.line().curve(d3.curveCatmullRom.alpha(0.5)).context(ctx)(pts);
     ctx.strokeStyle = glowCol;
-    ctx.globalAlpha = 0.28;
-    ctx.lineWidth = 10.5;
-    ctx.stroke();
+    ctx.globalAlpha = 0.22;
+    ctx.lineWidth = 9.5;
+    for (let r = 0; r < runs.length; r++) { traceRun(runs[r]); ctx.stroke(); }
+
+    // Crisp bank casing for high contrast against land
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = bankCol;
+    for (let r = 0; r < runs.length; r++) {
+      const run = runs[r];
+      for (let i = 0; i < run.length - 1; i++) {
+        const t = run[i][2];
+        ctx.lineWidth = 4.2 + Math.pow(t, 0.85) * 3.8;
+        ctx.beginPath();
+        ctx.moveTo(run[i][0], run[i][1]);
+        ctx.lineTo(run[i + 1][0], run[i + 1][1]);
+        ctx.stroke();
+      }
+    }
 
     // Tapered source-to-mouth river channel
-    ctx.globalAlpha = 1;
     ctx.strokeStyle = lineCol;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const t = pts[i][2];
-      ctx.lineWidth = 1.8 + Math.pow(t, 0.85) * 3.8;
-      ctx.beginPath();
-      ctx.moveTo(pts[i][0], pts[i][1]);
-      ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
-      ctx.stroke();
+    for (let r = 0; r < runs.length; r++) {
+      const run = runs[r];
+      for (let i = 0; i < run.length - 1; i++) {
+        const t = run[i][2];
+        ctx.lineWidth = 1.9 + Math.pow(t, 0.85) * 3.7;
+        ctx.beginPath();
+        ctx.moveTo(run[i][0], run[i][1]);
+        ctx.lineTo(run[i + 1][0], run[i + 1][1]);
+        ctx.stroke();
+      }
     }
 
     // Bright water sheen center line
     if (!riverGlobeOutcome) {
-      ctx.beginPath();
-      d3.line().curve(d3.curveCatmullRom.alpha(0.5)).context(ctx)(pts);
       ctx.strokeStyle = "rgba(224, 242, 254, 0.72)";
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
+      ctx.lineWidth = 1.05;
+      for (let r = 0; r < runs.length; r++) { traceRun(runs[r]); ctx.stroke(); }
     }
 
-    // Source & mouth markers
-    const src = pts[0], mouth = pts[pts.length - 1];
-    ctx.beginPath(); ctx.arc(src[0], src[1], 3.2, 0, Math.PI * 2);
-    ctx.fillStyle = "#e0f2fe"; ctx.fill(); ctx.strokeStyle = lineCol; ctx.lineWidth = 1.4; ctx.stroke();
+    // Source & mouth markers (only when visible)
+    const pSrc = orthoProjectPoint(geoPts[0][0], geoPts[0][1], lon, lat, cx, cy, actualR);
+    if (pSrc.z > -0.02) {
+      ctx.beginPath(); ctx.arc(pSrc.x, pSrc.y, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = "#e0f2fe"; ctx.fill(); ctx.strokeStyle = lineCol; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    const pEnd = orthoProjectPoint(geoPts[geoPts.length - 1][0], geoPts[geoPts.length - 1][1], lon, lat, cx, cy, actualR);
+    if (pEnd.z > -0.02) {
+      ctx.beginPath(); ctx.arc(pEnd.x, pEnd.y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(56,189,248,0.28)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(pEnd.x, pEnd.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = lineCol; ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke();
+    }
 
-    ctx.beginPath(); ctx.arc(mouth[0], mouth[1], 7, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(56,189,248,0.28)"; ctx.fill();
-    ctx.beginPath(); ctx.arc(mouth[0], mouth[1], 4, 0, Math.PI * 2);
-    ctx.fillStyle = lineCol; ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke();
-
-    if (riverGlobeOutcome) {
-      const mid = pts[Math.floor(pts.length / 2)];
+    if (riverGlobeOutcome && allVis.length) {
+      const mid = allVis[Math.floor(allVis.length / 2)];
       drawGlobeLabel(ctx, currentRiver.name, mid[0], mid[1] - 12, lineCol);
     }
     ctx.restore();
@@ -8680,15 +8810,23 @@ function getSeaGlobeFillStroke(s, colors) {
   const isWrongClick = seaGlobeExtra.wrong && seaGlobeExtra.wrong.id === s.id;
   const isCur = currentSea && currentSea.id === s.id;
   if (isExp || (seaAnswered && isCur && (seaGlobeExtra.ok || seaGlobeExtra.wrong))) {
-    return { fill: "rgba(16, 185, 129, 0.54)", stroke: colors.emerald, lw: 2.0, pin: colors.emerald, label: true };
+    return { fill: "rgba(16, 185, 129, 0.54)", stroke: colors.emerald, lw: 2.35, pin: colors.emerald, label: true };
   }
   if (isWrongClick || (seaAnswered && isCur && !seaGlobeExtra.ok && !seaGlobeExtra.wrong)) {
-    return { fill: "rgba(244, 63, 94, 0.48)", stroke: colors.rose, lw: 2.0, pin: colors.rose, label: true };
+    return { fill: "rgba(244, 63, 94, 0.48)", stroke: colors.rose, lw: 2.25, pin: colors.rose, label: true };
   }
   if (!seaExplore && seaPlayMode === "type" && !seaAnswered && isCur) {
-    return { fill: "rgba(6, 182, 212, 0.56)", stroke: "#06b6d4", lw: 2.1, pin: "#06b6d4", label: false, pulse: true };
+    return {
+      fill: colors.isDark ? "rgba(34, 211, 238, 0.48)" : "rgba(6, 182, 212, 0.52)",
+      stroke: colors.isDark ? "#38bdf8" : "#0369a1",
+      lw: 2.4, pin: "#06b6d4", label: false, pulse: true
+    };
   }
-  return { fill: "rgba(14, 165, 233, 0.25)", stroke: "rgba(14, 165, 233, 0.55)", lw: 1.15, pin: "#0284c7", label: false };
+  return {
+    fill: colors.isDark ? "rgba(56, 189, 248, 0.22)" : "rgba(14, 165, 233, 0.25)",
+    stroke: colors.isDark ? "rgba(56, 189, 248, 0.85)" : "rgba(2, 132, 199, 0.84)",
+    lw: 1.5, pin: "#0284c7", label: false
+  };
 }
 
 modeGlobes.seas = createModeGlobe({
@@ -8698,30 +8836,41 @@ modeGlobes.seas = createModeGlobe({
   drawUnderLand(ctx, st) {
     const list = getFilteredSeas();
     const { lon, lat, cx, cy, actualR, colors } = st;
+    ctx.save();
+    ctx.lineJoin = "round";
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
       if (s.ocean === "Бессточный бассейн") continue;
-      const pts = projectClosedPolyOnGlobe(s.polygon, lon, lat, cx, cy, actualR);
-      if (!pts) continue;
       const sty = getSeaGlobeFillStroke(s, colors);
-      traceSmoothClosedPoly(ctx, pts);
-      ctx.fillStyle = sty.fill; ctx.fill();
-      ctx.strokeStyle = sty.stroke; ctx.lineWidth = sty.lw; ctx.stroke();
+      const rings = getItemPolys(s);
+      for (let r = 0; r < rings.length; r++) {
+        const pts = projectClosedPolyOnGlobe(rings[r], lon, lat, cx, cy, actualR);
+        if (!pts) continue;
+        traceSmoothClosedPoly(ctx, pts);
+        ctx.fillStyle = sty.fill; ctx.fill();
+        ctx.strokeStyle = sty.stroke; ctx.lineWidth = sty.lw; ctx.stroke();
+      }
     }
+    ctx.restore();
   },
   drawOverLand(ctx, st) {
     const list = getFilteredSeas();
     const { lon, lat, cx, cy, actualR, colors } = st;
     const labels = [];
+    ctx.save();
+    ctx.lineJoin = "round";
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
       const sty = getSeaGlobeFillStroke(s, colors);
       if (s.ocean === "Бессточный бассейн") {
-        const pts = projectClosedPolyOnGlobe(s.polygon, lon, lat, cx, cy, actualR);
-        if (pts) {
-          traceSmoothClosedPoly(ctx, pts);
-          ctx.fillStyle = sty.fill; ctx.fill();
-          ctx.strokeStyle = sty.stroke; ctx.lineWidth = sty.lw; ctx.stroke();
+        const rings = getItemPolys(s);
+        for (let r = 0; r < rings.length; r++) {
+          const pts = projectClosedPolyOnGlobe(rings[r], lon, lat, cx, cy, actualR);
+          if (pts) {
+            traceSmoothClosedPoly(ctx, pts);
+            ctx.fillStyle = sty.fill; ctx.fill();
+            ctx.strokeStyle = sty.stroke; ctx.lineWidth = sty.lw; ctx.stroke();
+          }
         }
       }
       const p = orthoProjectPoint(s.lon, s.lat, lon, lat, cx, cy, actualR);
@@ -8735,14 +8884,18 @@ modeGlobes.seas = createModeGlobe({
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4; ctx.stroke();
       if (sty.label) labels.push({ name: s.name, x: p.x, y: p.y - 11, col: sty.pin });
     }
+    ctx.restore();
     for (let i = 0; i < labels.length; i++) drawGlobeLabel(ctx, labels[i].name, labels[i].x, labels[i].y, labels[i].col);
   },
   pickAt(mx, my, st) {
     const list = getFilteredSeas();
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
-      const pts = projectClosedPolyOnGlobe(s.polygon, st.lon, st.lat, st.cx, st.cy, st.actualR);
-      if (pts && pointInScreenPoly(mx, my, pts)) return s;
+      const rings = getItemPolys(s);
+      for (let r = 0; r < rings.length; r++) {
+        const pts = projectClosedPolyOnGlobe(rings[r], st.lon, st.lat, st.cx, st.cy, st.actualR);
+        if (pts && pointInScreenPoly(mx, my, pts)) return s;
+      }
     }
     let best = null, bestD = 19;
     for (let i = 0; i < list.length; i++) {
@@ -8783,22 +8936,24 @@ function getMntGlobeFillStroke(m, colors) {
   const isWrongClick = mntGlobeExtra.wrong && mntGlobeExtra.wrong.id === m.id;
   const isCur = currentMnt && currentMnt.id === m.id;
   if (isExp || (mntAnswered && isCur && (mntGlobeExtra.ok || mntGlobeExtra.wrong))) {
-    return { fill: "rgba(16, 185, 129, 0.48)", core: "rgba(5, 150, 105, 0.36)", stroke: colors.emerald, lw: 2.0, pin: colors.emerald, label: true };
+    return { fill: "rgba(16, 185, 129, 0.48)", core: "rgba(5, 150, 105, 0.36)", coreStroke: "rgba(5, 150, 105, 0.58)", stroke: colors.emerald, lw: 2.35, pin: colors.emerald, label: true };
   }
   if (isWrongClick || (mntAnswered && isCur && !mntGlobeExtra.ok && !mntGlobeExtra.wrong)) {
-    return { fill: "rgba(244, 63, 94, 0.45)", core: "rgba(225, 29, 72, 0.34)", stroke: colors.rose, lw: 2.0, pin: colors.rose, label: true };
+    return { fill: "rgba(244, 63, 94, 0.45)", core: "rgba(225, 29, 72, 0.34)", coreStroke: "rgba(225, 29, 72, 0.55)", stroke: colors.rose, lw: 2.25, pin: colors.rose, label: true };
   }
   if (!mntExplore && mntPlayMode === "type" && !mntAnswered && isCur) {
     return {
       fill: colors.isDark ? "rgba(245, 158, 11, 0.46)" : "rgba(217, 119, 6, 0.48)",
-      core: colors.isDark ? "rgba(251, 191, 36, 0.36)" : "rgba(146, 64, 14, 0.36)",
-      stroke: colors.isDark ? "#fbbf24" : "#b45309", lw: 2.0, pin: "#f59e0b", label: false, pulse: true
+      core: colors.isDark ? "rgba(251, 191, 36, 0.38)" : "rgba(146, 64, 14, 0.38)",
+      coreStroke: colors.isDark ? "rgba(253, 224, 71, 0.62)" : "rgba(120, 53, 15, 0.62)",
+      stroke: colors.isDark ? "#fde047" : "#92400e", lw: 2.4, pin: "#f59e0b", label: false, pulse: true
     };
   }
   return {
-    fill: colors.isDark ? "rgba(245, 158, 11, 0.24)" : "rgba(180, 83, 9, 0.24)",
-    core: colors.isDark ? "rgba(251, 191, 36, 0.24)" : "rgba(146, 64, 14, 0.24)",
-    stroke: colors.isDark ? "rgba(251, 191, 36, 0.60)" : "rgba(180, 83, 9, 0.62)", lw: 1.25, pin: "#d97706", label: false
+    fill: colors.isDark ? "rgba(245, 158, 11, 0.24)" : "rgba(180, 83, 9, 0.26)",
+    core: colors.isDark ? "rgba(251, 191, 36, 0.26)" : "rgba(146, 64, 14, 0.28)",
+    coreStroke: colors.isDark ? "rgba(253, 224, 71, 0.38)" : "rgba(120, 53, 15, 0.44)",
+    stroke: colors.isDark ? "rgba(251, 191, 36, 0.88)" : "rgba(146, 64, 14, 0.88)", lw: 1.65, pin: "#d97706", label: false
   };
 }
 
@@ -8812,22 +8967,30 @@ modeGlobes.mountains = createModeGlobe({
       ? getFilteredMountains().slice().sort((a, b) => (b.length || 0) - (a.length || 0))
       : (currentMnt ? [currentMnt] : []);
     const { lon, lat, cx, cy, actualR, colors } = st;
+    ctx.save();
+    ctx.lineJoin = "round";
     for (let i = 0; i < list.length; i++) {
       const m = list[i];
-      const pts = projectClosedPolyOnGlobe(m.polygon, lon, lat, cx, cy, actualR);
-      if (!pts) continue;
       const sty = getMntGlobeFillStroke(m, colors);
-      traceSmoothClosedPoly(ctx, pts);
-      ctx.fillStyle = sty.fill; ctx.fill();
-      ctx.strokeStyle = sty.stroke; ctx.lineWidth = sty.lw; ctx.stroke();
-      if (m.core && m.core.length >= 3) {
-        const cPts = projectClosedPolyOnGlobe(m.core, lon, lat, cx, cy, actualR);
+      const rings = getItemPolys(m);
+      for (let r = 0; r < rings.length; r++) {
+        const pts = projectClosedPolyOnGlobe(rings[r], lon, lat, cx, cy, actualR);
+        if (!pts) continue;
+        traceSmoothClosedPoly(ctx, pts);
+        ctx.fillStyle = sty.fill; ctx.fill();
+        ctx.strokeStyle = sty.stroke; ctx.lineWidth = sty.lw; ctx.stroke();
+      }
+      const cores = getItemCores(m);
+      for (let r = 0; r < cores.length; r++) {
+        const cPts = projectClosedPolyOnGlobe(cores[r], lon, lat, cx, cy, actualR);
         if (cPts) {
           traceSmoothClosedPoly(ctx, cPts);
           ctx.fillStyle = sty.core; ctx.fill();
+          if (sty.coreStroke) { ctx.strokeStyle = sty.coreStroke; ctx.lineWidth = 0.85; ctx.stroke(); }
         }
       }
     }
+    ctx.restore();
   },
   drawOverLand(ctx, st) {
     const showAll = mntExplore || mntPlayMode === "find";
@@ -8855,8 +9018,11 @@ modeGlobes.mountains = createModeGlobe({
     const list = getFilteredMountains().slice().sort((a, b) => (a.length || 0) - (b.length || 0));
     for (let i = 0; i < list.length; i++) {
       const m = list[i];
-      const pts = projectClosedPolyOnGlobe(m.polygon, st.lon, st.lat, st.cx, st.cy, st.actualR);
-      if (pts && pointInScreenPoly(mx, my, pts)) return m;
+      const rings = getItemPolys(m);
+      for (let r = 0; r < rings.length; r++) {
+        const pts = projectClosedPolyOnGlobe(rings[r], st.lon, st.lat, st.cx, st.cy, st.actualR);
+        if (pts && pointInScreenPoly(mx, my, pts)) return m;
+      }
     }
     let best = null, bestD = 19;
     for (let i = 0; i < list.length; i++) {
@@ -8907,10 +9073,12 @@ function onModeGlobeProjChanged() {
   if (state.tab === "rivers" && currentRiver) focusRiverOnGlobe(currentRiver, 0);
   else if (state.tab === "cities" && currentCity && (cityPlayMode === "type" || cityAnswered)) mg.flyTo(currentCity.lon, currentCity.lat, 620, 0);
   else if (state.tab === "seas" && currentSea && (seaPlayMode === "type" || seaAnswered)) {
-    const cam = computeGeoExtentCamera(currentSea.polygon, currentSea.lon, currentSea.lat, 320, 1100);
+    const allSeaCoords = getItemPolys(currentSea).flat();
+    const cam = computeGeoExtentCamera(allSeaCoords.length ? allSeaCoords : currentSea.polygon, currentSea.lon, currentSea.lat, 320, 1100);
     mg.flyTo(cam.lon, cam.lat, cam.scale, 0);
   } else if (state.tab === "mountains" && currentMnt && (mntPlayMode === "type" || mntAnswered)) {
-    const cam = computeGeoExtentCamera(currentMnt.polygon, currentMnt.lon, currentMnt.lat, 340, 1150);
+    const allMntCoords = getItemPolys(currentMnt).flat();
+    const cam = computeGeoExtentCamera(allMntCoords.length ? allMntCoords : currentMnt.polygon, currentMnt.lon, currentMnt.lat, 340, 1150);
     mg.flyTo(cam.lon, cam.lat, cam.scale, 0);
   } else {
     mg.render(false);
