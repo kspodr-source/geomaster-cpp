@@ -3775,7 +3775,7 @@ function configureMapProjection(fast = false) {
       .translate([w * 0.5 + flatCam.tx, h * 0.55 + flatCam.ty])
       .scale(globe.baseMercScale * flatCam.k)
       .clipExtent([[-14, -14], [w + 14, h + 14]])
-      .precision(fast ? 0 : 0.6);
+      .precision(fast ? 1.2 : 0.45);
   } else {
     if (!globe.proj || globe.projMode !== "globe") {
       globe.proj = d3.geoOrthographic().clipAngle(90);
@@ -3787,7 +3787,7 @@ function configureMapProjection(fast = false) {
       .clipAngle(visDeg)
       .clipExtent([[-14, -14], [w + 14, h + 14]])
       .rotate([-globe.lon, -globe.lat])
-      .precision(fast ? 0 : 0.75);
+      .precision(fast ? 1.8 : 0.65);
   }
   return globe.proj;
 }
@@ -4021,7 +4021,9 @@ function renderGlobe(fast = false) {
   // Dual-LOD + 3D Spherical Frustum Culling when zoomed in: skips ~90-95% of off-screen polygons!
   const useCulledPolys = visDeg < 68 && (fast ? globe.polys110.length : globe.polys50.length);
   if (useCulledPolys) {
-    const items = (fast && globe.polys110.length) ? globe.polys110 : globe.polys50;
+    // At deep zoom (visDeg < 45) or on desktop, keep 50m culled polygons so small islands never pop/disappear during rotation!
+    const useLowPolys = fast && visDeg >= 45 && w <= 768 && globe.polys110.length;
+    const items = useLowPolys ? globe.polys110 : globe.polys50;
     const D2R = Math.PI / 180;
     const lonR = globe.lon * D2R, latR = globe.lat * D2R;
     const cx3 = Math.cos(latR) * Math.cos(lonR);
@@ -4042,7 +4044,7 @@ function renderGlobe(fast = false) {
     ctx.fillStyle = colors.land;
     ctx.fill();
     ctx.strokeStyle = colors.landStroke;
-    ctx.lineWidth = fast ? 0.72 : 0.98;
+    ctx.lineWidth = fast ? 0.8 : 0.98;
     ctx.lineJoin = "round";
     ctx.stroke();
   } else {
@@ -4059,7 +4061,7 @@ function renderGlobe(fast = false) {
       ctx.beginPath();
       pathGen(bordersObj);
       ctx.strokeStyle = colors.landStroke;
-      ctx.lineWidth = fast ? 0.72 : 0.98;
+      ctx.lineWidth = fast ? 0.8 : 0.98;
       ctx.lineJoin = "round";
       ctx.stroke();
     }
@@ -4410,7 +4412,8 @@ function buildWorldMap() {
     } else {
       const { actualR } = getGlobeMetrics();
       const degPerPx = 180 / (Math.PI * Math.max(40, actualR));
-      const dLon = -dx * degPerPx;
+      const cosLat = Math.max(0.32, Math.cos(globe.lat * Math.PI / 180));
+      const dLon = (-dx * degPerPx) / cosLat;
       globe.lon = ((globe.lon + dLon + 540) % 360) - 180;
       globe.skyLon += dLon;
       globe.lat = Math.max(-85, Math.min(85, globe.lat + dy * degPerPx));
@@ -4421,8 +4424,13 @@ function buildWorldMap() {
   let inertiaVx = 0, inertiaVy = 0, lastMoveTime = 0;
   function launchInertia() {
     stopGlobeMotion();
-    if (performance.now() - lastMoveTime > 75) return;
-    if (Math.hypot(inertiaVx, inertiaVy) < 1.2) return;
+    clearTimeout(globeSettleTimer);
+    if (performance.now() - lastMoveTime > 75 || Math.hypot(inertiaVx, inertiaVy) < 1.2) {
+      globeFastMode = false;
+      scheduleGlobeRender(false);
+      return;
+    }
+    globeFastMode = true;
     let vx = Math.max(-42, Math.min(42, inertiaVx));
     let vy = Math.max(-42, Math.min(42, inertiaVy));
     function step() {
@@ -4430,6 +4438,7 @@ function buildWorldMap() {
       vy *= 0.92;
       if (Math.hypot(vx, vy) < 0.25) {
         globeInertiaId = 0;
+        globeFastMode = false;
         renderGlobe(false);
         return;
       }
@@ -4458,7 +4467,8 @@ function buildWorldMap() {
     } else {
       const { actualR } = getGlobeMetrics();
       const degPerPx = 120 / (Math.PI * Math.max(40, actualR));
-      const dLon = e.deltaX * degPerPx;
+      const cosLat = Math.max(0.32, Math.cos(globe.lat * Math.PI / 180));
+      const dLon = (e.deltaX * degPerPx) / cosLat;
       globe.lon = ((globe.lon + dLon + 540) % 360) - 180;
       globe.skyLon += dLon;
       globe.lat = Math.max(-85, Math.min(85, globe.lat - e.deltaY * degPerPx));
@@ -4924,7 +4934,7 @@ function renderModalMiniGlobe(c) {
     const diagR = Math.hypot(w * 0.5, h * 0.5) + 12;
     const ratio = diagR / Math.max(1, mScale);
     const visDeg = ratio < 0.985 ? Math.min(90, Math.asin(ratio) * 180 / Math.PI + 6) : 90;
-    proj.rotate([-mLon, -mLat]).scale(mScale).clipAngle(visDeg).clipExtent([[-12, -12], [w + 12, h + 12]]).precision(fast ? 0 : 0.6);
+    proj.rotate([-mLon, -mLat]).scale(mScale).clipAngle(visDeg).clipExtent([[-12, -12], [w + 12, h + 12]]).precision(fast ? 1.8 : 0.65);
     const pg = d3.geoPath(proj, ctx);
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
