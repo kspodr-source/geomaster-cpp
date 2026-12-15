@@ -371,6 +371,84 @@
     box-shadow: var(--shadow-pill);
   }
   .btn-primary:hover { filter: brightness(1.06); }
+  select.btn.native-sel-hidden { display: none !important; }
+  .select-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 11px 0 13px;
+    max-width: 210px;
+  }
+  .select-pill-lbl {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .select-pill-chev {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    opacity: 0.72;
+    transition: transform 0.16s ease, opacity 0.16s ease;
+  }
+  .select-pill.menu-open {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 14%, var(--surface-2));
+    color: var(--primary);
+  }
+  .select-pill.menu-open .select-pill-chev {
+    transform: rotate(180deg);
+    opacity: 1;
+  }
+  .custom-sel-popover {
+    width: 224px;
+    padding: 8px;
+    gap: 4px;
+    border-radius: 18px;
+  }
+  .custom-sel-title {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 4px 10px 6px;
+  }
+  .custom-sel-opt {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.13s ease, border-color 0.13s ease, color 0.13s ease;
+  }
+  .custom-sel-opt:hover {
+    background: var(--surface-hover);
+  }
+  .custom-sel-opt.active {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .custom-sel-check {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    opacity: 0;
+  }
+  .custom-sel-opt.active .custom-sel-check {
+    opacity: 1;
+  }
 
   /* Floating Appearance Popover */
   .appear-popover {
@@ -1016,6 +1094,7 @@
     stroke-linejoin: round;
     opacity: 0.20;
     filter: blur(2px);
+    vector-effect: non-scaling-stroke;
     pointer-events: none;
   }
   .river-bank {
@@ -1023,6 +1102,7 @@
     stroke: rgba(186, 230, 253, 0.78);
     stroke-linecap: round;
     stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
     pointer-events: none;
   }
   [data-theme="nordic"] .river-bank,
@@ -1034,6 +1114,7 @@
     stroke: #025e94;
     stroke-linecap: round;
     stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
   }
   .river-sheen {
     fill: none;
@@ -1042,6 +1123,7 @@
     stroke-linejoin: round;
     stroke-dasharray: 8 18;
     animation: riverFlow 2.6s linear infinite;
+    vector-effect: non-scaling-stroke;
     pointer-events: none;
   }
   @keyframes riverFlow {
@@ -1134,13 +1216,12 @@
     animation: meteorStreak 9s linear infinite;
     pointer-events: none;
   }
-  #world-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #world-canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; will-change: transform; }
   #world-canvas:active { cursor: grabbing; }
-  .mode-globe-canvas { width: 100%; height: 100%; display: none; cursor: grab; touch-action: none; }
+  .mode-globe-canvas { width: 100%; height: 100%; display: none; cursor: grab; touch-action: none; will-change: transform; }
   .mode-globe-canvas:active { cursor: grabbing; }
   .map-stage.globe-active > svg { display: none !important; }
   .map-stage.globe-active > .mode-globe-canvas { display: block !important; }
-  #rivers-stage:not(.globe-active) > .map-controls { display: none; }
   .country-path {
     fill: var(--land);
     stroke: var(--land-stroke);
@@ -1558,9 +1639,20 @@
       margin: 0 auto 4px;
       flex-shrink: 0;
     }
-    .nav-group-popover {
+    .nav-group-popover,
+    .custom-sel-popover {
       width: 100% !important;
-      gap: 8px !important;
+      gap: 6px !important;
+      padding: 14px 14px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    .custom-sel-title { display: none; }
+    .custom-sel-opt {
+      min-height: 46px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border-color: var(--border);
+      font-size: 14.5px;
     }
     .nav-sub-item {
       min-height: 54px;
@@ -2025,6 +2117,7 @@
 </header>
 
 <div class="appear-popover nav-group-popover" id="nav-group-popover" onclick="event.stopPropagation()"></div>
+<div class="appear-popover custom-sel-popover" id="custom-select-popover" onclick="event.stopPropagation()"></div>
 
 <div class="appear-popover" id="filter-popover" style="right: 26px; top: 132px; width: 270px;" onclick="event.stopPropagation()">
   <div class="mob-sheet-head"><span>Фильтр и лимит</span><button class="mob-sheet-close" onclick="closePop()">✕</button></div>
@@ -2241,12 +2334,12 @@
           <button class="seg-btn active" id="btn-cmode-find" onclick="setCityPlayMode('find')">Точки</button>
           <button class="seg-btn" id="btn-cmode-type" onclick="setCityPlayMode('type')">Ввод</button>
         </div>
-        <select id="city-scope-sel" class="btn mob-extra-ctrl" onchange="onCityFilterChange()" style="cursor:pointer;">
+        <select id="city-scope-sel" class="btn mob-extra-ctrl" data-sel-title="Категория городов" onchange="onCityFilterChange()" style="cursor:pointer;">
           <option value="ALL">Все (527)</option>
           <option value="CAP">Столицы (195)</option>
           <option value="NONCAP">Нестоличные (332)</option>
         </select>
-        <select id="city-region-sel" class="btn mob-extra-ctrl" onchange="onCityFilterChange()" style="cursor:pointer;">
+        <select id="city-region-sel" class="btn mob-extra-ctrl" data-sel-title="Регион" onchange="onCityFilterChange()" style="cursor:pointer;">
           <option value="ALL">Весь мир</option>
           <option value="Европа">Европа</option>
           <option value="Азия">Азия</option>
@@ -2309,12 +2402,12 @@
           <span>Фильтр</span>
         </button>
       </div>
-      <div class="map-top-actions">
+      <div class="map-top-actions" style="gap:6px;">
         <div class="seg" style="padding:3px;">
           <button class="seg-btn active" data-proj-btn="globe" onclick="setMapProjection('globe')">Глобус</button>
           <button class="seg-btn" data-proj-btn="flat" onclick="setMapProjection('flat')">Карта</button>
         </div>
-        <select id="river-region-sel" class="btn mob-extra-ctrl" onchange="loadRiverQuestion()" style="cursor:pointer;">
+        <select id="river-region-sel" class="btn mob-extra-ctrl" data-sel-title="Территория" onchange="loadRiverQuestion()" style="cursor:pointer;">
           <option value="ALL">Все регионы (97)</option>
           <option value="Европа">Европа</option>
           <option value="Азия">Азия</option>
@@ -2329,7 +2422,7 @@
       </div>
     </div>
     <div class="map-stage flat-mode" id="rivers-stage">
-      <svg id="rivers-svg" viewBox="0 0 1000 500" style="width:100%;height:100%;display:block;">
+      <svg id="rivers-svg" viewBox="0 0 1000 500" style="width:100%;height:100%;display:block;cursor:grab;touch-action:none;">
         <g id="rivers-vp"></g>
       </svg>
       <canvas id="rivers-globe-canvas" class="mode-globe-canvas"></canvas>
@@ -2379,12 +2472,12 @@
           <button class="seg-btn active" id="btn-smode-type" onclick="setSeaPlayMode('type')">Ввод</button>
           <button class="seg-btn" id="btn-smode-find" onclick="setSeaPlayMode('find')">Найти</button>
         </div>
-        <select id="sea-type-sel" class="btn mob-extra-ctrl" onchange="onSeaFilterChange()" style="cursor:pointer;">
+        <select id="sea-type-sel" class="btn mob-extra-ctrl" data-sel-title="Тип акватории" onchange="onSeaFilterChange()" style="cursor:pointer;">
           <option value="ALL">Все (97)</option>
           <option value="sea">Только моря (83)</option>
           <option value="gulf">Только заливы (14)</option>
         </select>
-        <select id="sea-ocean-sel" class="btn mob-extra-ctrl" onchange="onSeaFilterChange()" style="cursor:pointer;">
+        <select id="sea-ocean-sel" class="btn mob-extra-ctrl" data-sel-title="Океан / бассейн" onchange="onSeaFilterChange()" style="cursor:pointer;">
           <option value="ALL">Все океаны</option>
           <option value="Атлантический океан">Атлантический</option>
           <option value="Тихий океан">Тихий</option>
@@ -2455,7 +2548,7 @@
           <button class="seg-btn active" id="btn-mmode-type" onclick="setMntPlayMode('type')">Ввод</button>
           <button class="seg-btn" id="btn-mmode-find" onclick="setMntPlayMode('find')">Найти</button>
         </div>
-        <select id="mnt-region-sel" class="btn mob-extra-ctrl" onchange="onMntFilterChange()" style="cursor:pointer;">
+        <select id="mnt-region-sel" class="btn mob-extra-ctrl" data-sel-title="Регион" onchange="onMntFilterChange()" style="cursor:pointer;">
           <option value="ALL">Все регионы (68)</option>
           <option value="Европа">Европа</option>
           <option value="Азия">Азия</option>
@@ -2859,6 +2952,7 @@ const NAV_GROUPS = {
   },
 };
 let openNavGroupKey = null;
+let openCustomSelectId = null;
 
 function syncSheetBackdrop() {
   const bd = document.getElementById("mob-sheet-backdrop");
@@ -2866,10 +2960,104 @@ function syncSheetBackdrop() {
   const p1 = document.getElementById("appear-popover");
   const p2 = document.getElementById("filter-popover");
   const p3 = document.getElementById("nav-group-popover");
-  const anyOpen = !!((p1 && p1.classList.contains("open")) || (p2 && p2.classList.contains("open")) || (p3 && p3.classList.contains("open")));
+  const p4 = document.getElementById("custom-select-popover");
+  const anyOpen = !!((p1 && p1.classList.contains("open")) || (p2 && p2.classList.contains("open")) || (p3 && p3.classList.contains("open")) || (p4 && p4.classList.contains("open")));
   bd.classList.toggle("open", anyOpen);
   const mobMenu = document.getElementById("mob-nav-menu");
   if (mobMenu) mobMenu.classList.toggle("menu-open", !!(p1 && p1.classList.contains("open")));
+}
+
+function syncStyledSelects() {
+  document.querySelectorAll("select.native-sel-hidden").forEach(sel => {
+    const btn = sel._styledBtn;
+    if (!btn) return;
+    const opt = sel.options[sel.selectedIndex] || sel.options[0];
+    const lbl = btn.querySelector(".select-pill-lbl");
+    if (lbl && opt) lbl.textContent = opt.textContent;
+    btn.classList.toggle("menu-open", openCustomSelectId === sel.id);
+  });
+}
+
+function toggleCustomSelectPopover(e, sel, btn) {
+  e.stopPropagation();
+  playTap(540);
+  const p1 = document.getElementById("appear-popover");
+  const p2 = document.getElementById("filter-popover");
+  const p3 = document.getElementById("nav-group-popover");
+  const p4 = document.getElementById("custom-select-popover");
+  if (p1) p1.classList.remove("open");
+  if (p2) p2.classList.remove("open");
+  if (p3) { p3.classList.remove("open"); openNavGroupKey = null; updateNavGroupingUI(); }
+  if (!p4) return;
+
+  if (p4.classList.contains("open") && openCustomSelectId === sel.id) {
+    p4.classList.remove("open");
+    openCustomSelectId = null;
+    syncStyledSelects();
+    syncSheetBackdrop();
+    return;
+  }
+
+  openCustomSelectId = sel.id;
+  const title = sel.getAttribute("data-sel-title") || "Выбор";
+  const sheetHead = `<div class="mob-sheet-head"><span>${title}</span><button class="mob-sheet-close" onclick="closePop()">✕</button></div>`;
+  const deskTitle = `<div class="custom-sel-title">${title}</div>`;
+  const checkSvg = `<svg class="custom-sel-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+  const optsHtml = Array.from(sel.options).map((o, idx) => `
+    <button type="button" class="custom-sel-opt ${o.value === sel.value ? 'active' : ''}" data-opt-idx="${idx}">
+      <span>${o.textContent}</span>
+      ${checkSvg}
+    </button>
+  `).join("");
+  p4.innerHTML = sheetHead + deskTitle + optsHtml;
+  p4.querySelectorAll(".custom-sel-opt").forEach(itemBtn => {
+    itemBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const idx = parseInt(itemBtn.getAttribute("data-opt-idx"), 10);
+      if (!isNaN(idx) && sel.options[idx]) {
+        playTap(580);
+        const changed = sel.selectedIndex !== idx;
+        sel.selectedIndex = idx;
+        closePop();
+        if (changed) sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+  });
+
+  if (btn && window.innerWidth > 768) {
+    const rect = btn.getBoundingClientRect();
+    const popW = 224;
+    const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left + rect.width / 2 - popW / 2));
+    p4.style.top = (rect.bottom + 8) + "px";
+    p4.style.left = left + "px";
+    p4.style.right = "auto";
+  } else {
+    p4.style.left = "";
+    p4.style.right = "";
+    p4.style.top = "";
+  }
+  p4.classList.add("open");
+  syncStyledSelects();
+  syncSheetBackdrop();
+}
+
+function initStyledSelects() {
+  const chevSvg = `<svg class="select-pill-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
+  document.querySelectorAll("select.btn").forEach(sel => {
+    if (sel.dataset.styled === "1") return;
+    sel.dataset.styled = "1";
+    sel.classList.add("native-sel-hidden");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn select-pill" + (sel.classList.contains("mob-extra-ctrl") ? " mob-extra-ctrl" : "");
+    btn.id = sel.id ? (sel.id + "-pill") : "";
+    const curOpt = sel.options[sel.selectedIndex] || sel.options[0];
+    btn.innerHTML = `<span class="select-pill-lbl">${curOpt ? curOpt.textContent : ""}</span>${chevSvg}`;
+    btn.addEventListener("click", (e) => toggleCustomSelectPopover(e, sel, btn));
+    sel.addEventListener("change", syncStyledSelects);
+    sel._styledBtn = btn;
+    sel.parentNode.insertBefore(btn, sel.nextSibling);
+  });
 }
 
 function toggleMapTools(btn) {
@@ -2916,8 +3104,10 @@ function toggleNavGroupPopover(e, gKey) {
   const p1 = document.getElementById("appear-popover");
   const p2 = document.getElementById("filter-popover");
   const pNav = document.getElementById("nav-group-popover");
+  const p4 = document.getElementById("custom-select-popover");
   if (p1) p1.classList.remove("open");
   if (p2) p2.classList.remove("open");
+  if (p4) { p4.classList.remove("open"); openCustomSelectId = null; syncStyledSelects(); }
   if (!pNav) return;
 
   if (pNav.classList.contains("open") && openNavGroupKey === gKey) {
@@ -2961,12 +3151,18 @@ function closePop() {
   const p1 = document.getElementById("appear-popover");
   const p2 = document.getElementById("filter-popover");
   const p3 = document.getElementById("nav-group-popover");
+  const p4 = document.getElementById("custom-select-popover");
   if (p1) p1.classList.remove("open");
   if (p2) p2.classList.remove("open");
   if (p3) p3.classList.remove("open");
+  if (p4) p4.classList.remove("open");
   if (openNavGroupKey) {
     openNavGroupKey = null;
     updateNavGroupingUI();
+  }
+  if (openCustomSelectId) {
+    openCustomSelectId = null;
+    syncStyledSelects();
   }
   syncSheetBackdrop();
 }
@@ -2975,8 +3171,10 @@ function toggleAppearPopover(e) {
   playTap(540);
   const p2 = document.getElementById("filter-popover");
   const p3 = document.getElementById("nav-group-popover");
+  const p4 = document.getElementById("custom-select-popover");
   if (p2) p2.classList.remove("open");
   if (p3) { p3.classList.remove("open"); openNavGroupKey = null; updateNavGroupingUI(); }
+  if (p4) { p4.classList.remove("open"); openCustomSelectId = null; syncStyledSelects(); }
   document.getElementById("appear-popover").classList.toggle("open");
   syncSheetBackdrop();
 }
@@ -2985,8 +3183,10 @@ function toggleFilterPopover(e, forcedDeck) {
   playTap(540);
   const p1 = document.getElementById("appear-popover");
   const p3 = document.getElementById("nav-group-popover");
+  const p4 = document.getElementById("custom-select-popover");
   if (p1) p1.classList.remove("open");
   if (p3) { p3.classList.remove("open"); openNavGroupKey = null; updateNavGroupingUI(); }
+  if (p4) { p4.classList.remove("open"); openCustomSelectId = null; syncStyledSelects(); }
   const pop = document.getElementById("filter-popover");
   const deck = forcedDeck || (["capital", "flag", "map", "cities", "rivers", "seas", "mountains"].includes(state.tab) ? state.tab : "capital");
   const isCountryDeck = (deck === "capital" || deck === "flag" || deck === "map");
@@ -3814,9 +4014,9 @@ function syncGlobeCanvasSize() {
   if (!canvas || !canvas.parentElement) return false;
   const rect = canvas.parentElement.getBoundingClientRect();
   if (rect.width < 10 || rect.height < 10) return false;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = Math.round(rect.width);
   const h = Math.round(rect.height);
+  const dpr = Math.min(w <= 768 ? 1.65 : 2, window.devicePixelRatio || 1);
   const tw = Math.round(w * dpr);
   const th = Math.round(h * dpr);
   const changed = (canvas.width !== tw || canvas.height !== th || globe.w !== w || globe.h !== h || globe.dpr !== dpr);
@@ -3832,6 +4032,210 @@ function syncGlobeCanvasSize() {
     globe.baseMercScale = Math.max(w / (2 * Math.PI), Math.min(w, h) / 4.4);
   }
   return changed;
+}
+
+/* === Ultra-Fast Zero-Trig 3D Unit-Sphere Renderer (Float32Array + Outcode Collapsing) === */
+function makeSphereBasis(lonDeg, latDeg) {
+  const D2R = Math.PI / 180;
+  const loR = lonDeg * D2R, laR = latDeg * D2R;
+  const sLo = Math.sin(loR), cLo = Math.cos(loR);
+  const sLa = Math.sin(laR), cLa = Math.cos(laR);
+  return {
+    F0: cLa * cLo, F1: cLa * sLo, F2: sLa,
+    R0: -sLo, R1: cLo,
+    U0: -sLa * cLo, U1: -sLa * sLo, U2: cLa,
+  };
+}
+
+function buildSphereRingData(ringCoords) {
+  const n = ringCoords.length;
+  const xyz = new Float32Array(n * 3);
+  const D2R = Math.PI / 180;
+  let sx = 0, sy = 0, sz = 0;
+  for (let v = 0; v < n; v++) {
+    const lo = ringCoords[v][0] * D2R, la = ringCoords[v][1] * D2R;
+    const cLa = Math.cos(la);
+    const x = cLa * Math.cos(lo), y = cLa * Math.sin(lo), z = Math.sin(la);
+    xyz[v * 3] = x; xyz[v * 3 + 1] = y; xyz[v * 3 + 2] = z;
+    sx += x; sy += y; sz += z;
+  }
+  const clen = Math.hypot(sx, sy, sz);
+  let ux = 0, uy = 0, uz = 1, radRad = Math.PI;
+  if (clen > 1e-4) {
+    ux = sx / clen; uy = sy / clen; uz = sz / clen;
+    let minDot = 1;
+    for (let v = 0; v < n; v++) {
+      const d = ux * xyz[v * 3] + uy * xyz[v * 3 + 1] + uz * xyz[v * 3 + 2];
+      if (d < minDot) minDot = d;
+    }
+    radRad = Math.acos(Math.max(-1, Math.min(1, minDot))) + 0.025;
+  }
+  return {
+    xyz, len: n, ux, uy, uz, radRad,
+    sinRad: Math.sin(Math.min(Math.PI * 0.5, radRad)),
+    cosRad: Math.cos(Math.min(Math.PI, radRad)),
+  };
+}
+
+function traceSphereRingFast(target, xyz, len, B, cx, cy, actualR, w, h, minStep, clampLimb) {
+  if (len < 3) return false;
+  const F0 = B.F0, F1 = B.F1, F2 = B.F2;
+  const R0 = B.R0, R1 = B.R1;
+  const U0 = B.U0, U1 = B.U1, U2 = B.U2;
+  const x0 = -18, x1 = w + 18, y0 = -18, y1 = h + 18;
+
+  // Quick half-plane rejection: if ALL vertices share a single off-screen half-plane, emit 0 GPU segments!
+  let allOut = 15;
+  for (let v = 0; v < len; v++) {
+    const i3 = v * 3;
+    const x = xyz[i3], y = xyz[i3 + 1], z = xyz[i3 + 2];
+    let rx = R0 * x + R1 * y;
+    let ry = U0 * x + U1 * y + U2 * z;
+    if (clampLimb && (F0 * x + F1 * y + F2 * z) < 0) {
+      const l = Math.hypot(rx, ry) || 1;
+      rx /= l; ry /= l;
+    }
+    const sx = cx + actualR * rx;
+    const sy = cy - actualR * ry;
+    allOut &= ((sx < x0 ? 1 : (sx > x1 ? 2 : 0)) | (sy < y0 ? 4 : (sy > y1 ? 8 : 0)));
+    if (allOut === 0) break;
+  }
+  if (allOut !== 0) return false;
+
+  // Emit with exact convex half-plane outcode run collapsing + screen-space sub-pixel decimation
+  let started = false;
+  let prevX = 0, prevY = 0, prevCode = 0;
+  let pendX = 0, pendY = 0, hasPend = false;
+  for (let v = 0; v < len; v++) {
+    const i3 = v * 3;
+    const x = xyz[i3], y = xyz[i3 + 1], z = xyz[i3 + 2];
+    let rx = R0 * x + R1 * y;
+    let ry = U0 * x + U1 * y + U2 * z;
+    if (clampLimb && (F0 * x + F1 * y + F2 * z) < 0) {
+      const l = Math.hypot(rx, ry) || 1;
+      rx /= l; ry /= l;
+    }
+    const sx = cx + actualR * rx;
+    const sy = cy - actualR * ry;
+    const code = (sx < x0 ? 1 : (sx > x1 ? 2 : 0)) | (sy < y0 ? 4 : (sy > y1 ? 8 : 0));
+    if (!started) {
+      target.moveTo(sx, sy);
+      prevX = sx; prevY = sy; prevCode = code; started = true;
+      continue;
+    }
+    if (code !== 0 && (code & prevCode) !== 0) {
+      pendX = sx; pendY = sy; hasPend = true;
+      prevCode &= code;
+      continue;
+    }
+    if (hasPend) {
+      target.lineTo(pendX, pendY);
+      prevX = pendX; prevY = pendY;
+      hasPend = false;
+    }
+    if (code === 0 && prevCode === 0 && (Math.abs(sx - prevX) + Math.abs(sy - prevY) < minStep) && v < len - 1) {
+      continue;
+    }
+    target.lineTo(sx, sy);
+    prevX = sx; prevY = sy; prevCode = code;
+  }
+  if (hasPend) target.lineTo(pendX, pendY);
+  target.closePath();
+  return true;
+}
+
+function makePath2DD3Adapter(path2d) {
+  return {
+    beginPath() {},
+    moveTo(x, y) { path2d.moveTo(x, y); },
+    lineTo(x, y) { path2d.lineTo(x, y); },
+    closePath() { path2d.closePath(); },
+    arc(x, y, r, a, b) { path2d.arc(x, y, r, a, b); },
+  };
+}
+
+function traceWorldPolysToTarget(target, d3PathGen, items, B, cx, cy, actualR, w, h, visRad, sphereCoversScreen, fast) {
+  const F0 = B.F0, F1 = B.F1, F2 = B.F2;
+  const minStep = fast ? 1.85 : 0.72;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const dot = F0 * it.ux + F1 * it.uy + F2 * it.uz;
+    const sum = visRad + it.radRad;
+    if (sum < Math.PI && dot < Math.cos(sum)) continue;
+    if (it.radRad < 1.54 && dot > it.sinRad) {
+      // 100% strictly on front hemisphere: ultra-fast zero-trig path!
+      const rings = it.rings;
+      for (let r = 0; r < rings.length; r++) {
+        traceSphereRingFast(target, rings[r].xyz, rings[r].len, B, cx, cy, actualR, w, h, minStep, false);
+      }
+    } else if (sphereCoversScreen && it.radRad < 1.54 && dot > -it.cosRad + 0.16) {
+      // Zoomed inside sphere & safely clear of antipode: limb-clamped zero-trig path (0 d3 fallbacks!)
+      const rings = it.rings;
+      for (let r = 0; r < rings.length; r++) {
+        traceSphereRingFast(target, rings[r].xyz, rings[r].len, B, cx, cy, actualR, w, h, minStep, true);
+      }
+    } else if (d3PathGen) {
+      d3PathGen(it.feat);
+    }
+  }
+}
+
+function drawFastGlobeGraticule(ctx, B, cx, cy, actualR, w, h, camLon, camLat, visDeg, strokeStyle) {
+  const D2R = Math.PI / 180;
+  const F0 = B.F0, F1 = B.F1, F2 = B.F2;
+  const R0 = B.R0, R1 = B.R1;
+  const U0 = B.U0, U1 = B.U1, U2 = B.U2;
+  const pad = 22;
+  const latMin = Math.max(-80, Math.floor((camLat - visDeg - 4) / 10) * 10);
+  const latMax = Math.min(80, Math.ceil((camLat + visDeg + 4) / 10) * 10);
+  const nearPole = Math.abs(camLat) + visDeg >= 78;
+  const cosLat = Math.max(0.15, Math.cos(camLat * D2R));
+  const lonHalf = nearPole ? 180 : Math.min(180, visDeg / cosLat + 14);
+  const step = Math.max(1.5, Math.min(5.5, visDeg / 14));
+
+  ctx.beginPath();
+  // Parallels (every 10 deg)
+  for (let la = latMin; la <= latMax; la += 10) {
+    const laR = la * D2R;
+    const cLa = Math.cos(laR), sLa = Math.sin(laR);
+    const loStart = lonHalf >= 175 ? -180 : (camLon - lonHalf);
+    const loEnd = lonHalf >= 175 ? 180 : (camLon + lonHalf);
+    let penDown = false;
+    for (let lo = loStart; lo <= loEnd + 0.01; lo += step) {
+      const loR = Math.min(loEnd, lo) * D2R;
+      const x = cLa * Math.cos(loR), y = cLa * Math.sin(loR), z = sLa;
+      if (F0 * x + F1 * y + F2 * z <= 0.002) { penDown = false; continue; }
+      const sx = cx + actualR * (R0 * x + R1 * y);
+      const sy = cy - actualR * (U0 * x + U1 * y + U2 * z);
+      if (sx < -pad || sx > w + pad || sy < -pad || sy > h + pad) { penDown = false; continue; }
+      if (!penDown) { ctx.moveTo(sx, sy); penDown = true; }
+      else ctx.lineTo(sx, sy);
+    }
+  }
+  // Meridians (every 10 deg)
+  const mStart = lonHalf >= 175 ? -180 : Math.floor((camLon - lonHalf) / 10) * 10;
+  const mEnd = lonHalf >= 175 ? 170 : Math.ceil((camLon + lonHalf) / 10) * 10;
+  const laLo = Math.max(-85, camLat - visDeg - 5);
+  const laHi = Math.min(85, camLat + visDeg + 5);
+  for (let lo = mStart; lo <= mEnd; lo += 10) {
+    const loR = lo * D2R;
+    const cLo = Math.cos(loR), sLo = Math.sin(loR);
+    let penDown = false;
+    for (let la = laLo; la <= laHi + 0.01; la += step) {
+      const laR = Math.min(laHi, la) * D2R;
+      const cLa = Math.cos(laR), sLa = Math.sin(laR);
+      const x = cLa * cLo, y = cLa * sLo, z = sLa;
+      if (F0 * x + F1 * y + F2 * z <= 0.002) { penDown = false; continue; }
+      const sx = cx + actualR * (R0 * x + R1 * y);
+      const sy = cy - actualR * (U0 * x + U1 * y + U2 * z);
+      if (sx < -pad || sx > w + pad || sy < -pad || sy > h + pad) { penDown = false; continue; }
+      if (!penDown) { ctx.moveTo(sx, sy); penDown = true; }
+      else ctx.lineTo(sx, sy);
+    }
+  }
+  ctx.strokeStyle = strokeStyle;
+  ctx.lineWidth = 0.65;
+  ctx.stroke();
 }
 
 function clampFlatCam() {
@@ -3974,7 +4378,7 @@ function renderGlobe(fast = false) {
   if (!globe || !globe.built) return;
   const canvas = document.getElementById("world-canvas");
   if (!canvas) return;
-  syncGlobeCanvasSize();
+  if (!globe.w || !globe.h || canvas.width < 10) syncGlobeCanvasSize();
   if (!globe.w || !globe.h) return;
 
   const ctx = canvas.getContext("2d");
@@ -3984,10 +4388,11 @@ function renderGlobe(fast = false) {
   const colors = getGlobeThemeColors();
   const { w, h, cx, cy, actualR, diagR, visRad, visDeg } = getGlobeMetrics();
   const isFlat = uiPrefs.mapProj === "flat";
+  const sphereCoversScreen = !isFlat && (actualR > diagR + 4);
 
   ctx.save();
   ctx.setTransform(globe.dpr, 0, 0, globe.dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
+  if (!sphereCoversScreen && !isFlat) ctx.clearRect(0, 0, w, h);
 
   if (isFlat) {
     // Match 3D globe's luminous radial ocean gradient & atmospheric lighting
@@ -4105,8 +4510,6 @@ function renderGlobe(fast = false) {
     return;
   }
 
-  const sphereCoversScreen = actualR > diagR + 4;
-
   // Skip invisible starfield, halo & expensive circular GPU stencil clip when zoomed inside the sphere
   if (!sphereCoversScreen) {
     const tile = ensureStarTileCanvas();
@@ -4148,60 +4551,38 @@ function renderGlobe(fast = false) {
     ctx.fillRect(0, 0, w, h);
   }
 
+  const B = makeSphereBasis(globe.lon, globe.lat);
+
   if (uiPrefs.globeGrid) {
-    if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
-    ctx.beginPath();
-    pathGen(globeCachedGrat);
-    ctx.strokeStyle = colors.isDark ? "rgba(255,255,255,0.16)" : "rgba(30,41,59,0.12)";
-    ctx.lineWidth = 0.65;
-    ctx.stroke();
+    drawFastGlobeGraticule(
+      ctx, B, cx, cy, actualR, w, h, globe.lon, globe.lat, visDeg,
+      colors.isDark ? "rgba(255,255,255,0.16)" : "rgba(30,41,59,0.12)"
+    );
   }
 
-  // Dual-LOD + 3D Spherical Frustum Culling when zoomed in: skips ~90-95% of off-screen polygons!
-  const useCulledPolys = visDeg < 68 && (fast ? globe.polys110.length : globe.polys50.length);
-  if (useCulledPolys) {
-    // At deep zoom (visDeg < 45) or on desktop, keep 50m culled polygons so small islands never pop/disappear during rotation!
-    const useLowPolys = fast && visDeg >= 45 && w <= 768 && globe.polys110.length;
-    const items = useLowPolys ? globe.polys110 : globe.polys50;
-    const D2R = Math.PI / 180;
-    const lonR = globe.lon * D2R, latR = globe.lat * D2R;
-    const cx3 = Math.cos(latR) * Math.cos(lonR);
-    const cy3 = Math.cos(latR) * Math.sin(lonR);
-    const cz3 = Math.sin(latR);
+  // Zero-trig Float32Array 3D unit-sphere + outcode-collapsed rendering across ALL zoom levels!
+  const useLowPolys = fast && visDeg >= 46 && globe.polys110.length;
+  const items = useLowPolys ? globe.polys110 : globe.polys50;
+  if (items && items.length) {
     ctx.beginPath();
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i];
-      if (!it.alwaysVisible) {
-        const sum = visRad + it.radRad;
-        if (sum < Math.PI) {
-          const dot = cx3 * it.ux + cy3 * it.uy + cz3 * it.uz;
-          if (dot < Math.cos(sum)) continue;
-        }
-      }
-      pathGen(it.feat);
-    }
+    traceWorldPolysToTarget(ctx, pathGen, items, B, cx, cy, actualR, w, h, visRad, sphereCoversScreen, fast);
     ctx.fillStyle = colors.land;
     ctx.fill();
     ctx.strokeStyle = colors.landStroke;
     ctx.lineWidth = fast ? 0.8 : 0.98;
-    ctx.lineJoin = "round";
+    ctx.lineJoin = fast ? "bevel" : "round";
     ctx.stroke();
-  } else {
-    const useLow = fast && globe.land110;
-    const landObj = useLow ? globe.land110 : globe.land50;
-    const bordersObj = useLow ? globe.borders110 : globe.borders50;
-    if (landObj) {
+  } else if (globe.land50) {
+    ctx.beginPath();
+    pathGen(globe.land50);
+    ctx.fillStyle = colors.land;
+    ctx.fill();
+    if (globe.borders50) {
       ctx.beginPath();
-      pathGen(landObj);
-      ctx.fillStyle = colors.land;
-      ctx.fill();
-    }
-    if (bordersObj) {
-      ctx.beginPath();
-      pathGen(bordersObj);
+      pathGen(globe.borders50);
       ctx.strokeStyle = colors.landStroke;
       ctx.lineWidth = fast ? 0.8 : 0.98;
-      ctx.lineJoin = "round";
+      ctx.lineJoin = fast ? "bevel" : "round";
       ctx.stroke();
     }
   }
@@ -4284,12 +4665,11 @@ function pickCountryAt(cssX, cssY) {
   const lon = ((ll[0] + 540) % 360) - 180;
   const lat = ll[1];
 
-  // Pass 1: exact spherical polygon containment
+  // Pass 1: exact spherical polygon containment (always check latitude bounds — latitude never wraps!)
   for (let i = 0; i < globe.countryItems.length; i++) {
     const it = globe.countryItems[i];
-    if (!it.wrapsDateline && (lat < it.minLat - 1 || lat > it.maxLat + 1 || lon < it.minLon - 1 || lon > it.maxLon + 1)) {
-      continue;
-    }
+    if (lat < it.minLat - 1 || lat > it.maxLat + 1) continue;
+    if (!it.wrapsDateline && (lon < it.minLon - 1 || lon > it.maxLon + 1)) continue;
     if (d3.geoContains(it.feat, [lon, lat])) return it.country;
   }
 
@@ -4308,7 +4688,7 @@ function pickCountryAt(cssX, cssY) {
 
 function zoomMap(factor, cssX, cssY) {
   stopGlobeMotion();
-  syncGlobeCanvasSize();
+  if (!globe.w || !globe.h) syncGlobeCanvasSize();
   const { w, h, cx, cy } = getGlobeMetrics();
   const mx = typeof cssX === "number" ? cssX : (uiPrefs.mapProj === "flat" ? w * 0.5 : cx);
   const my = typeof cssY === "number" ? cssY : (uiPrefs.mapProj === "flat" ? h * 0.55 : cy);
@@ -4437,7 +4817,6 @@ function buildCullPolysFromTopo(topo) {
   const out = [];
   if (!topo || !topo.objects || !topo.objects.countries || typeof topojson === "undefined") return out;
   const fc = topojson.feature(topo, topo.objects.countries);
-  const D2R = Math.PI / 180;
   for (let i = 0; i < fc.features.length; i++) {
     const feat = fc.features[i];
     if (!feat.geometry) continue;
@@ -4445,26 +4824,29 @@ function buildCullPolysFromTopo(topo) {
       ? [feat.geometry.coordinates]
       : (feat.geometry.type === "MultiPolygon" ? feat.geometry.coordinates : []);
     for (let k = 0; k < polys.length; k++) {
-      const pf = { type: "Feature", geometry: { type: "Polygon", coordinates: polys[k] } };
-      const b = d3.geoBounds(pf);
-      const c = d3.geoCentroid(pf);
-      const minLon = b[0][0], minLat = b[0][1], maxLon = b[1][0], maxLat = b[1][1];
-      const wrapsDateline = !isFinite(minLon) || !isFinite(maxLon) || minLon > maxLon || (maxLon - minLon) > 180;
-      const spanLon = minLon > maxLon ? (360 - minLon + maxLon) : (maxLon - minLon);
-      const spanLat = Math.abs(maxLat - minLat);
-      const alwaysVisible = spanLon > 150 || spanLat > 75 || !isFinite(c[0]) || !isFinite(c[1]);
-      const clon = (c[0] || 0) * D2R, clat = (c[1] || 0) * D2R;
-      const ux = Math.cos(clat) * Math.cos(clon);
-      const uy = Math.cos(clat) * Math.sin(clon);
-      const uz = Math.sin(clat);
-      const corners = [[minLon, minLat], [minLon, maxLat], [maxLon, minLat], [maxLon, maxLat]];
-      let maxAng = 0.05;
-      for (let j = 0; j < 4; j++) {
-        const d = d3.geoDistance([c[0] || 0, c[1] || 0], corners[j]);
-        if (isFinite(d) && d > maxAng) maxAng = d;
+      const rings = [];
+      let minLon = 999, maxLon = -999, minLat = 999, maxLat = -999;
+      for (let r = 0; r < polys[k].length; r++) {
+        const ring = polys[k][r];
+        if (!ring || ring.length < 3) continue;
+        if (r === 0) {
+          for (let v = 0; v < ring.length; v++) {
+            const lo = ring[v][0], la = ring[v][1];
+            if (lo < minLon) minLon = lo; if (lo > maxLon) maxLon = lo;
+            if (la < minLat) minLat = la; if (la > maxLat) maxLat = la;
+          }
+        }
+        rings.push(buildSphereRingData(ring));
       }
-      const radRad = Math.min(Math.PI * 0.55, maxAng + 0.05);
-      out.push({ feat: pf, minLon, minLat, maxLon, maxLat, wrapsDateline, ux, uy, uz, radRad, alwaysVisible });
+      if (!rings.length) continue;
+      const outer = rings[0];
+      const wrapsDateline = (maxLon - minLon) > 180;
+      const pf = { type: "Feature", geometry: { type: "Polygon", coordinates: polys[k] } };
+      out.push({
+        feat: pf, rings, minLon, minLat, maxLon, maxLat, wrapsDateline,
+        ux: outer.ux, uy: outer.uy, uz: outer.uz,
+        radRad: outer.radRad, sinRad: outer.sinRad, cosRad: outer.cosRad,
+      });
     }
   }
   return out;
@@ -6724,6 +7106,7 @@ function openCityFromAtlas(id) {
   document.getElementById("btn-city-explore").classList.remove("btn-primary");
   document.getElementById("city-scope-sel").value = "ALL";
   document.getElementById("city-region-sel").value = "ALL";
+  syncStyledSelects();
   switchTab("cities");
   setTimeout(async () => {
     await ensureCitiesLoaded();
@@ -6740,6 +7123,111 @@ let currentRiver = null;
 let riverAnswered = false;
 let riversMapBuilt = false;
 let riversCountriesFc = null;
+let riverCam = { tx: 0, ty: 0, k: 1 };
+let riversSvgPanBound = false;
+
+function applyRiverTransform() {
+  riverCam.k = Math.max(0.45, Math.min(12, riverCam.k));
+  const limX = Math.max(900, 1200 * riverCam.k);
+  const limY = Math.max(520, 720 * riverCam.k);
+  riverCam.tx = Math.max(-limX, Math.min(limX, riverCam.tx));
+  riverCam.ty = Math.max(-limY, Math.min(limY, riverCam.ty));
+  const vp = d3.select("#rivers-vp");
+  if (!vp.empty()) {
+    vp.attr("transform", `translate(${riverCam.tx.toFixed(2)},${riverCam.ty.toFixed(2)}) scale(${riverCam.k.toFixed(4)})`);
+    const scalePow = Math.pow(riverCam.k, 0.72);
+    vp.selectAll("circle.river-src-dot").attr("r", Math.max(0.8, 3.0 / scalePow).toFixed(2));
+    vp.selectAll("circle.river-mouth-halo").attr("r", Math.max(1.8, 6.5 / scalePow).toFixed(2));
+    vp.selectAll("circle.river-mouth-dot").attr("r", Math.max(1.0, 3.8 / scalePow).toFixed(2));
+    vp.selectAll("text.city-label-pop").attr("font-size", (15 / Math.pow(riverCam.k, 0.82)).toFixed(2) + "px");
+  }
+}
+
+function initRiversSvgPanZoom() {
+  if (riversSvgPanBound) return;
+  const svgNode = document.getElementById("rivers-svg");
+  if (!svgNode) return;
+  riversSvgPanBound = true;
+  const getCoords = (e) => {
+    const rect = svgNode.getBoundingClientRect();
+    return [(e.clientX - rect.left) / rect.width * 1000, (e.clientY - rect.top) / rect.height * 500];
+  };
+  svgNode.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const [mx, my] = getCoords(e);
+    if (e.ctrlKey || (Math.abs(e.deltaX) < 1 && Math.abs(e.deltaY) >= 4)) {
+      const mult = e.ctrlKey ? 0.015 : 0.0045;
+      zoomRiversMap(Math.exp(-e.deltaY * mult), mx, my);
+    } else {
+      riverCam.tx -= e.deltaX * 0.9;
+      riverCam.ty -= e.deltaY * 0.9;
+      applyRiverTransform();
+    }
+  }, { passive: false });
+  svgNode.addEventListener("dblclick", (e) => {
+    const [mx, my] = getCoords(e);
+    zoomRiversMap(1.8, mx, my);
+  });
+
+  let drag = false, sx = 0, sy = 0;
+  svgNode.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    drag = true; sx = e.clientX; sy = e.clientY;
+    svgNode.style.cursor = "grabbing";
+  });
+  window.addEventListener("mouseup", () => {
+    if (!drag) return;
+    drag = false;
+    svgNode.style.cursor = "grab";
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!drag) return;
+    const rect = svgNode.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    riverCam.tx += (e.clientX - sx) * (1000 / rect.width);
+    riverCam.ty += (e.clientY - sy) * (500 / rect.height);
+    sx = e.clientX; sy = e.clientY;
+    applyRiverTransform();
+  });
+
+  let rTouchDist = 0, rLastX = 0, rLastY = 0, rPinching = false;
+  svgNode.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) {
+      rPinching = false;
+      rLastX = e.touches[0].clientX; rLastY = e.touches[0].clientY;
+    } else if (e.touches.length === 2) {
+      rPinching = true;
+      rTouchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    }
+  }, { passive: true });
+  svgNode.addEventListener("touchmove", (e) => {
+    const rect = svgNode.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    if (e.touches.length === 1 && !rPinching) {
+      e.preventDefault();
+      const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
+      riverCam.tx += (tx - rLastX) * (1000 / rect.width);
+      riverCam.ty += (ty - rLastY) * (500 / rect.height);
+      rLastX = tx; rLastY = ty;
+      applyRiverTransform();
+    } else if (e.touches.length === 2) {
+      e.preventDefault();
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      const midX = ((e.touches[0].clientX + e.touches[1].clientX) * 0.5 - rect.left) / rect.width * 1000;
+      const midY = ((e.touches[0].clientY + e.touches[1].clientY) * 0.5 - rect.top) / rect.height * 500;
+      if (rTouchDist > 0 && d > 0) zoomRiversMap(d / rTouchDist, midX, midY);
+      rTouchDist = d;
+    }
+  }, { passive: false });
+  svgNode.addEventListener("touchend", (e) => {
+    if (e.touches.length === 1) {
+      rPinching = false;
+      rLastX = e.touches[0].clientX; rLastY = e.touches[0].clientY;
+    } else if (e.touches.length === 0) {
+      rPinching = false;
+    }
+  }, { passive: true });
+}
 
 async function ensureRiversLoaded() {
   if (!riversData.length) {
@@ -6797,8 +7285,10 @@ function buildOrganicRiverPoints(projectedPts, seedStr) {
 }
 
 function renderRiverOnMap(river) {
+  initRiversSvgPanZoom();
   const vp = d3.select("#rivers-vp");
   vp.selectAll("*").remove();
+  riverCam = { tx: 0, ty: 0, k: 1 };
   if (!riversCountriesFc || !river || !river.coords || river.coords.length < 2) return;
 
   const lons = river.coords.map(p => p[0]);
@@ -6843,9 +7333,10 @@ function renderRiverOnMap(river) {
   const mouth = pts[pts.length - 1];
   const mid = pts[Math.floor(pts.length / 2)];
   vp.attr("data-mid-x", mid[0].toFixed(1)).attr("data-mid-y", mid[1].toFixed(1));
-  vp.append("circle").attr("cx", src[0]).attr("cy", src[1]).attr("r", 3).attr("fill", "#e0f2fe").attr("stroke", "#0369a1").attr("stroke-width", 1.3);
-  vp.append("circle").attr("cx", mouth[0]).attr("cy", mouth[1]).attr("r", 6.5).attr("fill", "rgba(56,189,248,0.28)");
-  vp.append("circle").attr("cx", mouth[0]).attr("cy", mouth[1]).attr("r", 3.8).attr("fill", "#0284c7").attr("stroke", "#fff").attr("stroke-width", 1.4);
+  vp.append("circle").attr("class", "river-src-dot").attr("cx", src[0]).attr("cy", src[1]).attr("r", 3).attr("fill", "#e0f2fe").attr("stroke", "#0369a1").attr("stroke-width", 1.3).style("vector-effect", "non-scaling-stroke");
+  vp.append("circle").attr("class", "river-mouth-halo").attr("cx", mouth[0]).attr("cy", mouth[1]).attr("r", 6.5).attr("fill", "rgba(56,189,248,0.28)");
+  vp.append("circle").attr("class", "river-mouth-dot").attr("cx", mouth[0]).attr("cy", mouth[1]).attr("r", 3.8).attr("fill", "#0284c7").attr("stroke", "#fff").attr("stroke-width", 1.4).style("vector-effect", "non-scaling-stroke");
+  applyRiverTransform();
 }
 
 async function loadRiverQuestion() {
@@ -7466,6 +7957,7 @@ function openSeaFromAtlas(id) {
   document.getElementById("sea-ocean-sel").value = "ALL";
   const tpEl = document.getElementById("sea-type-sel");
   if (tpEl) tpEl.value = "ALL";
+  syncStyledSelects();
   switchTab("seas");
   setTimeout(async () => {
     await ensureSeasLoaded();
@@ -7995,6 +8487,7 @@ function openMountainFromAtlas(id) {
   mntExplore = false;
   document.getElementById("btn-mnt-explore").classList.remove("btn-primary");
   document.getElementById("mnt-region-sel").value = "ALL";
+  syncStyledSelects();
   switchTab("mountains");
   setTimeout(async () => {
     await ensureMountainsLoaded();
@@ -8144,13 +8637,122 @@ function computeGeoExtentCamera(coords, fallbackLon, fallbackLat, minSc = 320, m
   return { lon, lat, scale };
 }
 
+function getItemSphereRings(item, isCore) {
+  if (!item) return [];
+  const key = isCore ? "_s3Cores" : "_s3Polys";
+  if (item[key]) return item[key];
+  const raw = isCore ? getItemCores(item) : getItemPolys(item);
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] && raw[i].length >= 3) out.push(buildSphereRingData(raw[i]));
+  }
+  item[key] = out;
+  return out;
+}
+
+function getRiverSpherePts(river) {
+  if (!river) return null;
+  if (river._s3Line) return river._s3Line;
+  const coords = getGeoRiverCoords(river);
+  if (coords.length < 2) return null;
+  const D2R = Math.PI / 180;
+  const n = coords.length;
+  const xyz = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const lo = coords[i][0] * D2R, la = coords[i][1] * D2R;
+    const cLa = Math.cos(la);
+    xyz[i * 3] = cLa * Math.cos(lo);
+    xyz[i * 3 + 1] = cLa * Math.sin(lo);
+    xyz[i * 3 + 2] = Math.sin(la);
+  }
+  river._s3Line = { xyz, len: n };
+  return river._s3Line;
+}
+
+function ensureCityXYZ(c) {
+  if (c._ux !== undefined) return;
+  const D2R = Math.PI / 180;
+  const lo = (c.lon || 0) * D2R, la = (c.lat || 0) * D2R;
+  const cLa = Math.cos(la);
+  c._ux = cLa * Math.cos(lo);
+  c._uy = cLa * Math.sin(lo);
+  c._uz = Math.sin(la);
+}
+
+function projectPointWithBasis(ux, uy, uz, B, cx, cy, actualR) {
+  const z = B.F0 * ux + B.F1 * uy + B.F2 * uz;
+  return {
+    x: cx + actualR * (B.R0 * ux + B.R1 * uy),
+    y: cy - actualR * (B.U0 * ux + B.U1 * uy + B.U2 * uz),
+    z,
+  };
+}
+
+function traceNatureRingOnGlobe(target, rg, B, cx, cy, actualR, w, h, visRad, minStep) {
+  const dot = B.F0 * rg.ux + B.F1 * rg.uy + B.F2 * rg.uz;
+  const sum = visRad + rg.radRad;
+  if (sum < Math.PI && dot < Math.cos(sum)) return false;
+  const clampLimb = !(rg.radRad < 1.54 && dot > rg.sinRad);
+  if (rg.len >= 20) {
+    return traceSphereRingFast(target, rg.xyz, rg.len, B, cx, cy, actualR, w, h, minStep, clampLimb);
+  }
+  // Sparse (<20 pts) regional ring: project to screen pts & trace smooth Catmull-Rom closed curve
+  const pts = [];
+  const x0 = -18, x1 = w + 18, y0 = -18, y1 = h + 18;
+  let allOut = 15, maxZ = -2;
+  for (let v = 0; v < rg.len; v++) {
+    const i3 = v * 3;
+    const x = rg.xyz[i3], y = rg.xyz[i3 + 1], z = rg.xyz[i3 + 2];
+    const vz = B.F0 * x + B.F1 * y + B.F2 * z;
+    if (vz > maxZ) maxZ = vz;
+    let rx = B.R0 * x + B.R1 * y;
+    let ry = B.U0 * x + B.U1 * y + B.U2 * z;
+    if (vz < 0) {
+      const l = Math.hypot(rx, ry) || 1;
+      rx /= l; ry /= l;
+    }
+    const sx = cx + actualR * rx, sy = cy - actualR * ry;
+    allOut &= ((sx < x0 ? 1 : (sx > x1 ? 2 : 0)) | (sy < y0 ? 4 : (sy > y1 ? 8 : 0)));
+    pts.push([sx, sy]);
+  }
+  if (maxZ <= -0.02 || allOut !== 0) return false;
+  d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5)).context(target)(pts);
+  target.closePath();
+  return true;
+}
+
+function pointInSphereRingScreen(mx, my, rg, B, cx, cy, actualR, visRad) {
+  const dot = B.F0 * rg.ux + B.F1 * rg.uy + B.F2 * rg.uz;
+  const sum = visRad + rg.radRad;
+  if (sum < Math.PI && dot < Math.cos(sum)) return false;
+  let inside = false;
+  const n = rg.len;
+  const xyz = rg.xyz;
+  let px = 0, py = 0;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const i3 = i * 3, j3 = j * 3;
+    let rxI = B.R0 * xyz[i3] + B.R1 * xyz[i3 + 1];
+    let ryI = B.U0 * xyz[i3] + B.U1 * xyz[i3 + 1] + B.U2 * xyz[i3 + 2];
+    if (B.F0 * xyz[i3] + B.F1 * xyz[i3 + 1] + B.F2 * xyz[i3 + 2] < 0) { const l = Math.hypot(rxI, ryI) || 1; rxI /= l; ryI /= l; }
+    const xi = cx + actualR * rxI, yi = cy - actualR * ryI;
+    let rxJ = B.R0 * xyz[j3] + B.R1 * xyz[j3 + 1];
+    let ryJ = B.U0 * xyz[j3] + B.U1 * xyz[j3 + 1] + B.U2 * xyz[j3 + 2];
+    if (B.F0 * xyz[j3] + B.F1 * xyz[j3 + 1] + B.F2 * xyz[j3 + 2] < 0) { const l = Math.hypot(rxJ, ryJ) || 1; rxJ /= l; ryJ /= l; }
+    const xj = cx + actualR * rxJ, yj = cy - actualR * ryJ;
+    if (((yi > my) !== (yj > my)) && (mx < (xj - xi) * (my - yi) / ((yj - yi) || 1e-9) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
 function createModeGlobe(cfg) {
   const mg = {
     tabName: cfg.tabName,
     canvasId: cfg.canvasId,
     stageId: cfg.stageId,
     lon: 20, lat: 25, skyLon: 20, skyLat: 25, scale: 225,
-    w: 800, h: 500, dpr: 1, baseRadius: 225,
+    w: 0, h: 0, dpr: 1, baseRadius: 225,
     proj: null,
     rafId: 0, settleTimer: 0, fastMode: false, animId: 0, inertiaId: 0,
     bound: false,
@@ -8179,9 +8781,9 @@ function createModeGlobe(cfg) {
     if (!canvas || !canvas.parentElement) return false;
     const rect = canvas.parentElement.getBoundingClientRect();
     if (rect.width < 10 || rect.height < 10) return false;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(rect.width);
     const h = Math.round(rect.height);
+    const dpr = Math.min(w <= 768 ? 1.65 : 2, window.devicePixelRatio || 1);
     const tw = Math.round(w * dpr);
     const th = Math.round(h * dpr);
     const changed = (canvas.width !== tw || canvas.height !== th || mg.w !== w || mg.h !== h || mg.dpr !== dpr);
@@ -8220,7 +8822,7 @@ function createModeGlobe(cfg) {
     const canvas = document.getElementById(cfg.canvasId);
     if (!canvas) return;
     ensureSharedWorldGeom();
-    syncSize();
+    if (!mg.w || !mg.h || canvas.width < 10) syncSize();
     if (!mg.w || !mg.h) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -8231,11 +8833,12 @@ function createModeGlobe(cfg) {
     const m = getMetrics();
     const { w, h, cx, cy, actualR, diagR, visRad, visDeg } = m;
     const sphereCoversScreen = actualR > diagR + 4;
-    const st = { proj, pathGen, colors, w, h, cx, cy, actualR, diagR, visRad, visDeg, lon: mg.lon, lat: mg.lat, scale: mg.scale, fast };
+    const B = makeSphereBasis(mg.lon, mg.lat);
+    const st = { proj, pathGen, colors, B, w, h, cx, cy, actualR, diagR, visRad, visDeg, lon: mg.lon, lat: mg.lat, scale: mg.scale, fast };
 
     ctx.save();
     ctx.setTransform(mg.dpr, 0, 0, mg.dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
+    if (!sphereCoversScreen) ctx.clearRect(0, 0, w, h);
 
     if (!sphereCoversScreen) {
       const tile = ensureStarTileCanvas();
@@ -8271,74 +8874,68 @@ function createModeGlobe(cfg) {
     }
 
     if (uiPrefs.globeGrid) {
-      if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
-      ctx.beginPath();
-      pathGen(globeCachedGrat);
-      ctx.strokeStyle = colors.isDark ? "rgba(255,255,255,0.16)" : "rgba(30,41,59,0.12)";
-      ctx.lineWidth = 0.65;
-      ctx.stroke();
+      drawFastGlobeGraticule(
+        ctx, B, cx, cy, actualR, w, h, mg.lon, mg.lat, visDeg,
+        colors.isDark ? "rgba(255,255,255,0.16)" : "rgba(30,41,59,0.12)"
+      );
     }
 
     if (cfg.drawUnderLand) cfg.drawUnderLand(ctx, st);
 
-    // Draw landmass (and optionally clip drawOnLand inside landmass, e.g. mountain regions!)
-    const useCulled = visDeg < 68 && (fast ? globe.polys110.length : globe.polys50.length);
-    let visiblePolys = null;
-    if (useCulled) {
-      const useLowPolys = fast && visDeg >= 45 && w <= 768 && globe.polys110.length;
-      const items = useLowPolys ? globe.polys110 : globe.polys50;
-      const D2R = Math.PI / 180;
-      const lonR = mg.lon * D2R, latR = mg.lat * D2R;
-      const cx3 = Math.cos(latR) * Math.cos(lonR);
-      const cy3 = Math.cos(latR) * Math.sin(lonR);
-      const cz3 = Math.sin(latR);
-      visiblePolys = [];
-      ctx.beginPath();
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        if (!it.alwaysVisible) {
-          const sum = visRad + it.radRad;
-          if (sum < Math.PI && (cx3 * it.ux + cy3 * it.uy + cz3 * it.uz) < Math.cos(sum)) continue;
+    // Single-pass zero-trig Float32Array landmass rendering (Path2D avoids double projection AND skips stencil clip during fast drag!)
+    const useLowPolys = fast && visDeg >= 46 && globe.polys110.length;
+    const items = useLowPolys ? globe.polys110 : globe.polys50;
+    const hasP2D = typeof Path2D !== "undefined";
+    if (items && items.length) {
+      if (hasP2D) {
+        const landPath = new Path2D();
+        const p2dPg = d3.geoPath(proj, makePath2DD3Adapter(landPath));
+        traceWorldPolysToTarget(landPath, p2dPg, items, B, cx, cy, actualR, w, h, visRad, sphereCoversScreen, fast);
+        ctx.fillStyle = colors.land;
+        ctx.fill(landPath);
+        if (cfg.drawOnLand) {
+          if (!fast) {
+            ctx.save();
+            ctx.clip(landPath);
+            cfg.drawOnLand(ctx, st);
+            ctx.restore();
+          } else {
+            cfg.drawOnLand(ctx, st);
+          }
         }
-        visiblePolys.push(it.feat);
-        pathGen(it.feat);
-      }
-      ctx.fillStyle = colors.land;
-      ctx.fill();
-      if (cfg.drawOnLand) {
-        ctx.save();
-        ctx.clip();
-        cfg.drawOnLand(ctx, st);
-        ctx.restore();
-      }
-      ctx.beginPath();
-      for (let i = 0; i < visiblePolys.length; i++) pathGen(visiblePolys[i]);
-      ctx.strokeStyle = colors.landStroke;
-      ctx.lineWidth = fast ? 0.75 : 0.92;
-      ctx.lineJoin = "round";
-      ctx.stroke();
-    } else {
-      const useLow = fast && globe.land110;
-      const landObj = useLow ? globe.land110 : globe.land50;
-      const bordersObj = useLow ? globe.borders110 : globe.borders50;
-      if (landObj) {
+        ctx.strokeStyle = colors.landStroke;
+        ctx.lineWidth = fast ? 0.75 : 0.92;
+        ctx.lineJoin = fast ? "bevel" : "round";
+        ctx.stroke(landPath);
+      } else {
         ctx.beginPath();
-        pathGen(landObj);
+        traceWorldPolysToTarget(ctx, pathGen, items, B, cx, cy, actualR, w, h, visRad, sphereCoversScreen, fast);
         ctx.fillStyle = colors.land;
         ctx.fill();
         if (cfg.drawOnLand) {
-          ctx.save();
-          ctx.clip();
-          cfg.drawOnLand(ctx, st);
-          ctx.restore();
+          if (!fast) { ctx.save(); ctx.clip(); cfg.drawOnLand(ctx, st); ctx.restore(); }
+          else cfg.drawOnLand(ctx, st);
         }
-      }
-      if (bordersObj) {
-        ctx.beginPath();
-        pathGen(bordersObj);
         ctx.strokeStyle = colors.landStroke;
         ctx.lineWidth = fast ? 0.75 : 0.92;
-        ctx.lineJoin = "round";
+        ctx.lineJoin = fast ? "bevel" : "round";
+        ctx.stroke();
+      }
+    } else if (globe.land50) {
+      ctx.beginPath();
+      pathGen(globe.land50);
+      ctx.fillStyle = colors.land;
+      ctx.fill();
+      if (cfg.drawOnLand) {
+        if (!fast) { ctx.save(); ctx.clip(); cfg.drawOnLand(ctx, st); ctx.restore(); }
+        else cfg.drawOnLand(ctx, st);
+      }
+      if (globe.borders50) {
+        ctx.beginPath();
+        pathGen(globe.borders50);
+        ctx.strokeStyle = colors.landStroke;
+        ctx.lineWidth = fast ? 0.75 : 0.92;
+        ctx.lineJoin = fast ? "bevel" : "round";
         ctx.stroke();
       }
     }
@@ -8400,7 +8997,7 @@ function createModeGlobe(cfg) {
 
   function zoom(factor, cssX, cssY) {
     stopMotion();
-    syncSize();
+    if (!mg.w || !mg.h) syncSize();
     const { cx, cy } = getMetrics();
     const mx = typeof cssX === "number" ? cssX : cx;
     const my = typeof cssY === "number" ? cssY : cy;
@@ -8663,35 +9260,55 @@ function createModeGlobe(cfg) {
   return mg;
 }
 
-/* 1. Cities 3D Globe */
+/* 1. Cities 3D Globe (Batched draw calls + zero-trig unit-sphere projection!) */
 modeGlobes.cities = createModeGlobe({
   tabName: "cities",
   canvasId: "cities-globe-canvas",
   stageId: "cities-stage",
   drawOverLand(ctx, st) {
     const list = getFilteredCities();
-    const { lon, lat, cx, cy, actualR, colors } = st;
+    const { B, cx, cy, actualR, colors, w, h } = st;
     const rDot = Math.max(2.6, Math.min(6.0, 2.8 + Math.log2(Math.max(1, actualR / 150)) * 0.75));
+    const rCap = rDot * 1.15;
     const askId = (!cityExplore && cityPlayMode === "type" && !cityAnswered && currentCity) ? currentCity.id : null;
     const corrId = (cityAnswered && currentCity && (cityGlobeExtra.ok || cityGlobeExtra.wrong)) ? currentCity.id : null;
     const wrongTargetId = (cityAnswered && currentCity && !cityGlobeExtra.ok && !cityGlobeExtra.wrong) ? currentCity.id : null;
     const wrongClickId = cityGlobeExtra.wrong ? cityGlobeExtra.wrong.id : null;
     const expId = (cityExplore && cityGlobeExtra.exploreHit) ? cityGlobeExtra.exploreHit.id : null;
 
-    const specialPts = [];
+    const regPts = [], capPts = [], specialPts = [];
     for (let i = 0; i < list.length; i++) {
       const c = list[i];
-      const p = orthoProjectPoint(c.lon, c.lat, lon, lat, cx, cy, actualR);
+      ensureCityXYZ(c);
+      const p = projectPointWithBasis(c._ux, c._uy, c._uz, B, cx, cy, actualR);
       if (p.z <= 0.02) continue;
-      if (p.x < -16 || p.x > st.w + 16 || p.y < -16 || p.y > st.h + 16) continue;
+      if (p.x < -16 || p.x > w + 16 || p.y < -16 || p.y > h + 16) continue;
       const isSpecial = (c.id === askId || c.id === corrId || c.id === wrongTargetId || c.id === wrongClickId || c.id === expId);
       if (isSpecial) { specialPts.push({ c, p }); continue; }
+      if (c.isCapital) capPts.push(p);
+      else regPts.push(p);
+    }
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.1;
+    if (regPts.length) {
       ctx.beginPath();
-      ctx.arc(p.x, p.y, c.isCapital ? rDot * 1.15 : rDot, 0, Math.PI * 2);
-      ctx.fillStyle = c.isCapital ? "#f59e0b" : colors.primary;
+      for (let i = 0; i < regPts.length; i++) {
+        ctx.moveTo(regPts[i].x + rDot, regPts[i].y);
+        ctx.arc(regPts[i].x, regPts[i].y, rDot, 0, Math.PI * 2);
+      }
+      ctx.fillStyle = colors.primary;
       ctx.fill();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+    if (capPts.length) {
+      ctx.beginPath();
+      for (let i = 0; i < capPts.length; i++) {
+        ctx.moveTo(capPts[i].x + rCap, capPts[i].y);
+        ctx.arc(capPts[i].x, capPts[i].y, rCap, 0, Math.PI * 2);
+      }
+      ctx.fillStyle = "#f59e0b";
+      ctx.fill();
       ctx.stroke();
     }
 
@@ -8717,10 +9334,12 @@ modeGlobes.cities = createModeGlobe({
   },
   pickAt(mx, my, st) {
     const list = getFilteredCities();
+    const B = makeSphereBasis(st.lon, st.lat);
     let best = null, bestD = 18;
     for (let i = 0; i < list.length; i++) {
       const c = list[i];
-      const p = orthoProjectPoint(c.lon, c.lat, st.lon, st.lat, st.cx, st.cy, st.actualR);
+      ensureCityXYZ(c);
+      const p = projectPointWithBasis(c._ux, c._uy, c._uz, B, st.cx, st.cy, st.actualR);
       if (p.z <= 0.02) continue;
       const d = Math.hypot(p.x - mx, p.y - my);
       if (d < bestD) { bestD = d; best = c; }
@@ -8752,24 +9371,25 @@ modeGlobes.cities = createModeGlobe({
   },
 });
 
-/* 2. Rivers 3D Globe */
+/* 2. Rivers 3D Globe (Zero-trig Float32Array + 10-band tapered stroke batching!) */
 modeGlobes.rivers = createModeGlobe({
   tabName: "rivers",
   canvasId: "rivers-globe-canvas",
   stageId: "rivers-stage",
   drawOverLand(ctx, st) {
     if (!currentRiver) return;
-    const geoPts = getGeoRiverCoords(currentRiver);
-    if (geoPts.length < 2) return;
-    const { lon, lat, cx, cy, actualR, colors } = st;
-    // Split into contiguous visible runs on the front hemisphere (no back-of-sphere chords!)
+    const s3 = getRiverSpherePts(currentRiver);
+    if (!s3 || s3.len < 2) return;
+    const { B, cx, cy, actualR, colors } = st;
+    const xyz = s3.xyz, n = s3.len;
     const runs = [];
     let curRun = [];
     let allVis = [];
-    for (let i = 0; i < geoPts.length; i++) {
-      const p = orthoProjectPoint(geoPts[i][0], geoPts[i][1], lon, lat, cx, cy, actualR);
+    for (let i = 0; i < n; i++) {
+      const i3 = i * 3;
+      const p = projectPointWithBasis(xyz[i3], xyz[i3 + 1], xyz[i3 + 2], B, cx, cy, actualR);
       if (p.z > -0.02) {
-        const pt = [p.x, p.y, i / (geoPts.length - 1)];
+        const pt = [p.x, p.y, i / (n - 1)];
         curRun.push(pt);
         allVis.push(pt);
       } else if (curRun.length) {
@@ -8796,40 +9416,38 @@ modeGlobes.rivers = createModeGlobe({
       for (let i = 1; i < run.length; i++) ctx.lineTo(run[i][0], run[i][1]);
     };
 
+    const drawTaperedBands = (baseW, spanW) => {
+      for (let r = 0; r < runs.length; r++) {
+        const run = runs[r];
+        const segs = run.length - 1;
+        const bands = Math.min(10, Math.max(1, segs));
+        for (let b = 0; b < bands; b++) {
+          const i0 = Math.floor((b / bands) * segs);
+          const i1 = b === bands - 1 ? segs : Math.max(i0 + 1, Math.floor(((b + 1) / bands) * segs));
+          const t = (run[i0][2] + run[i1][2]) * 0.5;
+          ctx.lineWidth = baseW + Math.pow(t, 0.85) * spanW;
+          ctx.beginPath();
+          ctx.moveTo(run[i0][0], run[i0][1]);
+          for (let k = i0 + 1; k <= i1; k++) ctx.lineTo(run[k][0], run[k][1]);
+          ctx.stroke();
+        }
+      }
+    };
+
     // Soft valley glow
     ctx.strokeStyle = glowCol;
     ctx.globalAlpha = 0.22;
     ctx.lineWidth = 9.5;
     for (let r = 0; r < runs.length; r++) { traceRun(runs[r]); ctx.stroke(); }
 
-    // Crisp bank casing for high contrast against land
+    // Crisp bank casing (10 batched bands instead of 110 single-segment strokes!)
     ctx.globalAlpha = 1;
     ctx.strokeStyle = bankCol;
-    for (let r = 0; r < runs.length; r++) {
-      const run = runs[r];
-      for (let i = 0; i < run.length - 1; i++) {
-        const t = run[i][2];
-        ctx.lineWidth = 4.2 + Math.pow(t, 0.85) * 3.8;
-        ctx.beginPath();
-        ctx.moveTo(run[i][0], run[i][1]);
-        ctx.lineTo(run[i + 1][0], run[i + 1][1]);
-        ctx.stroke();
-      }
-    }
+    drawTaperedBands(4.2, 3.8);
 
     // Tapered source-to-mouth river channel
     ctx.strokeStyle = lineCol;
-    for (let r = 0; r < runs.length; r++) {
-      const run = runs[r];
-      for (let i = 0; i < run.length - 1; i++) {
-        const t = run[i][2];
-        ctx.lineWidth = 1.9 + Math.pow(t, 0.85) * 3.7;
-        ctx.beginPath();
-        ctx.moveTo(run[i][0], run[i][1]);
-        ctx.lineTo(run[i + 1][0], run[i + 1][1]);
-        ctx.stroke();
-      }
-    }
+    drawTaperedBands(1.9, 3.7);
 
     // Bright water sheen center line
     if (!riverGlobeOutcome) {
@@ -8838,13 +9456,14 @@ modeGlobes.rivers = createModeGlobe({
       for (let r = 0; r < runs.length; r++) { traceRun(runs[r]); ctx.stroke(); }
     }
 
-    // Source & mouth markers (only when visible)
-    const pSrc = orthoProjectPoint(geoPts[0][0], geoPts[0][1], lon, lat, cx, cy, actualR);
+    // Source & mouth markers
+    const pSrc = projectPointWithBasis(xyz[0], xyz[1], xyz[2], B, cx, cy, actualR);
     if (pSrc.z > -0.02) {
       ctx.beginPath(); ctx.arc(pSrc.x, pSrc.y, 3.2, 0, Math.PI * 2);
       ctx.fillStyle = "#e0f2fe"; ctx.fill(); ctx.strokeStyle = lineCol; ctx.lineWidth = 1.4; ctx.stroke();
     }
-    const pEnd = orthoProjectPoint(geoPts[geoPts.length - 1][0], geoPts[geoPts.length - 1][1], lon, lat, cx, cy, actualR);
+    const last3 = (n - 1) * 3;
+    const pEnd = projectPointWithBasis(xyz[last3], xyz[last3 + 1], xyz[last3 + 2], B, cx, cy, actualR);
     if (pEnd.z > -0.02) {
       ctx.beginPath(); ctx.arc(pEnd.x, pEnd.y, 7, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(56,189,248,0.28)"; ctx.fill();
@@ -8865,14 +9484,27 @@ function focusRiverOnGlobe(river, dur = 620) {
   const cam = computeGeoExtentCamera(river.coords, river.coords[0][0], river.coords[0][1], 300, 1050);
   modeGlobes.rivers.flyTo(cam.lon, cam.lat, cam.scale, dur);
 }
-function zoomRiversMap(factor) {
-  if (uiPrefs.mapProj !== "flat") modeGlobes.rivers.zoom(factor);
+function zoomRiversMap(factor, svgX = 500, svgY = 250) {
+  if (uiPrefs.mapProj !== "flat") {
+    modeGlobes.rivers.zoom(factor);
+    return;
+  }
+  const oldK = riverCam.k;
+  const newK = Math.max(0.45, Math.min(12, oldK * factor));
+  const ratio = newK / oldK;
+  riverCam.tx = svgX - (svgX - riverCam.tx) * ratio;
+  riverCam.ty = svgY - (svgY - riverCam.ty) * ratio;
+  riverCam.k = newK;
+  applyRiverTransform();
 }
 function resetRiversMap() {
   if (uiPrefs.mapProj !== "flat") {
     if (currentRiver) focusRiverOnGlobe(currentRiver, 520);
     else modeGlobes.rivers.flyTo(20, 25, 225, 520);
+    return;
   }
+  riverCam = { tx: 0, ty: 0, k: 1 };
+  applyRiverTransform();
 }
 
 /* 3. Seas & Gulfs 3D Globe */
@@ -8906,18 +9538,39 @@ modeGlobes.seas = createModeGlobe({
   stageId: "seas-stage",
   drawUnderLand(ctx, st) {
     const list = getFilteredSeas();
-    const { lon, lat, cx, cy, actualR, colors } = st;
+    const { B, cx, cy, actualR, w, h, visRad, colors, fast } = st;
+    const minStep = fast ? 2.2 : 0.9;
+    const special = [];
+    let hasBase = false;
     ctx.save();
-    ctx.lineJoin = "round";
+    ctx.lineJoin = fast ? "bevel" : "round";
+    ctx.beginPath();
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
       if (s.ocean === "Бессточный бассейн") continue;
       const sty = getSeaGlobeFillStroke(s, colors);
-      const rings = getItemPolys(s);
-      for (let r = 0; r < rings.length; r++) {
-        const pts = projectClosedPolyOnGlobe(rings[r], lon, lat, cx, cy, actualR);
-        if (!pts) continue;
-        traceSmoothClosedPoly(ctx, pts);
+      if (sty.label || sty.pulse) { special.push({ s, sty }); continue; }
+      const rgs = getItemSphereRings(s, false);
+      for (let r = 0; r < rgs.length; r++) {
+        if (traceNatureRingOnGlobe(ctx, rgs[r], B, cx, cy, actualR, w, h, visRad, minStep)) hasBase = true;
+      }
+    }
+    if (hasBase) {
+      ctx.fillStyle = colors.isDark ? "rgba(56, 189, 248, 0.22)" : "rgba(14, 165, 233, 0.25)";
+      ctx.fill();
+      ctx.strokeStyle = colors.isDark ? "rgba(56, 189, 248, 0.85)" : "rgba(2, 132, 199, 0.84)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    for (let i = 0; i < special.length; i++) {
+      const { s, sty } = special[i];
+      const rgs = getItemSphereRings(s, false);
+      ctx.beginPath();
+      let drew = false;
+      for (let r = 0; r < rgs.length; r++) {
+        if (traceNatureRingOnGlobe(ctx, rgs[r], B, cx, cy, actualR, w, h, visRad, minStep)) drew = true;
+      }
+      if (drew) {
         ctx.fillStyle = sty.fill; ctx.fill();
         ctx.strokeStyle = sty.stroke; ctx.lineWidth = sty.lw; ctx.stroke();
       }
@@ -8926,31 +9579,46 @@ modeGlobes.seas = createModeGlobe({
   },
   drawOverLand(ctx, st) {
     const list = getFilteredSeas();
-    const { lon, lat, cx, cy, actualR, colors } = st;
-    const labels = [];
+    const { B, cx, cy, actualR, w, h, visRad, colors, fast } = st;
+    const minStep = fast ? 2.2 : 0.9;
+    const labels = [], normalPins = [], specialPins = [];
     ctx.save();
-    ctx.lineJoin = "round";
+    ctx.lineJoin = fast ? "bevel" : "round";
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
       const sty = getSeaGlobeFillStroke(s, colors);
       if (s.ocean === "Бессточный бассейн") {
-        const rings = getItemPolys(s);
-        for (let r = 0; r < rings.length; r++) {
-          const pts = projectClosedPolyOnGlobe(rings[r], lon, lat, cx, cy, actualR);
-          if (pts) {
-            traceSmoothClosedPoly(ctx, pts);
-            ctx.fillStyle = sty.fill; ctx.fill();
-            ctx.strokeStyle = sty.stroke; ctx.lineWidth = sty.lw; ctx.stroke();
-          }
+        const rgs = getItemSphereRings(s, false);
+        ctx.beginPath();
+        let drew = false;
+        for (let r = 0; r < rgs.length; r++) {
+          if (traceNatureRingOnGlobe(ctx, rgs[r], B, cx, cy, actualR, w, h, visRad, minStep)) drew = true;
+        }
+        if (drew) {
+          ctx.fillStyle = sty.fill; ctx.fill();
+          ctx.strokeStyle = sty.stroke; ctx.lineWidth = sty.lw; ctx.stroke();
         }
       }
-      const p = orthoProjectPoint(s.lon, s.lat, lon, lat, cx, cy, actualR);
-      if (p.z <= 0.02) continue;
-      if (sty.pulse || sty.label) {
-        ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
-        ctx.strokeStyle = sty.pin; ctx.lineWidth = 2; ctx.stroke();
+      ensureCityXYZ(s);
+      const p = projectPointWithBasis(s._ux, s._uy, s._uz, B, cx, cy, actualR);
+      if (p.z <= 0.02 || p.x < -18 || p.x > w + 18 || p.y < -18 || p.y > h + 18) continue;
+      if (sty.pulse || sty.label) specialPins.push({ s, sty, p });
+      else normalPins.push(p);
+    }
+    if (normalPins.length) {
+      ctx.beginPath();
+      for (let i = 0; i < normalPins.length; i++) {
+        ctx.moveTo(normalPins[i].x + 3.6, normalPins[i].y);
+        ctx.arc(normalPins[i].x, normalPins[i].y, 3.6, 0, Math.PI * 2);
       }
-      ctx.beginPath(); ctx.arc(p.x, p.y, (sty.label || sty.pulse) ? 5 : 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = "#0284c7"; ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    for (let i = 0; i < specialPins.length; i++) {
+      const { s, sty, p } = specialPins[i];
+      ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+      ctx.strokeStyle = sty.pin; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
       ctx.fillStyle = sty.pin; ctx.fill();
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4; ctx.stroke();
       if (sty.label) labels.push({ name: s.name, x: p.x, y: p.y - 11, col: sty.pin });
@@ -8960,18 +9628,19 @@ modeGlobes.seas = createModeGlobe({
   },
   pickAt(mx, my, st) {
     const list = getFilteredSeas();
+    const B = makeSphereBasis(st.lon, st.lat);
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
-      const rings = getItemPolys(s);
-      for (let r = 0; r < rings.length; r++) {
-        const pts = projectClosedPolyOnGlobe(rings[r], st.lon, st.lat, st.cx, st.cy, st.actualR);
-        if (pts && pointInScreenPoly(mx, my, pts)) return s;
+      const rgs = getItemSphereRings(s, false);
+      for (let r = 0; r < rgs.length; r++) {
+        if (pointInSphereRingScreen(mx, my, rgs[r], B, st.cx, st.cy, st.actualR, st.visRad)) return s;
       }
     }
     let best = null, bestD = 19;
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
-      const p = orthoProjectPoint(s.lon, s.lat, st.lon, st.lat, st.cx, st.cy, st.actualR);
+      ensureCityXYZ(s);
+      const p = projectPointWithBasis(s._ux, s._uy, s._uz, B, st.cx, st.cy, st.actualR);
       if (p.z <= 0.02) continue;
       const d = Math.hypot(p.x - mx, p.y - my);
       if (d < bestD) { bestD = d; best = s; }
@@ -9037,28 +9706,78 @@ modeGlobes.mountains = createModeGlobe({
     const list = showAll
       ? getFilteredMountains().slice().sort((a, b) => (b.length || 0) - (a.length || 0))
       : (currentMnt ? [currentMnt] : []);
-    const { lon, lat, cx, cy, actualR, colors } = st;
+    const { B, cx, cy, actualR, w, h, visRad, colors, fast } = st;
+    const minStep = fast ? 2.2 : 0.9;
+    const special = [];
     ctx.save();
-    ctx.lineJoin = "round";
+    ctx.lineJoin = fast ? "bevel" : "round";
+
+    // Pass 1: Batch all normal outer mountain polygons into ONE GPU draw call!
+    let hasBase = false;
+    ctx.beginPath();
     for (let i = 0; i < list.length; i++) {
       const m = list[i];
       const sty = getMntGlobeFillStroke(m, colors);
-      const rings = getItemPolys(m);
-      for (let r = 0; r < rings.length; r++) {
-        const pts = projectClosedPolyOnGlobe(rings[r], lon, lat, cx, cy, actualR);
-        if (!pts) continue;
-        traceSmoothClosedPoly(ctx, pts);
+      if (sty.label || sty.pulse) { special.push({ m, sty }); continue; }
+      const rgs = getItemSphereRings(m, false);
+      for (let r = 0; r < rgs.length; r++) {
+        if (traceNatureRingOnGlobe(ctx, rgs[r], B, cx, cy, actualR, w, h, visRad, minStep)) hasBase = true;
+      }
+    }
+    if (hasBase) {
+      ctx.fillStyle = colors.isDark ? "rgba(245, 158, 11, 0.24)" : "rgba(180, 83, 9, 0.26)";
+      ctx.fill();
+      ctx.strokeStyle = colors.isDark ? "rgba(251, 191, 36, 0.88)" : "rgba(146, 64, 14, 0.88)";
+      ctx.lineWidth = 1.65;
+      ctx.stroke();
+    }
+
+    // Pass 2: Batch all normal inner ridge cores into ONE GPU draw call!
+    if (hasBase) {
+      let hasCores = false;
+      ctx.beginPath();
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        const sty = getMntGlobeFillStroke(m, colors);
+        if (sty.label || sty.pulse) continue;
+        const cRgs = getItemSphereRings(m, true);
+        for (let r = 0; r < cRgs.length; r++) {
+          if (traceNatureRingOnGlobe(ctx, cRgs[r], B, cx, cy, actualR, w, h, visRad, minStep)) hasCores = true;
+        }
+      }
+      if (hasCores) {
+        ctx.fillStyle = colors.isDark ? "rgba(251, 191, 36, 0.26)" : "rgba(146, 64, 14, 0.28)";
+        ctx.fill();
+        if (!fast) {
+          ctx.strokeStyle = colors.isDark ? "rgba(253, 224, 71, 0.38)" : "rgba(120, 53, 15, 0.44)";
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Pass 3: Draw active/highlighted/correct/wrong mountain ranges on top
+    for (let i = 0; i < special.length; i++) {
+      const { m, sty } = special[i];
+      const rgs = getItemSphereRings(m, false);
+      ctx.beginPath();
+      let drew = false;
+      for (let r = 0; r < rgs.length; r++) {
+        if (traceNatureRingOnGlobe(ctx, rgs[r], B, cx, cy, actualR, w, h, visRad, minStep)) drew = true;
+      }
+      if (drew) {
         ctx.fillStyle = sty.fill; ctx.fill();
         ctx.strokeStyle = sty.stroke; ctx.lineWidth = sty.lw; ctx.stroke();
       }
-      const cores = getItemCores(m);
-      for (let r = 0; r < cores.length; r++) {
-        const cPts = projectClosedPolyOnGlobe(cores[r], lon, lat, cx, cy, actualR);
-        if (cPts) {
-          traceSmoothClosedPoly(ctx, cPts);
-          ctx.fillStyle = sty.core; ctx.fill();
-          if (sty.coreStroke) { ctx.strokeStyle = sty.coreStroke; ctx.lineWidth = 0.85; ctx.stroke(); }
-        }
+      const cRgs = getItemSphereRings(m, true);
+      ctx.beginPath();
+      let drewC = false;
+      for (let r = 0; r < cRgs.length; r++) {
+        if (traceNatureRingOnGlobe(ctx, cRgs[r], B, cx, cy, actualR, w, h, visRad, minStep)) drewC = true;
+      }
+      if (drewC) {
+        ctx.fillStyle = sty.core; ctx.fill();
+        if (sty.coreStroke) { ctx.strokeStyle = sty.coreStroke; ctx.lineWidth = 0.85; ctx.stroke(); }
       }
     }
     ctx.restore();
@@ -9066,18 +9785,31 @@ modeGlobes.mountains = createModeGlobe({
   drawOverLand(ctx, st) {
     const showAll = mntExplore || mntPlayMode === "find";
     const list = showAll ? getFilteredMountains() : (currentMnt ? [currentMnt] : []);
-    const { lon, lat, cx, cy, actualR, colors } = st;
-    const labels = [];
+    const { B, cx, cy, actualR, w, h, colors } = st;
+    const labels = [], normalPins = [], specialPins = [];
     for (let i = 0; i < list.length; i++) {
       const m = list[i];
-      const p = orthoProjectPoint(m.lon, m.lat, lon, lat, cx, cy, actualR);
-      if (p.z <= 0.02) continue;
+      ensureCityXYZ(m);
+      const p = projectPointWithBasis(m._ux, m._uy, m._uz, B, cx, cy, actualR);
+      if (p.z <= 0.02 || p.x < -18 || p.x > w + 18 || p.y < -18 || p.y > h + 18) continue;
       const sty = getMntGlobeFillStroke(m, colors);
-      if (sty.pulse || sty.label) {
-        ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
-        ctx.strokeStyle = sty.pin; ctx.lineWidth = 2; ctx.stroke();
+      if (sty.pulse || sty.label) specialPins.push({ m, sty, p });
+      else normalPins.push(p);
+    }
+    if (normalPins.length) {
+      ctx.beginPath();
+      for (let i = 0; i < normalPins.length; i++) {
+        ctx.moveTo(normalPins[i].x + 3.5, normalPins[i].y);
+        ctx.arc(normalPins[i].x, normalPins[i].y, 3.5, 0, Math.PI * 2);
       }
-      ctx.beginPath(); ctx.arc(p.x, p.y, (sty.label || sty.pulse) ? 5 : 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#d97706"; ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    for (let i = 0; i < specialPins.length; i++) {
+      const { m, sty, p } = specialPins[i];
+      ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+      ctx.strokeStyle = sty.pin; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
       ctx.fillStyle = sty.pin; ctx.fill();
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4; ctx.stroke();
       if (sty.label) labels.push({ name: m.name, x: p.x, y: p.y - 11, col: sty.pin });
@@ -9085,20 +9817,20 @@ modeGlobes.mountains = createModeGlobe({
     for (let i = 0; i < labels.length; i++) drawGlobeLabel(ctx, labels[i].name, labels[i].x, labels[i].y, labels[i].col);
   },
   pickAt(mx, my, st) {
-    // Check smallest (nested) mountain ranges first so e.g. Tatras inside Carpathians win!
     const list = getFilteredMountains().slice().sort((a, b) => (a.length || 0) - (b.length || 0));
+    const B = makeSphereBasis(st.lon, st.lat);
     for (let i = 0; i < list.length; i++) {
       const m = list[i];
-      const rings = getItemPolys(m);
-      for (let r = 0; r < rings.length; r++) {
-        const pts = projectClosedPolyOnGlobe(rings[r], st.lon, st.lat, st.cx, st.cy, st.actualR);
-        if (pts && pointInScreenPoly(mx, my, pts)) return m;
+      const rgs = getItemSphereRings(m, false);
+      for (let r = 0; r < rgs.length; r++) {
+        if (pointInSphereRingScreen(mx, my, rgs[r], B, st.cx, st.cy, st.actualR, st.visRad)) return m;
       }
     }
     let best = null, bestD = 19;
     for (let i = 0; i < list.length; i++) {
       const m = list[i];
-      const p = orthoProjectPoint(m.lon, m.lat, st.lon, st.lat, st.cx, st.cy, st.actualR);
+      ensureCityXYZ(m);
+      const p = projectPointWithBasis(m._ux, m._uy, m._uz, B, st.cx, st.cy, st.actualR);
       if (p.z <= 0.02) continue;
       const d = Math.hypot(p.x - mx, p.y - my);
       if (d < bestD) { bestD = d; best = m; }
@@ -9189,6 +9921,7 @@ function onModeGlobeProjChanged() {
     ["capital", "flag", "map"].forEach(d => { uiPrefs.deckLimits[d] = s.dailyNewLimit; });
   }
   renderDeckLimitUI();
+  initStyledSelects();
   syncAllMapStageModes();
   refreshTelemetry();
   loadQuizQuestion();
