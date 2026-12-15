@@ -1020,14 +1020,14 @@
   }
   .river-bank {
     fill: none;
-    stroke: rgba(255, 255, 255, 0.86);
+    stroke: rgba(186, 230, 253, 0.78);
     stroke-linecap: round;
     stroke-linejoin: round;
     pointer-events: none;
   }
   [data-theme="nordic"] .river-bank,
   [data-theme="geopulse"] .river-bank {
-    stroke: rgba(7, 16, 33, 0.86);
+    stroke: rgba(7, 16, 33, 0.88);
   }
   .river-line {
     fill: none;
@@ -1081,36 +1081,32 @@
       radial-gradient(circle at 50% 50%, #090e1f 0%, #03050c 100%);
   }
   .map-stage.flat-mode {
-    background: var(--ocean-1) !important;
+    background: radial-gradient(ellipse 92% 84% at 36% 30%, var(--ocean-1) 0%, var(--ocean-2) 100%) !important;
+    box-shadow: inset 0 0 90px rgba(30, 41, 59, 0.08);
   }
-  [data-theme="lavender"] .map-stage.flat-mode {
-    background: #aad3df !important;
-  }
-  [data-theme="editorial"] .map-stage.flat-mode {
-    background: #c8dce6 !important;
-  }
-  [data-theme="nordic"] .map-stage.flat-mode {
-    background: #17263c !important;
-  }
+  [data-theme="nordic"] .map-stage.flat-mode,
   [data-theme="geopulse"] .map-stage.flat-mode {
-    background: #0e1e36 !important;
+    box-shadow: inset 0 0 120px rgba(2, 6, 23, 0.42);
   }
   .map-stage.flat-mode .country-path {
-    fill: #e8ecef;
-    stroke: #9aa7b4;
-    stroke-width: 0.9;
-  }
-  [data-theme="nordic"] .map-stage.flat-mode .country-path,
-  [data-theme="geopulse"] .map-stage.flat-mode .country-path {
-    fill: #24344d;
-    stroke: #4c6282;
+    fill: var(--land);
+    stroke: var(--land-stroke);
+    stroke-width: 0.95;
+    stroke-linejoin: round;
   }
   .map-stage.flat-mode .country-path:hover {
-    fill: color-mix(in srgb, var(--primary) 30%, #e8ecef);
+    fill: var(--land-hover);
   }
-  [data-theme="nordic"] .map-stage.flat-mode .country-path:hover,
-  [data-theme="geopulse"] .map-stage.flat-mode .country-path:hover {
-    fill: color-mix(in srgb, var(--primary) 35%, #24344d);
+  .flat-graticule {
+    fill: none;
+    stroke: rgba(30, 41, 59, 0.12);
+    stroke-width: 0.65;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+  [data-theme="nordic"] .flat-graticule,
+  [data-theme="geopulse"] .flat-graticule {
+    stroke: rgba(255, 255, 255, 0.15);
   }
   @keyframes twinkle {
     0%, 100% { opacity: 0.24; }
@@ -3045,11 +3041,18 @@ window.addEventListener("gesturechange", (e) => e.preventDefault());
 let uiPrefs = Object.assign({ theme: "lavender", alpha: 84, blur: 24, winOpacity: 100, sfx: true, globeGrid: false, globeNight: false, mapProj: "globe", activity: {}, mistakes: {} }, window.UI_PREFS || {});
 if (!uiPrefs.activity || typeof uiPrefs.activity !== "object") uiPrefs.activity = {};
 if (!uiPrefs.mistakes || typeof uiPrefs.mistakes !== "object") uiPrefs.mistakes = {};
+function syncFlatGraticules() {
+  const show = !!uiPrefs.globeGrid;
+  document.querySelectorAll(".flat-graticule").forEach(el => {
+    el.style.display = show ? "" : "none";
+  });
+}
 function toggleGlobeGrid() {
   playTap(560);
   uiPrefs.globeGrid = !uiPrefs.globeGrid;
   document.getElementById("btn-grid").textContent = uiPrefs.globeGrid ? "Вкл" : "Выкл";
   persistUiPrefs();
+  syncFlatGraticules();
   renderGlobe();
   if (typeof rerenderActiveModeGlobe === "function") rerenderActiveModeGlobe(false);
 }
@@ -3729,30 +3732,29 @@ function getGlobeThemeColors() {
   const theme = document.documentElement.getAttribute("data-theme") || "lavender";
   const isDark = theme === "nordic" || theme === "geopulse";
   const g = (v, fb) => (st.getPropertyValue(v) || "").trim() || fb;
-  const flatOceanMap = {
-    lavender: "#aad3df",
-    editorial: "#c8dce6",
-    nordic: "#17263c",
-    geopulse: "#0e1e36",
-  };
   const primary = g("--primary", "#7c4dff");
+  const ocean1 = g("--ocean-1", "#0b1120");
+  const ocean2 = g("--ocean-2", "#162038");
+  const land = g("--land", "#ffffff");
+  const landStroke = g("--land-stroke", "#c7cef2");
+  const landHover = g("--land-hover", "#c4b5fd");
   globeThemeCache = {
     theme,
     isDark,
-    ocean1: g("--ocean-1", "#0b1120"),
-    ocean2: g("--ocean-2", "#162038"),
-    land: g("--land", "#ffffff"),
-    landStroke: g("--land-stroke", "#c7cef2"),
-    landHover: g("--land-hover", "#c4b5fd"),
+    ocean1,
+    ocean2,
+    land,
+    landStroke,
+    landHover,
     primary,
     emerald: g("--emerald", "#10b981"),
     rose: g("--rose", "#f43f5e"),
     amber: g("--amber", "#f59e0b"),
     borderStrong: g("--border-strong", "rgba(255,255,255,0.22)"),
-    flatOcean: flatOceanMap[theme] || g("--ocean-1", "#aad3df"),
-    flatLand: isDark ? "#24344d" : "#e8ecef",
-    flatStroke: isDark ? "#4c6282" : "#9aa7b4",
-    flatHover: isDark ? "#334d73" : "#d0dde6",
+    flatOcean: ocean1,
+    flatLand: land,
+    flatStroke: landStroke,
+    flatHover: landHover,
   };
   return globeThemeCache;
 }
@@ -3988,14 +3990,21 @@ function renderGlobe(fast = false) {
   ctx.clearRect(0, 0, w, h);
 
   if (isFlat) {
-    ctx.fillStyle = colors.flatOcean;
+    // Match 3D globe's luminous radial ocean gradient & atmospheric lighting
+    const oceanGrad = ctx.createRadialGradient(
+      w * 0.36, h * 0.30, Math.min(w, h) * 0.05,
+      w * 0.50, h * 0.50, Math.hypot(w, h) * 0.65
+    );
+    oceanGrad.addColorStop(0, colors.ocean1);
+    oceanGrad.addColorStop(1, colors.ocean2);
+    ctx.fillStyle = oceanGrad;
     ctx.fillRect(0, 0, w, h);
 
     if (uiPrefs.globeGrid) {
       if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
       ctx.beginPath();
       pathGen(globeCachedGrat);
-      ctx.strokeStyle = colors.isDark ? "rgba(255,255,255,0.10)" : "rgba(15,23,42,0.08)";
+      ctx.strokeStyle = colors.isDark ? "rgba(255,255,255,0.16)" : "rgba(30,41,59,0.12)";
       ctx.lineWidth = 0.65;
       ctx.stroke();
     }
@@ -4017,10 +4026,10 @@ function renderGlobe(fast = false) {
         }
         pathGen(it.feat);
       }
-      ctx.fillStyle = colors.flatLand;
+      ctx.fillStyle = colors.land;
       ctx.fill();
-      ctx.strokeStyle = colors.flatStroke;
-      ctx.lineWidth = fast ? 0.72 : 0.9;
+      ctx.strokeStyle = colors.landStroke;
+      ctx.lineWidth = fast ? 0.8 : 0.98;
       ctx.lineJoin = "round";
       ctx.stroke();
     } else {
@@ -4030,30 +4039,68 @@ function renderGlobe(fast = false) {
       if (landObj) {
         ctx.beginPath();
         pathGen(landObj);
-        ctx.fillStyle = colors.flatLand;
+        ctx.fillStyle = colors.land;
         ctx.fill();
       }
       if (bordersObj) {
         ctx.beginPath();
         pathGen(bordersObj);
-        ctx.strokeStyle = colors.flatStroke;
-        ctx.lineWidth = fast ? 0.7 : 0.9;
+        ctx.strokeStyle = colors.landStroke;
+        ctx.lineWidth = fast ? 0.8 : 0.98;
         ctx.lineJoin = "round";
         ctx.stroke();
       }
     }
 
     if (globe.hoverCode && !globe.marks[globe.hoverCode] && globe.byCode[globe.hoverCode]) {
-      drawHighlightedCountry(ctx, pathGen, globe.byCode[globe.hoverCode], colors.flatHover, colors.flatStroke, 1.0, 225 * flatCam.k, proj);
+      drawHighlightedCountry(ctx, pathGen, globe.byCode[globe.hoverCode], colors.landHover, colors.landStroke, 1.05, 225 * flatCam.k, proj);
     }
     const markColors = { correct: colors.emerald, wrong: colors.rose, hint: colors.amber };
     for (const code in globe.marks) {
       const item = globe.byCode[code];
       const cls = globe.marks[code];
       if (item && markColors[cls]) {
-        drawHighlightedCountry(ctx, pathGen, item, markColors[cls], colors.flatStroke, 1.2, 225 * flatCam.k, proj);
+        drawHighlightedCountry(ctx, pathGen, item, markColors[cls], colors.landStroke, 1.25, 225 * flatCam.k, proj);
       }
     }
+    for (const code in globe.marks) {
+      if (!globe.byCode[code]) {
+        const c = state.countries.find(x => x.code === code);
+        if (c && markColors[globe.marks[code]]) {
+          const pt = proj([c.lon || 0, c.lat || 0]);
+          if (pt && isFinite(pt[0]) && isFinite(pt[1])) {
+            ctx.fillStyle = markColors[globe.marks[code]];
+            ctx.beginPath(); ctx.arc(pt[0], pt[1], 5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = markColors[globe.marks[code]];
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(pt[0], pt[1], 10, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+      }
+    }
+
+    if (uiPrefs.globeNight) {
+      const now = new Date();
+      const curMin = now.getUTCHours() * 60 + now.getUTCMinutes();
+      if (curMin !== globeCachedNightMin || !globeCachedNightGeo) {
+        globeCachedNightMin = curMin;
+        const sunLon = -((curMin / 60 - 12) * 15);
+        globeCachedNightGeo = d3.geoCircle().center([((sunLon + 180 + 540) % 360) - 180, -12]).radius(90)();
+      }
+      ctx.beginPath();
+      pathGen(globeCachedNightGeo);
+      ctx.fillStyle = "rgba(2, 6, 23, 0.40)";
+      ctx.fill();
+    }
+
+    // Subtle atmospheric edge vignette matching the 3D globe's rim shading
+    const rimR = Math.hypot(w, h) * 0.56;
+    const rim = ctx.createRadialGradient(w * 0.5, h * 0.5, rimR * 0.52, w * 0.5, h * 0.5, rimR);
+    rim.addColorStop(0, "rgba(0,0,0,0)");
+    rim.addColorStop(1, colors.isDark ? "rgba(2,6,23,0.28)" : "rgba(30,41,59,0.06)");
+    ctx.fillStyle = rim;
+    ctx.fillRect(0, 0, w, h);
+
     ctx.restore();
     return;
   }
@@ -4105,7 +4152,7 @@ function renderGlobe(fast = false) {
     if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
     ctx.beginPath();
     pathGen(globeCachedGrat);
-    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.strokeStyle = colors.isDark ? "rgba(255,255,255,0.16)" : "rgba(30,41,59,0.12)";
     ctx.lineWidth = 0.65;
     ctx.stroke();
   }
@@ -6405,6 +6452,12 @@ function buildCitiesMap() {
   citiesProj = d3.geoMercator().rotate([0, 0]).translate([500, 288]).scale(155).precision(0.4);
   const pg = d3.geoPath(citiesProj);
 
+  if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
+  vp.append("path")
+    .attr("class", "flat-graticule")
+    .attr("d", pg(globeCachedGrat))
+    .style("display", uiPrefs.globeGrid ? "" : "none");
+
   if (riversCountriesFc) {
     vp.append("g").attr("id", "cities-land")
       .selectAll("path.country-path")
@@ -6765,6 +6818,12 @@ function renderRiverOnMap(river) {
 
   const proj = d3.geoMercator().fitExtent([[60, 70], [940, 410]], boxFeature);
   const pathGen = d3.geoPath(proj);
+
+  if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
+  vp.append("path")
+    .attr("class", "flat-graticule")
+    .attr("d", pathGen(globeCachedGrat))
+    .style("display", uiPrefs.globeGrid ? "" : "none");
 
   vp.selectAll("path.country-path")
     .data(riversCountriesFc.features)
@@ -7130,6 +7189,12 @@ function buildSeasMap() {
 
   seasProj = d3.geoMercator().rotate([0, 0]).translate([500, 288]).scale(155).precision(0.4);
   const pg = d3.geoPath(seasProj);
+
+  if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
+  vp.append("path")
+    .attr("class", "flat-graticule")
+    .attr("d", pg(globeCachedGrat))
+    .style("display", uiPrefs.globeGrid ? "" : "none");
 
   vp.append("g").attr("id", "seas-under");
   if (riversCountriesFc) {
@@ -7630,6 +7695,12 @@ function buildMountainsMap() {
 
   mntProj = d3.geoMercator().rotate([0, 0]).translate([500, 288]).scale(155).precision(0.4);
   const pg = d3.geoPath(mntProj);
+
+  if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
+  vp.append("path")
+    .attr("class", "flat-graticule")
+    .attr("d", pg(globeCachedGrat))
+    .style("display", uiPrefs.globeGrid ? "" : "none");
 
   if (riversCountriesFc) {
     vp.append("g").attr("id", "mnt-land")
@@ -8203,7 +8274,7 @@ function createModeGlobe(cfg) {
       if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
       ctx.beginPath();
       pathGen(globeCachedGrat);
-      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.strokeStyle = colors.isDark ? "rgba(255,255,255,0.16)" : "rgba(30,41,59,0.12)";
       ctx.lineWidth = 0.65;
       ctx.stroke();
     }
@@ -8713,7 +8784,7 @@ modeGlobes.rivers = createModeGlobe({
       : (riverGlobeOutcome === "err" ? colors.rose : (colors.isDark ? "#38bdf8" : "#025e94"));
     const glowCol = riverGlobeOutcome === "ok" ? colors.emerald
       : (riverGlobeOutcome === "err" ? colors.rose : "#38bdf8");
-    const bankCol = colors.isDark ? "rgba(7, 16, 33, 0.86)" : "rgba(255, 255, 255, 0.88)";
+    const bankCol = colors.isDark ? "rgba(7, 16, 33, 0.88)" : "rgba(186, 230, 253, 0.82)";
 
     ctx.save();
     ctx.lineCap = "round";
