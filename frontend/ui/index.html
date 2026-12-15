@@ -3633,6 +3633,7 @@ var globe = {
   hoverCode: "",
   land50: null, borders50: null,
   land110: null, borders110: null,
+  polys50: [], polys110: [],
   countryItems: [],
   byCode: {}
 };
@@ -3719,7 +3720,11 @@ function getGlobeMetrics() {
   const cx = w * 0.5;
   const cy = w <= 768 ? h * 0.51 : h * 0.52;
   const actualR = globe.scale * (globe.baseRadius / 225);
-  return { w, h, cx, cy, actualR };
+  const diagR = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) + 16;
+  const ratio = diagR / Math.max(1, actualR);
+  const visRad = ratio < 0.985 ? Math.min(Math.PI / 2, Math.asin(ratio) + 0.09) : Math.PI / 2;
+  const visDeg = visRad * 180 / Math.PI;
+  return { w, h, cx, cy, actualR, diagR, visRad, visDeg };
 }
 
 function syncGlobeCanvasSize() {
@@ -3759,7 +3764,7 @@ function clampFlatCam() {
 }
 
 function configureMapProjection(fast = false) {
-  const { w, h, cx, cy, actualR } = getGlobeMetrics();
+  const { w, h, cx, cy, actualR, visDeg } = getGlobeMetrics();
   if (uiPrefs.mapProj === "flat") {
     clampFlatCam();
     if (!globe.proj || globe.projMode !== "flat") {
@@ -3769,7 +3774,8 @@ function configureMapProjection(fast = false) {
     globe.proj
       .translate([w * 0.5 + flatCam.tx, h * 0.55 + flatCam.ty])
       .scale(globe.baseMercScale * flatCam.k)
-      .precision(fast ? 1.2 : 0.4);
+      .clipExtent([[-14, -14], [w + 14, h + 14]])
+      .precision(fast ? 0 : 0.6);
   } else {
     if (!globe.proj || globe.projMode !== "globe") {
       globe.proj = d3.geoOrthographic().clipAngle(90);
@@ -3778,9 +3784,10 @@ function configureMapProjection(fast = false) {
     globe.proj
       .translate([cx, cy])
       .scale(actualR)
-      .clipAngle(90)
+      .clipAngle(visDeg)
+      .clipExtent([[-14, -14], [w + 14, h + 14]])
       .rotate([-globe.lon, -globe.lat])
-      .precision(fast ? 1.4 : 0.35);
+      .precision(fast ? 0 : 0.75);
   }
   return globe.proj;
 }
@@ -3881,7 +3888,7 @@ function renderGlobe(fast = false) {
   const proj = configureMapProjection(fast);
   const pathGen = d3.geoPath(proj, ctx);
   const colors = getGlobeThemeColors();
-  const { w, h, cx, cy, actualR } = getGlobeMetrics();
+  const { w, h, cx, cy, actualR, diagR, visRad, visDeg } = getGlobeMetrics();
   const isFlat = uiPrefs.mapProj === "flat";
 
   ctx.save();
@@ -3901,23 +3908,47 @@ function renderGlobe(fast = false) {
       ctx.stroke();
     }
 
-    const useLow = fast && flatCam.k < 2.0 && globe.land110;
-    const landObj = useLow ? globe.land110 : globe.land50;
-    const bordersObj = useLow ? globe.borders110 : globe.borders50;
-
-    if (landObj) {
+    const usePolysFlat = flatCam.k > 2.0 && (fast ? globe.polys110.length : globe.polys50.length);
+    if (usePolysFlat) {
+      const items = (fast && globe.polys110.length) ? globe.polys110 : globe.polys50;
+      const tl = proj.invert([-14, -14]);
+      const br = proj.invert([w + 14, h + 14]);
+      const vMinLon = tl && isFinite(tl[0]) ? tl[0] - 2 : -180;
+      const vMaxLon = br && isFinite(br[0]) ? br[0] + 2 : 180;
+      const vMaxLat = tl && isFinite(tl[1]) ? tl[1] + 2 : 90;
+      const vMinLat = br && isFinite(br[1]) ? br[1] - 2 : -90;
       ctx.beginPath();
-      pathGen(landObj);
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (!it.wrapsDateline && (it.maxLat < vMinLat || it.minLat > vMaxLat || it.maxLon < vMinLon || it.minLon > vMaxLon)) {
+          continue;
+        }
+        pathGen(it.feat);
+      }
       ctx.fillStyle = colors.flatLand;
       ctx.fill();
-    }
-    if (bordersObj) {
-      ctx.beginPath();
-      pathGen(bordersObj);
       ctx.strokeStyle = colors.flatStroke;
-      ctx.lineWidth = fast ? 0.7 : 0.9;
+      ctx.lineWidth = fast ? 0.72 : 0.9;
       ctx.lineJoin = "round";
       ctx.stroke();
+    } else {
+      const useLow = fast && globe.land110;
+      const landObj = useLow ? globe.land110 : globe.land50;
+      const bordersObj = useLow ? globe.borders110 : globe.borders50;
+      if (landObj) {
+        ctx.beginPath();
+        pathGen(landObj);
+        ctx.fillStyle = colors.flatLand;
+        ctx.fill();
+      }
+      if (bordersObj) {
+        ctx.beginPath();
+        pathGen(bordersObj);
+        ctx.strokeStyle = colors.flatStroke;
+        ctx.lineWidth = fast ? 0.7 : 0.9;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      }
     }
 
     if (globe.hoverCode && !globe.marks[globe.hoverCode] && globe.byCode[globe.hoverCode]) {
@@ -3935,41 +3966,48 @@ function renderGlobe(fast = false) {
     return;
   }
 
-  // Seamless non-jumping deep-space starfield (unwrapped skyLon/skyLat -> zero antimeridian teleport)
-  const tile = ensureStarTileCanvas();
-  const T = tile.width;
-  const ox = (((-globe.skyLon * 0.42) % T) + T) % T;
-  const oy = (((globe.skyLat * 0.34) % T) + T) % T;
-  for (let x = ox - T; x < w; x += T) {
-    for (let y = oy - T; y < h; y += T) {
-      ctx.drawImage(tile, x, y);
+  const sphereCoversScreen = actualR > diagR + 4;
+
+  // Skip invisible starfield, halo & expensive circular GPU stencil clip when zoomed inside the sphere
+  if (!sphereCoversScreen) {
+    const tile = ensureStarTileCanvas();
+    const T = tile.width;
+    const ox = (((-globe.skyLon * 0.42) % T) + T) % T;
+    const oy = (((globe.skyLat * 0.34) % T) + T) % T;
+    for (let x = ox - T; x < w; x += T) {
+      for (let y = oy - T; y < h; y += T) {
+        ctx.drawImage(tile, x, y);
+      }
     }
+
+    const halo = ctx.createRadialGradient(cx, cy, actualR * 0.94, cx, cy, actualR * 1.15);
+    halo.addColorStop(0, "rgba(124, 156, 255, 0.22)");
+    halo.addColorStop(1, "rgba(124, 156, 255, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, actualR * 1.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, actualR, 0, Math.PI * 2);
+    ctx.clip();
   }
 
-  // Subtle atmospheric halo behind sphere
-  const halo = ctx.createRadialGradient(cx, cy, actualR * 0.94, cx, cy, actualR * 1.15);
-  halo.addColorStop(0, "rgba(124, 156, 255, 0.22)");
-  halo.addColorStop(1, "rgba(124, 156, 255, 0)");
-  ctx.fillStyle = halo;
-  ctx.beginPath();
-  ctx.arc(cx, cy, actualR * 1.15, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Clip sphere interior
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, actualR, 0, Math.PI * 2);
-  ctx.clip();
-
-  // Ocean radial specular gradient
-  const oceanGrad = ctx.createRadialGradient(
-    cx - actualR * 0.26, cy - actualR * 0.30, actualR * 0.08,
-    cx, cy, actualR * 1.06
-  );
-  oceanGrad.addColorStop(0, colors.ocean1);
-  oceanGrad.addColorStop(1, colors.ocean2);
-  ctx.fillStyle = oceanGrad;
-  ctx.fillRect(cx - actualR - 2, cy - actualR - 2, actualR * 2 + 4, actualR * 2 + 4);
+  // Ocean fill strictly bounded to viewport (0..w, 0..h) instead of giant actualR*2 rect
+  if (sphereCoversScreen) {
+    ctx.fillStyle = colors.ocean1;
+    ctx.fillRect(0, 0, w, h);
+  } else {
+    const oceanGrad = ctx.createRadialGradient(
+      cx - actualR * 0.26, cy - actualR * 0.30, actualR * 0.08,
+      cx, cy, actualR * 1.06
+    );
+    oceanGrad.addColorStop(0, colors.ocean1);
+    oceanGrad.addColorStop(1, colors.ocean2);
+    ctx.fillStyle = oceanGrad;
+    ctx.fillRect(0, 0, w, h);
+  }
 
   if (uiPrefs.globeGrid) {
     if (!globeCachedGrat) globeCachedGrat = d3.geoGraticule10();
@@ -3980,24 +4018,51 @@ function renderGlobe(fast = false) {
     ctx.stroke();
   }
 
-  // Dual-LOD landmass + borders: 1 fill + 1 stroke per frame!
-  const useLow = fast && actualR < globe.baseRadius * 2.1 && globe.land110;
-  const landObj = useLow ? globe.land110 : globe.land50;
-  const bordersObj = useLow ? globe.borders110 : globe.borders50;
-
-  if (landObj) {
+  // Dual-LOD + 3D Spherical Frustum Culling when zoomed in: skips ~90-95% of off-screen polygons!
+  const useCulledPolys = visDeg < 68 && (fast ? globe.polys110.length : globe.polys50.length);
+  if (useCulledPolys) {
+    const items = (fast && globe.polys110.length) ? globe.polys110 : globe.polys50;
+    const D2R = Math.PI / 180;
+    const lonR = globe.lon * D2R, latR = globe.lat * D2R;
+    const cx3 = Math.cos(latR) * Math.cos(lonR);
+    const cy3 = Math.cos(latR) * Math.sin(lonR);
+    const cz3 = Math.sin(latR);
     ctx.beginPath();
-    pathGen(landObj);
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (!it.alwaysVisible) {
+        const sum = visRad + it.radRad;
+        if (sum < Math.PI) {
+          const dot = cx3 * it.ux + cy3 * it.uy + cz3 * it.uz;
+          if (dot < Math.cos(sum)) continue;
+        }
+      }
+      pathGen(it.feat);
+    }
     ctx.fillStyle = colors.land;
     ctx.fill();
-  }
-  if (bordersObj) {
-    ctx.beginPath();
-    pathGen(bordersObj);
     ctx.strokeStyle = colors.landStroke;
     ctx.lineWidth = fast ? 0.72 : 0.98;
     ctx.lineJoin = "round";
     ctx.stroke();
+  } else {
+    const useLow = fast && globe.land110;
+    const landObj = useLow ? globe.land110 : globe.land50;
+    const bordersObj = useLow ? globe.borders110 : globe.borders50;
+    if (landObj) {
+      ctx.beginPath();
+      pathGen(landObj);
+      ctx.fillStyle = colors.land;
+      ctx.fill();
+    }
+    if (bordersObj) {
+      ctx.beginPath();
+      pathGen(bordersObj);
+      ctx.strokeStyle = colors.landStroke;
+      ctx.lineWidth = fast ? 0.72 : 0.98;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
   }
 
   if (globe.hoverCode && !globe.marks[globe.hoverCode] && globe.byCode[globe.hoverCode]) {
@@ -4011,7 +4076,6 @@ function renderGlobe(fast = false) {
       drawHighlightedCountry(ctx, pathGen, item, markColors[cls], colors.landStroke, 1.25, actualR, proj);
     }
   }
-  // If Tuvalu ('tv') is marked (absent from 50m), draw visible beacon on its coordinates
   for (const code in globe.marks) {
     if (!globe.byCode[code]) {
       const c = state.countries.find(x => x.code === code);
@@ -4046,21 +4110,23 @@ function renderGlobe(fast = false) {
     ctx.fill();
   }
 
-  // Subtle 3D spherical inner rim shading
-  const rim = ctx.createRadialGradient(cx, cy, actualR * 0.72, cx, cy, actualR);
-  rim.addColorStop(0, "rgba(0,0,0,0)");
-  rim.addColorStop(1, "rgba(2,6,23,0.18)");
-  ctx.fillStyle = rim;
-  ctx.fillRect(cx - actualR - 2, cy - actualR - 2, actualR * 2 + 4, actualR * 2 + 4);
+  if (!sphereCoversScreen) {
+    if (actualR * 0.72 < diagR) {
+      const rim = ctx.createRadialGradient(cx, cy, actualR * 0.72, cx, cy, actualR);
+      rim.addColorStop(0, "rgba(0,0,0,0)");
+      rim.addColorStop(1, "rgba(2,6,23,0.18)");
+      ctx.fillStyle = rim;
+      ctx.fillRect(0, 0, w, h);
+    }
 
-  ctx.restore();
+    ctx.restore();
 
-  // Outer sphere border
-  ctx.strokeStyle = colors.borderStrong;
-  ctx.lineWidth = 1.35;
-  ctx.beginPath();
-  ctx.arc(cx, cy, actualR, 0, Math.PI * 2);
-  ctx.stroke();
+    ctx.strokeStyle = colors.borderStrong;
+    ctx.lineWidth = 1.35;
+    ctx.beginPath();
+    ctx.arc(cx, cy, actualR, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   ctx.restore();
 }
@@ -4226,6 +4292,43 @@ function handleMapTap(cssX, cssY) {
   onMapClick(c.code);
 }
 
+function buildCullPolysFromTopo(topo) {
+  const out = [];
+  if (!topo || !topo.objects || !topo.objects.countries || typeof topojson === "undefined") return out;
+  const fc = topojson.feature(topo, topo.objects.countries);
+  const D2R = Math.PI / 180;
+  for (let i = 0; i < fc.features.length; i++) {
+    const feat = fc.features[i];
+    if (!feat.geometry) continue;
+    const polys = feat.geometry.type === "Polygon"
+      ? [feat.geometry.coordinates]
+      : (feat.geometry.type === "MultiPolygon" ? feat.geometry.coordinates : []);
+    for (let k = 0; k < polys.length; k++) {
+      const pf = { type: "Feature", geometry: { type: "Polygon", coordinates: polys[k] } };
+      const b = d3.geoBounds(pf);
+      const c = d3.geoCentroid(pf);
+      const minLon = b[0][0], minLat = b[0][1], maxLon = b[1][0], maxLat = b[1][1];
+      const wrapsDateline = !isFinite(minLon) || !isFinite(maxLon) || minLon > maxLon || (maxLon - minLon) > 180;
+      const spanLon = minLon > maxLon ? (360 - minLon + maxLon) : (maxLon - minLon);
+      const spanLat = Math.abs(maxLat - minLat);
+      const alwaysVisible = spanLon > 150 || spanLat > 75 || !isFinite(c[0]) || !isFinite(c[1]);
+      const clon = (c[0] || 0) * D2R, clat = (c[1] || 0) * D2R;
+      const ux = Math.cos(clat) * Math.cos(clon);
+      const uy = Math.cos(clat) * Math.sin(clon);
+      const uz = Math.sin(clat);
+      const corners = [[minLon, minLat], [minLon, maxLat], [maxLon, minLat], [maxLon, maxLat]];
+      let maxAng = 0.05;
+      for (let j = 0; j < 4; j++) {
+        const d = d3.geoDistance([c[0] || 0, c[1] || 0], corners[j]);
+        if (isFinite(d) && d > maxAng) maxAng = d;
+      }
+      const radRad = Math.min(Math.PI * 0.55, maxAng + 0.05);
+      out.push({ feat: pf, minLon, minLat, maxLon, maxLat, wrapsDateline, ux, uy, uz, radRad, alwaysVisible });
+    }
+  }
+  return out;
+}
+
 function buildWorldMap() {
   state.mapBuilt = true;
   globe.built = true;
@@ -4240,7 +4343,7 @@ function buildWorldMap() {
   const stInit = document.querySelector(".map-stage");
   if (stInit) stInit.classList.toggle("flat-mode", mode === "flat");
 
-  // Prepare Dual-LOD merged landmass + borders + indexed country lookup
+  // Prepare Dual-LOD merged landmass + borders + per-polygon 3D frustum culling + country lookup
   const byNum = {};
   state.countries.forEach(c => { if (c.num) byNum[String(c.num).padStart(3, "0")] = c; });
   const topo50 = window.WORLD_TOPO;
@@ -4248,6 +4351,8 @@ function buildWorldMap() {
 
   globe.countryItems = [];
   globe.byCode = {};
+  globe.polys50 = [];
+  globe.polys110 = [];
 
   if (typeof topojson !== "undefined") {
     if (topo50 && topo50.objects) {
@@ -4255,6 +4360,7 @@ function buildWorldMap() {
         ? topojson.feature(topo50, topo50.objects.land)
         : topojson.merge(topo50, topo50.objects.countries.geometries);
       globe.borders50 = topojson.mesh(topo50, topo50.objects.countries, (a, b) => a !== b);
+      globe.polys50 = buildCullPolysFromTopo(topo50);
       const fc = topojson.feature(topo50, topo50.objects.countries);
       for (let i = 0; i < fc.features.length; i++) {
         const feat = fc.features[i];
@@ -4273,6 +4379,7 @@ function buildWorldMap() {
         ? topojson.feature(topo110, topo110.objects.land)
         : topojson.merge(topo110, topo110.objects.countries.geometries);
       globe.borders110 = topojson.mesh(topo110, topo110.objects.countries, (a, b) => a !== b);
+      globe.polys110 = buildCullPolysFromTopo(topo110);
     }
   }
 
@@ -4406,6 +4513,7 @@ function buildWorldMap() {
       scheduleGlobeRender(true);
       return;
     }
+    if (globeFastMode || globeAnimId || globeInertiaId) return;
     if (state.tab !== "map" || e.target !== canvas) {
       if (globe.hoverCode) { globe.hoverCode = ""; scheduleGlobeRender(false); }
       return;
@@ -4813,7 +4921,10 @@ function renderModalMiniGlobe(c) {
 
   let rafId = 0, settleTimer = 0, isFast = false;
   function draw(fast = false) {
-    proj.rotate([-mLon, -mLat]).scale(mScale).precision(fast ? 1.4 : 0.4);
+    const diagR = Math.hypot(w * 0.5, h * 0.5) + 12;
+    const ratio = diagR / Math.max(1, mScale);
+    const visDeg = ratio < 0.985 ? Math.min(90, Math.asin(ratio) * 180 / Math.PI + 6) : 90;
+    proj.rotate([-mLon, -mLat]).scale(mScale).clipAngle(visDeg).clipExtent([[-12, -12], [w + 12, h + 12]]).precision(fast ? 0 : 0.6);
     const pg = d3.geoPath(proj, ctx);
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
