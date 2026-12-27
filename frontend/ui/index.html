@@ -4,10 +4,6 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>ГеоМастер — 195 стран · SM-2</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
 <style>
@@ -176,6 +172,7 @@
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     padding: 13px 24px;
+    background: var(--surface);
     background: color-mix(in srgb, var(--surface) 78%, transparent);
     backdrop-filter: blur(22px) saturate(160%);
     -webkit-backdrop-filter: blur(22px) saturate(160%);
@@ -347,6 +344,7 @@
   .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; position: relative; }
   .btn {
     border: 1px solid var(--border);
+    background: var(--surface-2);
     background: color-mix(in srgb, var(--surface-2) 72%, transparent);
     color: var(--text);
     font-size: 12.5px;
@@ -459,6 +457,7 @@
     width: 310px;
     padding: 18px;
     border-radius: 22px;
+    background: var(--surface);
     background: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
     backdrop-filter: blur(var(--glass-blur)) saturate(170%);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
@@ -591,6 +590,7 @@
     height: 36px;
     border-radius: 11px;
     border: 1px solid var(--border-strong);
+    background: var(--surface);
     background: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
@@ -648,6 +648,7 @@
   .view.active { display: flex; flex-direction: column; animation: fadeUp 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 
   .card {
+    background: var(--surface);
     background: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
     backdrop-filter: blur(var(--glass-blur)) saturate(155%);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(155%);
@@ -1242,6 +1243,7 @@
     z-index: 30;
     padding: 8px 13px;
     border-radius: 14px;
+    background: var(--surface);
     background: color-mix(in srgb, var(--surface) 88%, transparent);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -1377,6 +1379,7 @@
   .atlas-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; }
   .atlas-table-wrap {
     flex: 1; overflow-y: auto; border-radius: 22px; border: 1px solid var(--border);
+    background: var(--surface);
     background: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
     backdrop-filter: blur(var(--glass-blur));
     box-shadow: var(--shadow);
@@ -1522,6 +1525,7 @@
       z-index: 60;
       padding: 5px 4px;
       border-radius: 22px;
+      background: var(--surface);
       background: color-mix(in srgb, var(--surface) 90%, transparent);
       backdrop-filter: blur(26px) saturate(185%);
       -webkit-backdrop-filter: blur(26px) saturate(185%);
@@ -1719,6 +1723,7 @@
       margin-bottom: 10px;
       padding: 8px 11px;
       border-radius: 16px;
+      background: var(--surface);
       background: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
@@ -2079,6 +2084,53 @@
   </div>
   <div class="splash-title">GEOMASTER</div>
 </div>
+<script>
+/* Independent ES5 boot failsafe: never freeze on splash screen & load fonts non-blocking */
+(function () {
+  var splashHidden = false;
+  var bootStart = Date.now();
+  window.__hideSplashNow = function () {
+    if (splashHidden) return;
+    var elapsed = Date.now() - bootStart;
+    var delay = Math.max(0, 420 - elapsed);
+    splashHidden = true;
+    setTimeout(function () {
+      var sp = document.getElementById("splash-screen");
+      if (sp) {
+        sp.classList.add("hide");
+        setTimeout(function () { if (sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 500);
+      }
+    }, delay);
+  };
+  setTimeout(function () {
+    if (!splashHidden) window.__hideSplashNow();
+  }, 2400);
+  window.addEventListener("error", function (ev) {
+    if (!splashHidden) {
+      try {
+        var sp = document.getElementById("splash-screen");
+        if (sp && !document.getElementById("gm-boot-err")) {
+          var d = document.createElement("div");
+          d.id = "gm-boot-err";
+          d.style.cssText = "margin-top:12px;max-width:86vw;padding:10px 14px;border-radius:12px;background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.4);color:#f43f5e;font:600 12px/1.4 -apple-system,sans-serif;text-align:center;";
+          d.textContent = "Ошибка запуска: " + (ev && ev.message ? ev.message : "unknown");
+          sp.appendChild(d);
+        }
+      } catch (_) {}
+    }
+  });
+  setTimeout(function () {
+    try {
+      var ln = document.createElement("link");
+      ln.rel = "stylesheet";
+      ln.href = "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap";
+      ln.media = "print";
+      ln.onload = function () { ln.media = "all"; };
+      document.head.appendChild(ln);
+    } catch (_) {}
+  }, 600);
+})();
+</script>
 
 <header>
   <div class="header-brand-mini">
@@ -2829,13 +2881,39 @@
 <script>
 const API = window.GEOMASTER_API_URL || "http://127.0.0.1:8080";
 let qtBridge = null;
-if (typeof QWebChannel !== "undefined" && window.qt && window.qt.webChannelTransport) {
-  new QWebChannel(window.qt.webChannelTransport, (ch) => {
-    qtBridge = ch.objects.bridge;
-    if (qtBridge && qtBridge.syncTheme) {
-      qtBridge.syncTheme(document.documentElement.getAttribute("data-theme") || "lavender");
+function initQtBridgeChannel() {
+  if (qtBridge || typeof QWebChannel === "undefined" || !window.qt || !window.qt.webChannelTransport) return;
+  try {
+    new QWebChannel(window.qt.webChannelTransport, (ch) => {
+      qtBridge = ch.objects.bridge;
+      if (qtBridge && qtBridge.syncTheme) {
+        qtBridge.syncTheme(document.documentElement.getAttribute("data-theme") || "lavender");
+      }
+    });
+  } catch (_) {}
+}
+if (window.qt && window.qt.webChannelTransport) {
+  if (typeof QWebChannel !== "undefined") {
+    initQtBridgeChannel();
+  } else {
+    const qwcScript = document.createElement("script");
+    qwcScript.src = "qrc:///qtwebchannel/qwebchannel.js";
+    qwcScript.onload = initQtBridgeChannel;
+    document.head.appendChild(qwcScript);
+  }
+}
+function flattenNested(arr) {
+  const out = [];
+  if (!Array.isArray(arr)) return out;
+  for (let i = 0; i < arr.length; i++) {
+    const sub = arr[i];
+    if (Array.isArray(sub)) {
+      for (let j = 0; j < sub.length; j++) out.push(sub[j]);
+    } else if (sub != null) {
+      out.push(sub);
     }
-  });
+  }
+  return out;
 }
 const APP_VERSION = "2.1.0";
 const GH_RELEASES_API = "https://api.github.com/repos/kspodr-source/geomaster-cpp/releases/latest";
@@ -3238,7 +3316,14 @@ window.addEventListener("wheel", (e) => {
 window.addEventListener("gesturestart", (e) => e.preventDefault());
 window.addEventListener("gesturechange", (e) => e.preventDefault());
 
-let uiPrefs = Object.assign({ theme: "lavender", alpha: 84, blur: 24, winOpacity: 100, sfx: true, globeGrid: false, globeNight: false, mapProj: "globe", activity: {}, mistakes: {} }, window.UI_PREFS || {});
+let storedLocalPrefs = {};
+if (!window.UI_PREFS) {
+  try {
+    const rawP = localStorage.getItem("gm_ui_prefs_v1");
+    if (rawP) storedLocalPrefs = JSON.parse(rawP) || {};
+  } catch (_) {}
+}
+let uiPrefs = Object.assign({ theme: "lavender", alpha: 84, blur: 24, winOpacity: 100, sfx: true, globeGrid: false, globeNight: false, mapProj: "globe", activity: {}, mistakes: {} }, storedLocalPrefs, window.UI_PREFS || {});
 if (!uiPrefs.activity || typeof uiPrefs.activity !== "object") uiPrefs.activity = {};
 if (!uiPrefs.mistakes || typeof uiPrefs.mistakes !== "object") uiPrefs.mistakes = {};
 function syncFlatGraticules() {
@@ -3325,7 +3410,11 @@ function toggleGlobeNight() {
   if (typeof rerenderActiveModeGlobe === "function") rerenderActiveModeGlobe(false);
 }
 function persistUiPrefs() {
-  if (qtBridge && qtBridge.savePrefs) qtBridge.savePrefs(JSON.stringify(uiPrefs));
+  if (qtBridge && qtBridge.savePrefs) {
+    qtBridge.savePrefs(JSON.stringify(uiPrefs));
+  } else {
+    try { localStorage.setItem("gm_ui_prefs_v1", JSON.stringify(uiPrefs)); } catch (_) {}
+  }
 }
 function todayIso() { return new Date().toISOString().slice(0, 10); }
 function recordActivityTick() {
@@ -3414,7 +3503,7 @@ function incDeckDailyUsed(deck) {
 
 function getDeckLimit(deck) {
   ensureDeckLimits();
-  return uiPrefs.deckLimits[deck] ?? 20;
+  return uiPrefs.deckLimits[deck] != null ? uiPrefs.deckLimits[deck] : 20;
 }
 
 function selectLimitDeck(deck) {
@@ -3526,6 +3615,26 @@ function saveOfflineDB() {
   } catch (_) {}
 }
 
+let _worldTopoPromise = null;
+function ensureWorldTopoLoaded() {
+  if (window.WORLD_TOPO) return Promise.resolve(window.WORLD_TOPO);
+  if (_worldTopoPromise) return _worldTopoPromise;
+  _worldTopoPromise = (async () => {
+    try {
+      const tr = await fetch("data/world-50m.json");
+      if (tr.ok) window.WORLD_TOPO = await tr.json();
+    } catch (_) {}
+    if (!window.WORLD_TOPO_110M) {
+      try {
+        const tr110 = await fetch("data/world-110m.json");
+        if (tr110.ok) window.WORLD_TOPO_110M = await tr110.json();
+      } catch (_) {}
+    }
+    return window.WORLD_TOPO || null;
+  })();
+  return _worldTopoPromise;
+}
+
 async function ensureOfflineLoaded() {
   if (offlineDB.loaded) return;
   offlineDB.loaded = true;
@@ -3540,21 +3649,10 @@ async function ensureOfflineLoaded() {
     }
   } catch (_) {}
   try {
-    const cr = await fetch("data/countries.json");
+    let cr = await fetch("data/countries.json");
+    if (!cr.ok) cr = await fetch("./data/countries.json");
     if (cr.ok) offlineDB.countries = await cr.json();
   } catch (_) {}
-  if (!window.WORLD_TOPO) {
-    try {
-      const tr = await fetch("data/world-50m.json");
-      if (tr.ok) window.WORLD_TOPO = await tr.json();
-    } catch (_) {}
-  }
-  if (!window.WORLD_TOPO_110M) {
-    try {
-      const tr110 = await fetch("data/world-110m.json");
-      if (tr110.ok) window.WORLD_TOPO_110M = await tr110.json();
-    } catch (_) {}
-  }
 }
 
 function getCard(deck, code) {
@@ -3565,7 +3663,8 @@ function getCard(deck, code) {
 function buildOfflineState() {
   const now = Date.now();
   const decks = ["capital", "flag", "map"];
-  let due = 0, mastered = 0, totalCards = offlineDB.countries.length * decks.length;
+  let due = 0, mastered = 0, learning = 0, newCards = 0;
+  const totalCards = offlineDB.countries.length * decks.length;
   const regions = {};
   const forecast = Array.from({ length: 7 }, (_, i) => ({ day: i, count: 0 }));
   offlineDB.countries.forEach(c => {
@@ -3575,7 +3674,9 @@ function buildOfflineState() {
     let cMastered = 0;
     decks.forEach(d => {
       const card = getCard(d, c.code);
-      if (card.reps >= 2) { mastered++; cMastered++; }
+      if (card.reps === 0) newCards++;
+      else if (card.reps >= 2) { mastered++; cMastered++; }
+      else learning++;
       if (card.reps > 0 && card.dueAt <= now) due++;
       if (card.reps > 0 && card.dueAt > now) {
         const daysAhead = Math.floor((card.dueAt - now) / 86400000);
@@ -3588,6 +3689,9 @@ function buildOfflineState() {
     settings: offlineDB.settings,
     stats: {
       total: totalCards,
+      totalCards,
+      newCards,
+      learning,
       mastered,
       due,
       streak: offlineDB.streak,
@@ -3601,6 +3705,7 @@ function buildOfflineState() {
 async function offlineGet(path) {
   await ensureOfflineLoaded();
   if (path.startsWith("/api/state")) return buildOfflineState();
+  if (path.startsWith("/api/stats")) return buildOfflineState().stats;
   if (path.startsWith("/api/countries")) {
     const m = path.match(/region=([^&]+)/);
     const reg = m ? decodeURIComponent(m[1]) : "ALL";
@@ -3873,7 +3978,7 @@ async function finishQuizAnswer(extra, clickedIdx) {
   state.answered = true;
   const c = state.quizQ.country || {};
   const res = await apiPost("/api/answer", { deck: state.tab, countryCode: c.code, ...extra });
-  const ok = !!(res.isOk ?? res.correct);
+  const ok = !!(res.isOk != null ? res.isOk : res.correct);
   playSfx(ok);
   recordActivityTick();
   if (!ok && c.code) {
@@ -3914,7 +4019,7 @@ var globe = {
   proj: null,
   marks: {},
   hoverCode: "",
-  land50: null, borders50: null,
+  land50: null, borders50: null, borderArcs50: null,
   land110: null, borders110: null,
   polys50: [], polys110: [],
   countryItems: [],
@@ -4001,7 +4106,7 @@ function getGlobeMetrics() {
   const h = globe.h || 500;
   const cx = w * 0.5;
   const cy = w <= 768 ? h * 0.51 : h * 0.52;
-  const actualR = globe.scale * (globe.baseRadius / 225);
+  const actualR = Math.max(10, globe.scale * (globe.baseRadius / 225));
   const diagR = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) + 16;
   const ratio = diagR / Math.max(1, actualR);
   const visRad = ratio < 0.985 ? Math.min(Math.PI / 2, Math.asin(ratio) + 0.09) : Math.PI / 2;
@@ -4156,7 +4261,7 @@ function makePath2DD3Adapter(path2d) {
 
 function traceWorldPolysToTarget(target, d3PathGen, items, B, cx, cy, actualR, w, h, visRad, sphereCoversScreen, fast) {
   const F0 = B.F0, F1 = B.F1, F2 = B.F2;
-  const minStep = fast ? 1.85 : 0.72;
+  const minStep = 0.52;
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     const dot = F0 * it.ux + F1 * it.uy + F2 * it.uz;
@@ -4176,6 +4281,143 @@ function traceWorldPolysToTarget(target, d3PathGen, items, B, cx, cy, actualR, w
       }
     } else if (d3PathGen) {
       d3PathGen(it.feat);
+    }
+  }
+}
+
+/* Single-pass deduplicated border & coastline renderer: zero double-stroking, exact z=0 limb clip, zero LOD flicker */
+function buildBorderArcsFromTopo(topo) {
+  const out = [];
+  if (!topo || !topo.objects || !topo.objects.countries || typeof topojson === "undefined") return out;
+  const mesh = topojson.mesh(topo, topo.objects.countries);
+  if (!mesh || !mesh.coordinates) return out;
+  const CHUNK = 64;
+  for (let i = 0; i < mesh.coordinates.length; i++) {
+    const line = mesh.coordinates[i];
+    if (!line || line.length < 2) continue;
+    for (let s = 0; s < line.length - 1; s += CHUNK) {
+      const e = Math.min(line.length, s + CHUNK + 1);
+      if (e - s >= 2) out.push(buildSphereRingData(line.slice(s, e)));
+    }
+  }
+  return out;
+}
+
+function traceBorderArcsToTarget(target, arcs, B, cx, cy, actualR, w, h, visRad) {
+  const F0 = B.F0, F1 = B.F1, F2 = B.F2;
+  const R0 = B.R0, R1 = B.R1;
+  const U0 = B.U0, U1 = B.U1, U2 = B.U2;
+  const x0 = -18, x1 = w + 18, y0 = -18, y1 = h + 18;
+  const minStep = 0.45;
+
+  for (let a = 0; a < arcs.length; a++) {
+    const arc = arcs[a];
+    const dot = F0 * arc.ux + F1 * arc.uy + F2 * arc.uz;
+    const sum = visRad + arc.radRad;
+    if (sum < Math.PI && dot < Math.cos(sum)) continue;
+
+    const xyz = arc.xyz;
+    const len = arc.len;
+    if (arc.radRad < 1.54 && dot > arc.sinRad) {
+      // Strictly on front hemisphere: ultra-fast screen-culled polyline
+      let penDown = false;
+      let prevX = 0, prevY = 0, prevCode = 0;
+      let lastDrawnX = 0, lastDrawnY = 0;
+      for (let v = 0; v < len; v++) {
+        const i3 = v * 3;
+        const x = xyz[i3], y = xyz[i3 + 1], z = xyz[i3 + 2];
+        const sx = cx + actualR * (R0 * x + R1 * y);
+        const sy = cy - actualR * (U0 * x + U1 * y + U2 * z);
+        const code = (sx < x0 ? 1 : (sx > x1 ? 2 : 0)) | (sy < y0 ? 4 : (sy > y1 ? 8 : 0));
+        if (v === 0) {
+          prevX = sx; prevY = sy; prevCode = code;
+          if (code === 0) {
+            target.moveTo(sx, sy);
+            lastDrawnX = sx; lastDrawnY = sy;
+            penDown = true;
+          }
+          continue;
+        }
+        if ((code & prevCode) !== 0) {
+          penDown = false;
+          prevX = sx; prevY = sy; prevCode = code;
+          continue;
+        }
+        if (!penDown) {
+          target.moveTo(prevX, prevY);
+          target.lineTo(sx, sy);
+          lastDrawnX = sx; lastDrawnY = sy;
+          penDown = true;
+        } else if (v === len - 1 || code !== 0 || (Math.abs(sx - lastDrawnX) + Math.abs(sy - lastDrawnY) >= minStep)) {
+          target.lineTo(sx, sy);
+          lastDrawnX = sx; lastDrawnY = sy;
+        }
+        prevX = sx; prevY = sy; prevCode = code;
+      }
+    } else {
+      // Horizon-crossing arc: exact analytical z=0 limb clipping (no chords, no flicker)
+      let penDown = false;
+      let pX = xyz[0], pY = xyz[1], pZ = xyz[2];
+      let pDot = F0 * pX + F1 * pY + F2 * pZ;
+      let pSx = cx + actualR * (R0 * pX + R1 * pY);
+      let pSy = cy - actualR * (U0 * pX + U1 * pY + U2 * pZ);
+      let pCode = (pSx < x0 ? 1 : (pSx > x1 ? 2 : 0)) | (pSy < y0 ? 4 : (pSy > y1 ? 8 : 0));
+      let lastDrawnX = 0, lastDrawnY = 0;
+
+      for (let v = 1; v < len; v++) {
+        const i3 = v * 3;
+        const cX = xyz[i3], cY = xyz[i3 + 1], cZ = xyz[i3 + 2];
+        const cDot = F0 * cX + F1 * cY + F2 * cZ;
+        const cSx = cx + actualR * (R0 * cX + R1 * cY);
+        const cSy = cy - actualR * (U0 * cX + U1 * cY + U2 * cZ);
+        const cCode = (cSx < x0 ? 1 : (cSx > x1 ? 2 : 0)) | (cSy < y0 ? 4 : (cSy > y1 ? 8 : 0));
+
+        if (pDot >= 0 && cDot >= 0) {
+          if ((pCode & cCode) !== 0) {
+            penDown = false;
+          } else if (!penDown) {
+            target.moveTo(pSx, pSy);
+            target.lineTo(cSx, cSy);
+            lastDrawnX = cSx; lastDrawnY = cSy;
+            penDown = true;
+          } else if (v === len - 1 || cCode !== 0 || (Math.abs(cSx - lastDrawnX) + Math.abs(cSy - lastDrawnY) >= minStep)) {
+            target.lineTo(cSx, cSy);
+            lastDrawnX = cSx; lastDrawnY = cSy;
+          }
+        } else if (pDot >= 0 && cDot < 0) {
+          const t = pDot / (pDot - cDot);
+          const hx = pX + t * (cX - pX), hy = pY + t * (cY - pY), hz = pZ + t * (cZ - pZ);
+          let rx = R0 * hx + R1 * hy, ry = U0 * hx + U1 * hy + U2 * hz;
+          const l = Math.hypot(rx, ry) || 1;
+          rx /= l; ry /= l;
+          const hSx = cx + actualR * rx, hSy = cy - actualR * ry;
+          const hCode = (hSx < x0 ? 1 : (hSx > x1 ? 2 : 0)) | (hSy < y0 ? 4 : (hSy > y1 ? 8 : 0));
+          if ((pCode & hCode) === 0) {
+            if (!penDown) target.moveTo(pSx, pSy);
+            target.lineTo(hSx, hSy);
+          }
+          penDown = false;
+        } else if (pDot < 0 && cDot >= 0) {
+          const t = -pDot / (cDot - pDot);
+          const hx = pX + t * (cX - pX), hy = pY + t * (cY - pY), hz = pZ + t * (cZ - pZ);
+          let rx = R0 * hx + R1 * hy, ry = U0 * hx + U1 * hy + U2 * hz;
+          const l = Math.hypot(rx, ry) || 1;
+          rx /= l; ry /= l;
+          const hSx = cx + actualR * rx, hSy = cy - actualR * ry;
+          const hCode = (hSx < x0 ? 1 : (hSx > x1 ? 2 : 0)) | (hSy < y0 ? 4 : (hSy > y1 ? 8 : 0));
+          if ((hCode & cCode) === 0) {
+            target.moveTo(hSx, hSy);
+            target.lineTo(cSx, cSy);
+            lastDrawnX = cSx; lastDrawnY = cSy;
+            penDown = true;
+          } else {
+            penDown = false;
+          }
+        } else {
+          penDown = false;
+        }
+        pX = cX; pY = cY; pZ = cZ; pDot = cDot; pSx = cSx; pSy = cSy; pCode = cCode;
+      }
     }
   }
 }
@@ -4261,7 +4503,7 @@ function configureMapProjection(fast = false) {
       .translate([w * 0.5 + flatCam.tx, h * 0.55 + flatCam.ty])
       .scale(globe.baseMercScale * flatCam.k)
       .clipExtent([[-14, -14], [w + 14, h + 14]])
-      .precision(fast ? 1.2 : 0.45);
+      .precision(0.5);
   } else {
     if (!globe.proj || globe.projMode !== "globe") {
       globe.proj = d3.geoOrthographic().clipAngle(90);
@@ -4273,7 +4515,7 @@ function configureMapProjection(fast = false) {
       .clipAngle(visDeg)
       .clipExtent([[-14, -14], [w + 14, h + 14]])
       .rotate([-globe.lon, -globe.lat])
-      .precision(fast ? 1.8 : 0.65);
+      .precision(0.65);
   }
   return globe.proj;
 }
@@ -4414,9 +4656,9 @@ function renderGlobe(fast = false) {
       ctx.stroke();
     }
 
-    const usePolysFlat = flatCam.k > 2.0 && (fast ? globe.polys110.length : globe.polys50.length);
+    const usePolysFlat = flatCam.k > 2.0 && globe.polys50.length;
     if (usePolysFlat) {
-      const items = (fast && globe.polys110.length) ? globe.polys110 : globe.polys50;
+      const items = globe.polys50;
       const tl = proj.invert([-14, -14]);
       const br = proj.invert([w + 14, h + 14]);
       const vMinLon = tl && isFinite(tl[0]) ? tl[0] - 2 : -180;
@@ -4434,13 +4676,12 @@ function renderGlobe(fast = false) {
       ctx.fillStyle = colors.land;
       ctx.fill();
       ctx.strokeStyle = colors.landStroke;
-      ctx.lineWidth = fast ? 0.8 : 0.98;
+      ctx.lineWidth = 0.95;
       ctx.lineJoin = "round";
       ctx.stroke();
     } else {
-      const useLow = fast && globe.land110;
-      const landObj = useLow ? globe.land110 : globe.land50;
-      const bordersObj = useLow ? globe.borders110 : globe.borders50;
+      const landObj = globe.land50;
+      const bordersObj = globe.borders50;
       if (landObj) {
         ctx.beginPath();
         pathGen(landObj);
@@ -4451,7 +4692,7 @@ function renderGlobe(fast = false) {
         ctx.beginPath();
         pathGen(bordersObj);
         ctx.strokeStyle = colors.landStroke;
-        ctx.lineWidth = fast ? 0.8 : 0.98;
+        ctx.lineWidth = 0.95;
         ctx.lineJoin = "round";
         ctx.stroke();
       }
@@ -4560,17 +4801,21 @@ function renderGlobe(fast = false) {
     );
   }
 
-  // Zero-trig Float32Array 3D unit-sphere + outcode-collapsed rendering across ALL zoom levels!
-  const useLowPolys = fast && visDeg >= 46 && globe.polys110.length;
-  const items = useLowPolys ? globe.polys110 : globe.polys50;
+  // Zero-trig Float32Array 3D unit-sphere landmass + single-stroked deduplicated border arcs (zero flicker!)
+  const items = globe.polys50;
   if (items && items.length) {
     ctx.beginPath();
     traceWorldPolysToTarget(ctx, pathGen, items, B, cx, cy, actualR, w, h, visRad, sphereCoversScreen, fast);
     ctx.fillStyle = colors.land;
     ctx.fill();
+    if (globe.borderArcs50 && globe.borderArcs50.length) {
+      ctx.beginPath();
+      traceBorderArcsToTarget(ctx, globe.borderArcs50, B, cx, cy, actualR, w, h, visRad);
+    }
     ctx.strokeStyle = colors.landStroke;
-    ctx.lineWidth = fast ? 0.8 : 0.98;
-    ctx.lineJoin = fast ? "bevel" : "round";
+    ctx.lineWidth = 0.94;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
     ctx.stroke();
   } else if (globe.land50) {
     ctx.beginPath();
@@ -4581,8 +4826,9 @@ function renderGlobe(fast = false) {
       ctx.beginPath();
       pathGen(globe.borders50);
       ctx.strokeStyle = colors.landStroke;
-      ctx.lineWidth = fast ? 0.8 : 0.98;
-      ctx.lineJoin = fast ? "bevel" : "round";
+      ctx.lineWidth = 0.94;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
       ctx.stroke();
     }
   }
@@ -4756,7 +5002,7 @@ function animateGlobeTo(targetLon, targetLat, targetScale, dur = 680) {
     const targetTx = refPt && isFinite(refPt[0]) ? (fcX - refPt[0]) : 0;
     const targetTy = refPt && isFinite(refPt[1]) ? (fcY - refPt[1]) : 0;
     function tickFlat(now) {
-      const raw = Math.min(1, (now - start) / dur);
+      const raw = Math.max(0, Math.min(1, (now - start) / dur));
       const ease = 1 - Math.pow(1 - raw, 3);
       flatCam.k = k0 + (targetK - k0) * ease;
       flatCam.tx = tx0 + (targetTx - tx0) * ease;
@@ -4773,7 +5019,7 @@ function animateGlobeTo(targetLon, targetLat, targetScale, dur = 680) {
   const dLat = Math.max(-85, Math.min(85, targetLat)) - lat0;
   const dSc = targetScale - sc0;
   function tick(now) {
-    const raw = Math.min(1, (now - start) / dur);
+    const raw = Math.max(0, Math.min(1, (now - start) / dur));
     const ease = 1 - Math.pow(1 - raw, 3);
     globe.lon = ((lon0 + dLon * ease + 540) % 360) - 180;
     globe.skyLon = skyLon0 + dLon * ease;
@@ -4862,6 +5108,7 @@ function ensureSharedWorldGeom() {
       : topojson.merge(topo50, topo50.objects.countries.geometries);
     globe.borders50 = topojson.mesh(topo50, topo50.objects.countries, (a, b) => a !== b);
     globe.polys50 = buildCullPolysFromTopo(topo50);
+    globe.borderArcs50 = buildBorderArcsFromTopo(topo50);
   }
   if (!globe.land110 && topo110 && topo110.objects) {
     globe.land110 = topo110.objects.land
@@ -4881,7 +5128,13 @@ function buildWorldMap() {
 
   syncAllMapStageModes();
 
-  // Prepare Dual-LOD merged landmass + borders + per-polygon 3D frustum culling + country lookup
+  if (!window.WORLD_TOPO && typeof ensureWorldTopoLoaded === "function") {
+    ensureWorldTopoLoaded().then(() => {
+      if (window.WORLD_TOPO && !globe.countryItems.length) buildWorldMap();
+    });
+  }
+
+  // Prepare merged landmass + deduplicated borders + per-polygon 3D frustum culling + country lookup
   ensureSharedWorldGeom();
   const byNum = {};
   state.countries.forEach(c => { if (c.num) byNum[String(c.num).padStart(3, "0")] = c; });
@@ -5252,7 +5505,7 @@ async function finishMap(clickedCode, giveUp) {
   const res = await apiPost("/api/answer", {
     deck: "map", countryCode: c.code, clickedCode, giveUp, usedHint: state.mapUsedHint
   });
-  const ok = !!(res.isOk ?? res.correct);
+  const ok = !!(res.isOk != null ? res.isOk : res.correct);
   playSfx(ok);
   recordActivityTick();
   if (!ok && c.code) {
@@ -5328,7 +5581,8 @@ async function loadStatsDashboard() {
     const d = new Date(); d.setDate(d.getDate() + idx);
     const defaultLbl = idx === 0 ? "Сег" : dayNames[d.getDay()];
     if (item && typeof item === "object") {
-      return { val: Number(item.count ?? item.due ?? item.value ?? 0), lbl: item.label || defaultLbl };
+      const rawV = item.count != null ? item.count : (item.due != null ? item.due : (item.value != null ? item.value : 0));
+      return { val: Number(rawV), lbl: item.label || defaultLbl };
     }
     return { val: Number(item || 0), lbl: defaultLbl };
   });
@@ -5415,6 +5669,14 @@ function renderModalMiniGlobe(c) {
   wrap.style.display = "block";
   const node = document.getElementById("am-mini-globe");
   if (!node) return;
+  if (!window.WORLD_TOPO && typeof ensureWorldTopoLoaded === "function") {
+    ensureWorldTopoLoaded().then(() => {
+      if (window.WORLD_TOPO && document.getElementById("atlas-modal").classList.contains("open")) {
+        renderModalMiniGlobe(c);
+      }
+    });
+    return;
+  }
   if (!modalMiniData && typeof topojson !== "undefined") {
     const t50 = window.WORLD_TOPO;
     const t110 = window.WORLD_TOPO_110M || t50;
@@ -5454,7 +5716,7 @@ function renderModalMiniGlobe(c) {
     const diagR = Math.hypot(w * 0.5, h * 0.5) + 12;
     const ratio = diagR / Math.max(1, mScale);
     const visDeg = ratio < 0.985 ? Math.min(90, Math.asin(ratio) * 180 / Math.PI + 6) : 90;
-    proj.rotate([-mLon, -mLat]).scale(mScale).clipAngle(visDeg).clipExtent([[-12, -12], [w + 12, h + 12]]).precision(fast ? 1.8 : 0.65);
+    proj.rotate([-mLon, -mLat]).scale(mScale).clipAngle(visDeg).clipExtent([[-12, -12], [w + 12, h + 12]]).precision(0.65);
     const pg = d3.geoPath(proj, ctx);
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -5479,9 +5741,8 @@ function renderModalMiniGlobe(c) {
     ctx.fillStyle = og;
     ctx.fillRect(0, 0, w, h);
 
-    const useLow = fast && modalMiniData.land110;
-    const lObj = useLow ? modalMiniData.land110 : modalMiniData.land50;
-    const bObj = useLow ? modalMiniData.borders110 : modalMiniData.borders50;
+    const lObj = modalMiniData.land50;
+    const bObj = modalMiniData.borders50;
     if (lObj) { ctx.beginPath(); pg(lObj); ctx.fillStyle = colors.land; ctx.fill(); }
     if (bObj) { ctx.beginPath(); pg(bObj); ctx.strokeStyle = colors.landStroke; ctx.lineWidth = 0.85; ctx.lineJoin = "round"; ctx.stroke(); }
 
@@ -5706,7 +5967,7 @@ function getItemCores(item) {
 function getSafeExtentCoords(item, fallbackCoords) {
   const polys = getItemPolys(item);
   if (!polys.length) return fallbackCoords || (item ? [[item.lon, item.lat]] : []);
-  const all = polys.flat();
+  const all = flattenNested(polys);
   let minLo = 999, maxLo = -999;
   for (let i = 0; i < all.length; i++) {
     if (all[i][0] < minLo) minLo = all[i][0];
@@ -7236,17 +7497,8 @@ async function ensureRiversLoaded() {
       if (r.ok) riversData = await r.json();
     } catch (_) {}
   }
-  if (!window.WORLD_TOPO) {
-    try {
-      const tr = await fetch("data/world-50m.json");
-      if (tr.ok) window.WORLD_TOPO = await tr.json();
-    } catch (_) {}
-  }
-  if (!window.WORLD_TOPO_110M) {
-    try {
-      const tr110 = await fetch("data/world-110m.json");
-      if (tr110.ok) window.WORLD_TOPO_110M = await tr110.json();
-    } catch (_) {}
+  if (!window.WORLD_TOPO && typeof ensureWorldTopoLoaded === "function") {
+    await ensureWorldTopoLoaded();
   }
   if (!riversCountriesFc && window.WORLD_TOPO && typeof topojson !== "undefined") {
     riversCountriesFc = topojson.feature(window.WORLD_TOPO, window.WORLD_TOPO.objects.countries);
@@ -7526,7 +7778,7 @@ function focusSeaOnMap(sea) {
   const extCoords = getSafeExtentCoords(sea);
   if (modeGlobes.seas && uiPrefs.mapProj !== "flat") {
     modeGlobes.seas.bindEvents();
-    const allSeaCoords = getItemPolys(sea).flat();
+    const allSeaCoords = flattenNested(getItemPolys(sea));
     const cam = computeGeoExtentCamera(allSeaCoords.length ? allSeaCoords : extCoords, sea.lon, sea.lat, 320, 1100);
     modeGlobes.seas.flyTo(cam.lon, cam.lat, cam.scale, 560);
   }
@@ -8031,7 +8283,7 @@ function focusMntOnMap(mnt) {
   const extCoords = getSafeExtentCoords(mnt, mnt.coords);
   if (modeGlobes.mountains && uiPrefs.mapProj !== "flat") {
     modeGlobes.mountains.bindEvents();
-    const allMntCoords = getItemPolys(mnt).flat();
+    const allMntCoords = flattenNested(getItemPolys(mnt));
     const cam = computeGeoExtentCamera(allMntCoords.length ? allMntCoords : (mnt.coords || extCoords), mnt.lon, mnt.lat, 340, 1150);
     modeGlobes.mountains.flyTo(cam.lon, cam.lat, cam.scale, 560);
   }
@@ -8768,7 +9020,7 @@ function createModeGlobe(cfg) {
     const h = mg.h || 500;
     const cx = w * 0.5;
     const cy = w <= 768 ? h * 0.49 : h * 0.50;
-    const actualR = mg.scale * (mg.baseRadius / 225);
+    const actualR = Math.max(10, mg.scale * (mg.baseRadius / 225));
     const diagR = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) + 16;
     const ratio = diagR / Math.max(1, actualR);
     const visRad = ratio < 0.985 ? Math.min(Math.PI / 2, Math.asin(ratio) + 0.09) : Math.PI / 2;
@@ -8806,7 +9058,7 @@ function createModeGlobe(cfg) {
       .clipAngle(visDeg)
       .clipExtent([[-14, -14], [w + 14, h + 14]])
       .rotate([-mg.lon, -mg.lat])
-      .precision(fast ? 1.8 : 0.65);
+      .precision(0.65);
     return mg.proj;
   }
 
@@ -8882,9 +9134,8 @@ function createModeGlobe(cfg) {
 
     if (cfg.drawUnderLand) cfg.drawUnderLand(ctx, st);
 
-    // Single-pass zero-trig Float32Array landmass rendering (Path2D avoids double projection AND skips stencil clip during fast drag!)
-    const useLowPolys = fast && visDeg >= 46 && globe.polys110.length;
-    const items = useLowPolys ? globe.polys110 : globe.polys50;
+    // Single-pass zero-trig Float32Array landmass + deduplicated border arcs (zero LOD jump or double-stroke flicker!)
+    const items = globe.polys50;
     const hasP2D = typeof Path2D !== "undefined";
     if (items && items.length) {
       if (hasP2D) {
@@ -8894,31 +9145,38 @@ function createModeGlobe(cfg) {
         ctx.fillStyle = colors.land;
         ctx.fill(landPath);
         if (cfg.drawOnLand) {
-          if (!fast) {
-            ctx.save();
-            ctx.clip(landPath);
-            cfg.drawOnLand(ctx, st);
-            ctx.restore();
-          } else {
-            cfg.drawOnLand(ctx, st);
-          }
+          ctx.save();
+          ctx.clip(landPath);
+          cfg.drawOnLand(ctx, st);
+          ctx.restore();
         }
         ctx.strokeStyle = colors.landStroke;
-        ctx.lineWidth = fast ? 0.75 : 0.92;
-        ctx.lineJoin = fast ? "bevel" : "round";
-        ctx.stroke(landPath);
+        ctx.lineWidth = 0.92;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        if (globe.borderArcs50 && globe.borderArcs50.length) {
+          ctx.beginPath();
+          traceBorderArcsToTarget(ctx, globe.borderArcs50, B, cx, cy, actualR, w, h, visRad);
+          ctx.stroke();
+        } else {
+          ctx.stroke(landPath);
+        }
       } else {
         ctx.beginPath();
         traceWorldPolysToTarget(ctx, pathGen, items, B, cx, cy, actualR, w, h, visRad, sphereCoversScreen, fast);
         ctx.fillStyle = colors.land;
         ctx.fill();
         if (cfg.drawOnLand) {
-          if (!fast) { ctx.save(); ctx.clip(); cfg.drawOnLand(ctx, st); ctx.restore(); }
-          else cfg.drawOnLand(ctx, st);
+          ctx.save(); ctx.clip(); cfg.drawOnLand(ctx, st); ctx.restore();
+        }
+        if (globe.borderArcs50 && globe.borderArcs50.length) {
+          ctx.beginPath();
+          traceBorderArcsToTarget(ctx, globe.borderArcs50, B, cx, cy, actualR, w, h, visRad);
         }
         ctx.strokeStyle = colors.landStroke;
-        ctx.lineWidth = fast ? 0.75 : 0.92;
-        ctx.lineJoin = fast ? "bevel" : "round";
+        ctx.lineWidth = 0.92;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
         ctx.stroke();
       }
     } else if (globe.land50) {
@@ -8927,15 +9185,15 @@ function createModeGlobe(cfg) {
       ctx.fillStyle = colors.land;
       ctx.fill();
       if (cfg.drawOnLand) {
-        if (!fast) { ctx.save(); ctx.clip(); cfg.drawOnLand(ctx, st); ctx.restore(); }
-        else cfg.drawOnLand(ctx, st);
+        ctx.save(); ctx.clip(); cfg.drawOnLand(ctx, st); ctx.restore();
       }
       if (globe.borders50) {
         ctx.beginPath();
         pathGen(globe.borders50);
         ctx.strokeStyle = colors.landStroke;
-        ctx.lineWidth = fast ? 0.75 : 0.92;
-        ctx.lineJoin = fast ? "bevel" : "round";
+        ctx.lineWidth = 0.92;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
         ctx.stroke();
       }
     }
@@ -9036,13 +9294,13 @@ function createModeGlobe(cfg) {
     const dSc = tSc - sc0;
     const start = performance.now();
     function tick(now) {
-      const raw = Math.min(1, (now - start) / dur);
+      const raw = Math.max(0, Math.min(1, (now - start) / dur));
       const ease = 1 - Math.pow(1 - raw, 3);
       mg.lon = ((lon0 + dLon * ease + 540) % 360) - 180;
       mg.skyLon = skyLon0 + dLon * ease;
       mg.lat = lat0 + dLat * ease;
       mg.skyLat = mg.lat;
-      mg.scale = sc0 + dSc * ease;
+      mg.scale = Math.max(120, sc0 + dSc * ease);
       render(raw < 1);
       if (raw < 1) mg.animId = requestAnimationFrame(tick);
       else mg.animId = 0;
@@ -9876,11 +10134,11 @@ function onModeGlobeProjChanged() {
   if (state.tab === "rivers" && currentRiver) focusRiverOnGlobe(currentRiver, 0);
   else if (state.tab === "cities" && currentCity && (cityPlayMode === "type" || cityAnswered)) mg.flyTo(currentCity.lon, currentCity.lat, 620, 0);
   else if (state.tab === "seas" && currentSea && (seaPlayMode === "type" || seaAnswered)) {
-    const allSeaCoords = getItemPolys(currentSea).flat();
+    const allSeaCoords = flattenNested(getItemPolys(currentSea));
     const cam = computeGeoExtentCamera(allSeaCoords.length ? allSeaCoords : currentSea.polygon, currentSea.lon, currentSea.lat, 320, 1100);
     mg.flyTo(cam.lon, cam.lat, cam.scale, 0);
   } else if (state.tab === "mountains" && currentMnt && (mntPlayMode === "type" || mntAnswered)) {
-    const allMntCoords = getItemPolys(currentMnt).flat();
+    const allMntCoords = flattenNested(getItemPolys(currentMnt));
     const cam = computeGeoExtentCamera(allMntCoords.length ? allMntCoords : currentMnt.polygon, currentMnt.lon, currentMnt.lat, 340, 1150);
     mg.flyTo(cam.lon, cam.lat, cam.scale, 0);
   } else {
@@ -9889,50 +10147,60 @@ function onModeGlobeProjChanged() {
 }
 
 (async function init() {
+  const dismissSplash = () => {
+    if (typeof window.__hideSplashNow === "function") {
+      window.__hideSplashNow();
+    } else {
+      const sp = document.getElementById("splash-screen");
+      if (sp) { sp.classList.add("hide"); setTimeout(() => { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 600); }
+    }
+  };
+  try {
+    const st = await apiGet("/api/state");
+    const s = (st && st.settings) || {};
+    state.region = s.region || "ALL";
+    state.sessionMode = s.sessionMode || "srs";
+    state.inputMode = s.inputMode || "choice";
+    const cList = await apiGet("/api/countries?region=ALL");
+    state.countries = Array.isArray(cList) ? cList : [];
+    renderRegions();
+    document.getElementById("sess-srs").classList.toggle("active", state.sessionMode === "srs");
+    document.getElementById("sess-free").classList.toggle("active", state.sessionMode === "free");
+    document.getElementById("mode-choice").classList.toggle("active", state.inputMode === "choice");
+    document.getElementById("mode-typing").classList.toggle("active", state.inputMode === "typing");
+    document.getElementById("btn-sfx").textContent = uiPrefs.sfx ? "Вкл" : "Выкл";
+    document.getElementById("btn-grid").textContent = uiPrefs.globeGrid ? "Вкл" : "Выкл";
+    document.getElementById("btn-night").textContent = uiPrefs.globeNight ? "Вкл" : "Выкл";
+    if (uiPrefs.customAccent) {
+      setCustomAccent(uiPrefs.customAccent);
+      const inp = document.getElementById("inp-accent");
+      if (inp) inp.value = uiPrefs.customAccent;
+    }
+    ensureDeckLimits();
+    if (s.deckLimits && typeof s.deckLimits === "object") {
+      ["capital", "flag", "map"].forEach(d => {
+        if (typeof s.deckLimits[d] === "number") uiPrefs.deckLimits[d] = s.deckLimits[d];
+      });
+    } else if (typeof s.dailyNewLimit === "number") {
+      ["capital", "flag", "map"].forEach(d => { uiPrefs.deckLimits[d] = s.dailyNewLimit; });
+    }
+    renderDeckLimitUI();
+    initStyledSelects();
+    syncAllMapStageModes();
+    refreshTelemetry();
+    await loadQuizQuestion();
+  } catch (err) {
+    console.error("[GeoMaster] init error:", err);
+  } finally {
+    dismissSplash();
+  }
   setTimeout(() => {
-    const sp = document.getElementById("splash-screen");
-    if (sp) { sp.classList.add("hide"); setTimeout(() => sp.remove(), 750); }
-  }, 2100);
-  const st = await apiGet("/api/state");
-  const s = st.settings || {};
-  state.region = s.region || "ALL";
-  state.sessionMode = s.sessionMode || "srs";
-  state.inputMode = s.inputMode || "choice";
-  state.countries = await apiGet("/api/countries?region=ALL");
-  renderRegions();
-  document.getElementById("sess-srs").classList.toggle("active", state.sessionMode === "srs");
-  document.getElementById("sess-free").classList.toggle("active", state.sessionMode === "free");
-  document.getElementById("mode-choice").classList.toggle("active", state.inputMode === "choice");
-  document.getElementById("mode-typing").classList.toggle("active", state.inputMode === "typing");
-  document.getElementById("btn-sfx").textContent = uiPrefs.sfx ? "Вкл" : "Выкл";
-  document.getElementById("btn-grid").textContent = uiPrefs.globeGrid ? "Вкл" : "Выкл";
-  document.getElementById("btn-night").textContent = uiPrefs.globeNight ? "Вкл" : "Выкл";
-  if (uiPrefs.customAccent) {
-    setCustomAccent(uiPrefs.customAccent);
-    const inp = document.getElementById("inp-accent");
-    if (inp) inp.value = uiPrefs.customAccent;
-  }
-  ensureDeckLimits();
-  if (s.deckLimits && typeof s.deckLimits === "object") {
-    ["capital", "flag", "map"].forEach(d => {
-      if (typeof s.deckLimits[d] === "number") uiPrefs.deckLimits[d] = s.deckLimits[d];
-    });
-  } else if (typeof s.dailyNewLimit === "number") {
-    ["capital", "flag", "map"].forEach(d => { uiPrefs.deckLimits[d] = s.dailyNewLimit; });
-  }
-  renderDeckLimitUI();
-  initStyledSelects();
-  syncAllMapStageModes();
-  refreshTelemetry();
-  loadQuizQuestion();
-  ensureCitiesLoaded();
-  ensureSeasLoaded();
-  ensureMountainsLoaded();
+    ensureWorldTopoLoaded();
+    ensureCitiesLoaded();
+    ensureSeasLoaded();
+    ensureMountainsLoaded();
+  }, 150);
   setTimeout(() => checkGitHubReleaseUpdate(false), 3800);
-  setTimeout(() => {
-    const sp = document.getElementById("splash-screen");
-    if (sp) sp.classList.add("hide");
-  }, 2100);
 })();
 </script>
 </body>

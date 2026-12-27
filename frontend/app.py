@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import sys
 
 from PySide6.QtCore import QObject, Qt, QUrl, Slot
@@ -17,11 +18,38 @@ from PySide6.QtWebEngineCore import QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication, QMainWindow
 
-from api_client import FirebaseCloudClient, GeoMasterApiClient
-from dialogs import StorageCloudDialog, UpdatesDialog
-from theme import build_qss
+try:
+    from frontend.api_client import FirebaseCloudClient, GeoMasterApiClient
+    from frontend.dialogs import StorageCloudDialog, UpdatesDialog
+    from frontend.theme import build_qss
+except ImportError:
+    from api_client import FirebaseCloudClient, GeoMasterApiClient
+    from dialogs import StorageCloudDialog, UpdatesDialog
+    from theme import build_qss
 
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def _get_resource_root() -> str:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return os.path.abspath(sys._MEIPASS)
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _get_user_data_dir(resource_root: str) -> str:
+    if not getattr(sys, "frozen", False):
+        return os.path.join(resource_root, "data")
+    sys_name = platform.system()
+    if sys_name == "Darwin":
+        base = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "GeoMaster")
+    elif sys_name == "Windows":
+        base = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "GeoMaster")
+    else:
+        base = os.path.join(os.path.expanduser("~"), ".local", "share", "GeoMaster")
+    os.makedirs(base, exist_ok=True)
+    return base
+
+
+ROOT_DIR = _get_resource_root()
+USER_DATA_DIR = _get_user_data_dir(ROOT_DIR)
 UI_INDEX_PATH = os.path.join(ROOT_DIR, "frontend", "ui", "index.html")
 WORLD_TOPO_50M = os.path.join(ROOT_DIR, "data", "world-50m.json")
 WORLD_TOPO_110M = os.path.join(ROOT_DIR, "data", "world-110m.json")
@@ -30,7 +58,7 @@ RIVERS_DATA_PATH = os.path.join(ROOT_DIR, "data", "rivers.json")
 CITIES_DATA_PATH = os.path.join(ROOT_DIR, "data", "cities.json")
 SEAS_DATA_PATH = os.path.join(ROOT_DIR, "data", "seas.json")
 MOUNTAINS_DATA_PATH = os.path.join(ROOT_DIR, "data", "mountains.json")
-UI_PREFS_PATH = os.path.join(ROOT_DIR, "data", "ui_prefs.json")
+UI_PREFS_PATH = os.path.join(USER_DATA_DIR, "ui_prefs.json")
 
 
 def load_ui_prefs() -> dict:
@@ -198,13 +226,19 @@ class GeoMasterWindow(QMainWindow):
         super().closeEvent(event)
 
 
-def main() -> None:
-    api_url = os.environ.get("GEOMASTER_API_URL", "http://127.0.0.1:8080")
-    app = QApplication(sys.argv)
+def run_gui(api_url: str) -> int:
+    app = QApplication.instance() or QApplication(sys.argv)
     win = GeoMasterWindow(api_url)
     win.show()
+    win.raise_()
+    win.activateWindow()
     rc = app.exec()
-    sys.exit(win.exit_code if win.exit_code else rc)
+    return win.exit_code if win.exit_code else rc
+
+
+def main() -> None:
+    api_url = os.environ.get("GEOMASTER_API_URL", "http://127.0.0.1:8080")
+    sys.exit(run_gui(api_url))
 
 
 if __name__ == "__main__":

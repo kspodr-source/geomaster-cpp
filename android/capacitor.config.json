@@ -6,5 +6,11 @@
   "android": {
     "allowMixedContent": true,
     "backgroundColor": "#0b1120"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "launchAutoHide": true
+    }
   }
 }

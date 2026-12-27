@@ -29,9 +29,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from api_client import FirebaseCloudClient, GeoMasterApiClient
+try:
+    from frontend.api_client import FirebaseCloudClient, GeoMasterApiClient
+except ImportError:
+    from api_client import FirebaseCloudClient, GeoMasterApiClient
 
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT_DIR = (
+    os.path.abspath(sys._MEIPASS)
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS")
+    else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
@@ -296,6 +303,13 @@ class UpdatesDialog(QDialog):
         self.refresh_info()
 
     def refresh_info(self) -> None:
+        if getattr(sys, "frozen", False):
+            self.txt_report.setPlainText(
+                "Установлена автономная сборка GeoMaster.\n"
+                "Новые версии автоматически проверяются в GitHub Releases\n"
+                "(https://github.com/kspodr-source/geomaster-cpp/releases/latest)."
+            )
+            return
         lines = []
         if check_for_updates:
             info = check_for_updates(ROOT_DIR, fetch=True)

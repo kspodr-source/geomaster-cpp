@@ -30,9 +30,15 @@ if not exist "backend\geomaster_server.exe" (
 
 echo Собираем GeoMaster.exe через PyInstaller...
 ".venv\Scripts\pyinstaller.exe" --noconfirm --windowed --name "GeoMaster" ^
+    --paths "." --paths "frontend" ^
     --add-data "frontend\ui;frontend\ui" ^
     --add-data "data;data" ^
     --add-binary "backend\geomaster_server.exe;backend" ^
+    --hidden-import "frontend.app" ^
+    --hidden-import "frontend.dialogs" ^
+    --hidden-import "frontend.api_client" ^
+    --hidden-import "frontend.theme" ^
+    --collect-all certifi ^
     run.py
 
 echo.

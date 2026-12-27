@@ -21,7 +21,7 @@ echo "[GeoMaster Android] Подготовка www/..."
 rm -rf www
 mkdir -p www/data
 cp -R ../frontend/ui/* www/
-cp ../data/countries.json ../data/rivers.json ../data/cities.json ../data/seas.json ../data/mountains.json ../data/world-110m.json ../data/world-50m.json ../data/world-10m.json www/data/
+cp ../data/countries.json ../data/rivers.json ../data/cities.json ../data/seas.json ../data/mountains.json ../data/world-110m.json ../data/world-50m.json www/data/
 
 # Stamp exact build version into www/index.html so in-app updater knows its installed version
 python3 - "$VER_NAME" << 'PYEOF'
