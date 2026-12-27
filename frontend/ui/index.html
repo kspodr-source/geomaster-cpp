@@ -4211,11 +4211,11 @@ function getGlobeMetrics() {
 function syncGlobeCanvasSize() {
   const canvas = document.getElementById("world-canvas");
   if (!canvas || !canvas.parentElement) return false;
-  const rect = canvas.parentElement.getBoundingClientRect();
-  if (rect.width < 10 || rect.height < 10) return false;
-  globe.rect = rect;
-  const w = Math.round(rect.width);
-  const h = Math.round(rect.height);
+  const par = canvas.parentElement;
+  const w = Math.round(par.clientWidth || par.getBoundingClientRect().width);
+  const h = Math.round(par.clientHeight || par.getBoundingClientRect().height);
+  if (w < 10 || h < 10) return false;
+  globe.rect = null;
   const dpr = Math.min(w <= 768 ? 1.5 : 2, window.devicePixelRatio || 1);
   const tw = Math.round(w * dpr);
   const th = Math.round(h * dpr);
@@ -4348,13 +4348,17 @@ function buildSphereRingData(ringCoords) {
         stack.push(a, bestIdx, bestIdx, b);
       }
     }
-    lod0 = filterXyzByErr(xyz, n, err, 0.0020);
-    lod1 = filterXyzByErr(xyz, n, err, 0.00095);
-    lod2 = filterXyzByErr(xyz, n, err, 0.00042);
-    lod3 = filterXyzByErr(xyz, n, err, 0.00018);
+    lod0 = filterXyzByErr(xyz, n, err, 0.00125);
+    lod1 = filterXyzByErr(xyz, n, err, 0.00055);
+    lod2 = filterXyzByErr(xyz, n, err, 0.00024);
+    lod3 = filterXyzByErr(xyz, n, err, 0.00012);
+  }
+  let hasAntimeridian = false;
+  for (let v = 0; v < n; v++) {
+    if (Math.abs(ringCoords[v][0]) >= 179.85) { hasAntimeridian = true; break; }
   }
   return {
-    xyz, lod0, lod1, lod2, lod3, len: n, ux, uy, uz, rawRad, radRad,
+    xyz, lod0, lod1, lod2, lod3, len: n, ux, uy, uz, rawRad, radRad, hasAntimeridian,
     sinRad: Math.sin(Math.min(Math.PI * 0.5, radRad)),
     cosRad: Math.cos(Math.min(Math.PI, radRad)),
   };
@@ -4362,8 +4366,8 @@ function buildSphereRingData(ringCoords) {
 
 function pickRingBuf(rg, actualR) {
   if (actualR < 310) return rg.lod0;
-  if (actualR < 650) return rg.lod1;
-  if (actualR < 1500) return rg.lod2;
+  if (actualR < 680) return rg.lod1;
+  if (actualR < 1550) return rg.lod2;
   if (actualR < 3200) return rg.lod3;
   return rg.xyz;
 }
@@ -5441,9 +5445,14 @@ function buildWorldMap() {
     new ResizeObserver(onViewportResize).observe(canvas.parentElement);
   }
 
-  const getCssCoords = (clientX, clientY) => {
-    const rect = globe.rect || (globe.rect = canvas.getBoundingClientRect());
-    return [clientX - rect.left, clientY - rect.top];
+  let rectStamp = 0;
+  const getCssCoords = (clientX, clientY, forceRefresh = false) => {
+    const now = performance.now();
+    if (forceRefresh || !globe.rect || (now - rectStamp > 220)) {
+      globe.rect = canvas.getBoundingClientRect();
+      rectStamp = now;
+    }
+    return [clientX - globe.rect.left, clientY - globe.rect.top];
   };
 
   function rotateByPixels(dx, dy) {
@@ -9197,14 +9206,13 @@ function projectPointWithBasis(ux, uy, uz, B, cx, cy, actualR) {
 }
 
 function traceNatureRingOnGlobe(target, rg, B, cx, cy, actualR, w, h, visRad) {
-  if (rg.rawRad * actualR < 0.7) return false;
   const dot = B.F0 * rg.ux + B.F1 * rg.uy + B.F2 * rg.uz;
   const sum = visRad + rg.radRad;
   if (sum < Math.PI && dot < Math.cos(sum)) return false;
   const clampLimb = !(rg.radRad < 1.54 && dot > rg.sinRad);
   if (rg.len >= 20) {
-    const buf = pickRingBuf(rg, actualR);
-    return traceSphereRingFast(target, buf, (buf.length / 3) | 0, B, cx, cy, actualR, w, h, clampLimb);
+    // Always full 100% polygon resolution for seas & mountains (only ~7k / ~4k pts total -> <0.1ms!)
+    return traceSphereRingFast(target, rg.xyz, rg.len, B, cx, cy, actualR, w, h, clampLimb);
   }
   // Sparse (<20 pts) regional ring: project to screen pts & trace smooth Catmull-Rom closed curve
   const pts = [];
@@ -9229,6 +9237,36 @@ function traceNatureRingOnGlobe(target, rg, B, cx, cy, actualR, w, h, visRad) {
   d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5)).context(target)(pts);
   target.closePath();
   return true;
+}
+
+/* Clean outline stroke for antimeridian-split seas (Bering, Chukchi, Ross) without the artificial 180-deg seam line */
+function traceSeaStrokeNoSeam(target, rg, B, cx, cy, actualR, w, h, visRad) {
+  if (!rg.hasAntimeridian) return traceNatureRingOnGlobe(target, rg, B, cx, cy, actualR, w, h, visRad);
+  const dot = B.F0 * rg.ux + B.F1 * rg.uy + B.F2 * rg.uz;
+  const sum = visRad + rg.radRad;
+  if (sum < Math.PI && dot < Math.cos(sum)) return false;
+  const F0 = B.F0, F1 = B.F1, F2 = B.F2;
+  const R0 = B.R0, R1 = B.R1;
+  const U0 = B.U0, U1 = B.U1, U2 = B.U2;
+  const xyz = rg.xyz, n = rg.len;
+  let drew = false, penDown = false;
+  for (let v = 0; v <= n; v++) {
+    const i3 = (v % n) * 3;
+    const x = xyz[i3], y = xyz[i3 + 1], z = xyz[i3 + 2];
+    const onSeam = (x < -0.05 && Math.abs(y) < 0.003); // |lon| >= 179.8 deg
+    const vz = F0 * x + F1 * y + F2 * z;
+    if (vz < -0.01) { penDown = false; continue; }
+    const sx = cx + actualR * (R0 * x + R1 * y);
+    const sy = cy - actualR * (U0 * x + U1 * y + U2 * z);
+    if (v > 0) {
+      const p3 = ((v - 1) % n) * 3;
+      const pOnSeam = (xyz[p3] < -0.05 && Math.abs(xyz[p3 + 1]) < 0.003);
+      if (onSeam && pOnSeam) { penDown = false; continue; }
+    }
+    if (!penDown) { target.moveTo(sx, sy); penDown = true; }
+    else { target.lineTo(sx, sy); drew = true; }
+  }
+  return drew;
 }
 
 function pointInSphereRingScreen(mx, my, rg, B, cx, cy, actualR, visRad) {
@@ -9289,11 +9327,11 @@ function createModeGlobe(cfg) {
   function syncSize() {
     const canvas = document.getElementById(cfg.canvasId);
     if (!canvas || !canvas.parentElement) return false;
-    const rect = canvas.parentElement.getBoundingClientRect();
-    if (rect.width < 10 || rect.height < 10) return false;
-    mg.rect = rect;
-    const w = Math.round(rect.width);
-    const h = Math.round(rect.height);
+    const par = canvas.parentElement;
+    const w = Math.round(par.clientWidth || par.getBoundingClientRect().width);
+    const h = Math.round(par.clientHeight || par.getBoundingClientRect().height);
+    if (w < 10 || h < 10) return false;
+    mg.rect = null;
     const dpr = Math.min(w <= 768 ? 1.5 : 2, window.devicePixelRatio || 1);
     const tw = Math.round(w * dpr);
     const th = Math.round(h * dpr);
@@ -9356,6 +9394,12 @@ function createModeGlobe(cfg) {
     } else {
       drawStarBackdropFast(ctx, w, h, mg.skyLon, mg.skyLat, 0.42, 0.34);
       ctx.drawImage(sprites.oceanHalo, cx - spriteHalf, cy - spriteHalf, spriteHalf * 2, spriteHalf * 2);
+      if (cfg.clipSphere) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, actualR, 0, Math.PI * 2);
+        ctx.clip();
+      }
     }
 
     if (uiPrefs.globeGrid) {
@@ -9406,6 +9450,7 @@ function createModeGlobe(cfg) {
     }
 
     if (!sphereCoversScreen) {
+      if (cfg.clipSphere) ctx.restore();
       ctx.drawImage(sprites.rimOverlay, cx - spriteHalf, cy - spriteHalf, spriteHalf * 2, spriteHalf * 2);
     }
 
@@ -9496,9 +9541,14 @@ function createModeGlobe(cfg) {
       new ResizeObserver(onResize).observe(canvas.parentElement);
     }
 
-    const getCssCoords = (clientX, clientY) => {
-      const rect = mg.rect || (mg.rect = canvas.getBoundingClientRect());
-      return [clientX - rect.left, clientY - rect.top];
+    let rectStamp = 0;
+    const getCssCoords = (clientX, clientY, forceRefresh = false) => {
+      const now = performance.now();
+      if (forceRefresh || !mg.rect || (now - rectStamp > 220)) {
+        mg.rect = canvas.getBoundingClientRect();
+        rectStamp = now;
+      }
+      return [clientX - mg.rect.left, clientY - mg.rect.top];
     };
 
     const rotByPx = (dx, dy) => {
@@ -9991,11 +10041,13 @@ modeGlobes.seas = createModeGlobe({
   tabName: "seas",
   canvasId: "seas-globe-canvas",
   stageId: "seas-stage",
+  clipSphere: true,
   drawUnderLand(ctx, st) {
     const list = getCachedFilteredSeas();
     const { B, cx, cy, actualR, w, h, visRad, colors } = st;
     const special = [];
     const endorheic = [];
+    const baseList = [];
     let hasBase = false;
     ctx.save();
     ctx.lineJoin = "bevel";
@@ -10005,6 +10057,7 @@ modeGlobes.seas = createModeGlobe({
       const sty = getSeaGlobeFillStroke(s, colors);
       if (s.ocean === "Бессточный бассейн") { endorheic.push({ s, sty }); continue; }
       if (sty) { special.push({ s, sty }); continue; }
+      baseList.push(s);
       const rgs = getItemSphereRings(s, false);
       for (let r = 0; r < rgs.length; r++) {
         if (traceNatureRingOnGlobe(ctx, rgs[r], B, cx, cy, actualR, w, h, visRad)) hasBase = true;
@@ -10015,6 +10068,13 @@ modeGlobes.seas = createModeGlobe({
     if (hasBase) {
       ctx.fillStyle = colors.isDark ? "rgba(56, 189, 248, 0.22)" : "rgba(14, 165, 233, 0.25)";
       ctx.fill();
+      ctx.beginPath();
+      for (let i = 0; i < baseList.length; i++) {
+        const rgs = getItemSphereRings(baseList[i], false);
+        for (let r = 0; r < rgs.length; r++) {
+          traceSeaStrokeNoSeam(ctx, rgs[r], B, cx, cy, actualR, w, h, visRad);
+        }
+      }
       ctx.strokeStyle = colors.isDark ? "rgba(56, 189, 248, 0.85)" : "rgba(2, 132, 199, 0.84)";
       ctx.lineWidth = 1.45;
       ctx.stroke();
@@ -10029,6 +10089,10 @@ modeGlobes.seas = createModeGlobe({
       }
       if (drew) {
         ctx.fillStyle = sty.fill; ctx.fill();
+        ctx.beginPath();
+        for (let r = 0; r < rgs.length; r++) {
+          traceSeaStrokeNoSeam(ctx, rgs[r], B, cx, cy, actualR, w, h, visRad);
+        }
         ctx.strokeStyle = sty.stroke; ctx.lineWidth = sty.lw; ctx.stroke();
       }
     }
