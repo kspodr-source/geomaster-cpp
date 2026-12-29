@@ -13,6 +13,12 @@ if [ -f "$APP_PARENT/run.py" ]; then
 else
     PROJECT_DIR="/Users/kirill/Projects/geomaster_cpp_python"
 fi
+
+# Prefer the single final standalone app bundle if built locally (prevents launching a second Python copy)
+if [ -d "$PROJECT_DIR/dist/GeoMaster.app" ]; then
+    exec open "$PROJECT_DIR/dist/GeoMaster.app"
+fi
+
 cd "$PROJECT_DIR"
 
 PYTHON_BIN="$PROJECT_DIR/.venv/bin/python"
