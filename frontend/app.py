@@ -14,9 +14,9 @@ import sys
 
 from PySide6.QtCore import QObject, Qt, QUrl, Slot
 from PySide6.QtWebChannel import QWebChannel
-from PySide6.QtWebEngineCore import QWebEngineScript, QWebEngineSettings
+from PySide6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow
 
 try:
     from frontend.api_client import FirebaseCloudClient, GeoMasterApiClient
@@ -112,6 +112,26 @@ class UiBridge(QObject):
         except Exception:
             pass
 
+    @Slot(str, str, result=str)
+    def saveTextFile(self, suggested_name: str, content: str) -> str:
+        name = suggested_name or "progress.geomaster"
+        ext = os.path.splitext(name)[1].lower()
+        if ext == ".csv":
+            flt = "CSV (*.csv);;Все файлы (*)"
+        elif ext in (".geomaster", ".json"):
+            flt = "GeoMaster (*.geomaster *.json);;Все файлы (*)"
+        else:
+            flt = "Все файлы (*)"
+        path, _ = QFileDialog.getSaveFileName(self._win, "Сохранить файл", name, flt)
+        if not path:
+            return "cancelled"
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(content)
+            return path
+        except Exception as ex:
+            return f"error:{ex}"
+
 
 class GeoMasterWindow(QMainWindow):
     def __init__(self, api_url: str) -> None:
@@ -145,9 +165,20 @@ class GeoMasterWindow(QMainWindow):
         self.bridge = UiBridge(self)
         self.channel.registerObject("bridge", self.bridge)
         self.web.page().setWebChannel(self.channel)
+        self.web.page().profile().downloadRequested.connect(self._handle_download)
 
         self._inject_bootstrap_data()
         self.web.setUrl(QUrl.fromLocalFile(UI_INDEX_PATH))
+
+    def _handle_download(self, item: QWebEngineDownloadRequest) -> None:
+        suggested = item.downloadFileName() or "GeoMaster_Export"
+        path, _ = QFileDialog.getSaveFileName(self, "Сохранить файл", suggested)
+        if not path:
+            item.cancel()
+            return
+        item.setDownloadDirectory(os.path.dirname(path))
+        item.setDownloadFileName(os.path.basename(path))
+        item.accept()
 
     def _inject_bootstrap_data(self) -> None:
         topo_json = "null"

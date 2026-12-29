@@ -1368,6 +1368,320 @@
     animation: fadeUp 0.2s ease;
   }
   .deck-badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  /* Cabinet Button, Menu Profile Card, Progress Strip & Glassmorphic Cabinet Modal */
+  .btn-cabinet {
+    height: 36px;
+    padding: 0 13px 0 10px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    max-width: 170px;
+  }
+  .btn-cabinet.signed-in {
+    border-color: var(--emerald-bd);
+    background: var(--emerald-bg);
+  }
+  .cab-avatar-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    opacity: 0.5;
+    flex-shrink: 0;
+  }
+  .btn-cabinet.signed-in .cab-avatar-dot {
+    background: var(--emerald);
+    opacity: 1;
+    box-shadow: 0 0 8px var(--emerald);
+  }
+  .cab-hdr-lbl {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mob-nav-online-dot {
+    display: none;
+    position: absolute;
+    top: 7px;
+    right: calc(50% - 14px);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 6px var(--emerald);
+  }
+  .mob-nav-online-dot.show { display: block; }
+  .menu-cab-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    margin-bottom: 4px;
+  }
+  .menu-cab-card:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
+  }
+  .menu-cab-card.signed-in {
+    border-color: var(--emerald-bd);
+    background: var(--emerald-bg);
+  }
+  .cab-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    color: var(--primary-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 800;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-pill);
+  }
+  .cab-avatar.lg {
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
+  }
+  .menu-cab-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .menu-cab-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .menu-cab-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .menu-cab-card.signed-in .menu-cab-sub { color: var(--emerald); }
+  .srs-cab-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .srs-cab-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+  .srs-cab-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .cab-modal {
+    width: 510px;
+    max-width: 94vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    animation: fadeUp 0.2s ease;
+  }
+  .cab-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .cab-head-title {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .cab-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 4px;
+    border-radius: 13px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .cab-tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .cab-tab-btn:hover { color: var(--text); }
+  .cab-tab-btn.active {
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    color: var(--primary-text);
+    box-shadow: var(--shadow-pill);
+  }
+  .cab-pane { display: none; flex-direction: column; gap: 13px; }
+  .cab-pane.active { display: flex; }
+  .cab-profile-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .cab-profile-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .cab-profile-name {
+    font-size: 15.5px;
+    font-weight: 800;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cab-profile-sub { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .cab-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: fit-content;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .cab-badge.online {
+    background: var(--emerald-bg);
+    border-color: var(--emerald-bd);
+    color: var(--emerald);
+  }
+  .cab-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .cab-stat-box {
+    padding: 10px 8px;
+    border-radius: 13px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cab-stat-val { font-size: 16px; font-weight: 800; color: var(--text); }
+  .cab-stat-lbl { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .cab-decks-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .cab-deck-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .cab-deck-chip strong { color: var(--text); }
+  .cab-form { display: flex; flex-direction: column; gap: 10px; }
+  .cab-field { display: flex; flex-direction: column; gap: 5px; }
+  .cab-field label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .cab-pass-wrap { position: relative; display: flex; align-items: center; }
+  .cab-pass-wrap input { padding-right: 40px; }
+  .cab-pass-toggle {
+    position: absolute;
+    right: 8px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+  }
+  .cab-pass-toggle:hover { color: var(--text); background: var(--surface-hover); }
+  .cab-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .cab-btn-row > .btn { flex: 1; min-width: 120px; height: 38px; }
+  .cab-status {
+    display: none;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .cab-status.show { display: block; }
+  .cab-status.ok { background: var(--emerald-bg); border-color: var(--emerald-bd); color: var(--emerald); }
+  .cab-status.err { background: var(--rose-bg); border-color: var(--rose-bd); color: var(--rose); }
+  .cab-info-box {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .cab-info-box strong { color: var(--text); }
+  .cab-danger-box {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--rose-bg);
+    border: 1px solid var(--rose-bd);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .btn-danger {
+    background: var(--rose);
+    color: #ffffff;
+    border-color: transparent;
+  }
+  .btn-danger:hover { filter: brightness(1.06); }
   .deck-badge {
     padding: 9px 8px; border-radius: 12px; text-align: center;
     background: var(--surface-2); border: 1px solid var(--border);
@@ -2053,6 +2367,26 @@
       gap: 12px;
       animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
+    .cab-modal {
+      width: 100% !important;
+      max-width: 100vw !important;
+      max-height: 92vh;
+      border-radius: 26px 26px 0 0 !important;
+      padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+      animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    .cab-stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .cab-btn-row { flex-direction: column; }
+    .cab-btn-row > .btn { width: 100%; height: 42px; }
+    .srs-cab-strip {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      padding: 13px 14px;
+    }
+    .srs-cab-strip .menu-cab-sub { white-space: normal; line-height: 1.35; }
+    .srs-cab-actions { width: 100%; }
+    .srs-cab-actions > .btn { flex: 1; height: 38px; }
   }
 </style>
 </head>
@@ -2158,6 +2492,14 @@
     <button class="nav-btn nav-direct-btn" data-tab="atlas" onclick="switchTab('atlas')">Справочник</button>
   </nav>
   <div class="header-actions">
+    <button class="btn btn-cabinet" id="btn-cabinet" onclick="openStorage(1)" title="Личный кабинет и облачная синхронизация">
+      <span class="cab-avatar-dot" id="hdr-cab-dot"></span>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+      <span class="cab-hdr-lbl" id="hdr-cab-lbl">Кабинет</span>
+    </button>
     <button class="btn btn-dots" id="btn-appear" onclick="toggleAppearPopover(event)" title="Меню и вид">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
         <line x1="4" y1="6" x2="20" y2="6"></line>
@@ -2199,8 +2541,22 @@
 <div class="appear-popover" id="appear-popover" onclick="event.stopPropagation()">
   <div class="mob-sheet-head"><span>Меню и оформление</span><button class="mob-sheet-close" onclick="closePop()">✕</button></div>
   <div style="display:flex; flex-direction:column; gap:2px;">
+    <button class="menu-cab-card" id="menu-cabinet-card" onclick="closePop(); openStorage(1)">
+      <div class="cab-avatar" id="menu-cab-avatar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </div>
+      <div class="menu-cab-info">
+        <div class="menu-cab-title" id="menu-cab-title">Личный кабинет</div>
+        <div class="menu-cab-sub" id="menu-cab-sub">Войти и синхронизировать прогресс</div>
+      </div>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.55;flex-shrink:0;">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+    </button>
     <button class="menu-item" onclick="closePop(); openStorage(0)">Память и файл</button>
-    <button class="menu-item" onclick="closePop(); openStorage(1)">Кабинет</button>
     <button class="menu-item" onclick="closePop(); openUpdates()">Обновления</button>
   </div>
   <div class="menu-sep"></div>
@@ -2653,9 +3009,27 @@
   <section class="view" id="view-srs">
     <div class="quiz-head">
       <div class="quiz-title">Прогресс и интервальное повторение (SM-2)</div>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" onclick="exportStatsPng()">Сохранить PNG</button>
         <button class="btn btn-primary" onclick="openStorage(2)">Экспорт в Anki (CSV)</button>
+      </div>
+    </div>
+    <div class="card srs-cab-strip" id="srs-cabinet-strip">
+      <div class="srs-cab-left">
+        <div class="cab-avatar" id="srs-cab-avatar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </div>
+        <div class="menu-cab-info">
+          <div class="menu-cab-title" id="srs-cab-title">Локальный профиль (Гость)</div>
+          <div class="menu-cab-sub" id="srs-cab-sub">Войдите в кабинет для облачной синхронизации между устройствами</div>
+        </div>
+      </div>
+      <div class="srs-cab-actions">
+        <button class="btn" id="srs-cab-sync-btn" style="display:none;" onclick="gmCloudSyncNow(false)">Синхронизировать</button>
+        <button class="btn btn-primary" id="srs-cab-open-btn" onclick="openStorage(1)">Открыть кабинет</button>
       </div>
     </div>
     <div class="kpi-grid">
@@ -2833,6 +3207,123 @@
   </div>
 </div>
 
+<div class="atlas-modal-backdrop" id="cabinet-modal" onclick="closeCabinetModal()">
+  <div class="card cab-modal" onclick="event.stopPropagation()">
+    <div class="cab-head">
+      <div class="cab-head-title">Личный кабинет</div>
+      <button class="btn" style="height:30px;padding:0 12px;font-size:12px;" onclick="closeCabinetModal()">Закрыть</button>
+    </div>
+
+    <div class="cab-tabs" role="tablist">
+      <button class="cab-tab-btn active" id="cab-tab-1" onclick="setCabinetTab(1)">Кабинет</button>
+      <button class="cab-tab-btn" id="cab-tab-0" onclick="setCabinetTab(0)">Память и файл</button>
+      <button class="cab-tab-btn" id="cab-tab-2" onclick="setCabinetTab(2)">Anki (CSV)</button>
+    </div>
+
+    <div class="cab-status" id="cab-status-msg"></div>
+
+    <!-- TAB 1: CABINET & FIREBASE CLOUD -->
+    <div class="cab-pane active" id="cab-pane-1">
+      <div class="cab-profile-hero">
+        <div class="cab-avatar lg" id="cab-hero-avatar">Г</div>
+        <div class="cab-profile-meta">
+          <div class="cab-profile-name" id="cab-hero-name">Локальный профиль</div>
+          <div class="cab-profile-sub" id="cab-hero-sub">Прогресс хранится только на этом устройстве</div>
+          <div class="cab-badge" id="cab-hero-badge">Офлайн</div>
+        </div>
+      </div>
+
+      <div class="cab-stats-grid">
+        <div class="cab-stat-box">
+          <div class="cab-stat-val" id="cab-st-countries">0 / 585</div>
+          <div class="cab-stat-lbl">Страны</div>
+        </div>
+        <div class="cab-stat-box">
+          <div class="cab-stat-val" id="cab-st-extra">0 / 789</div>
+          <div class="cab-stat-lbl">Города и природа</div>
+        </div>
+        <div class="cab-stat-box">
+          <div class="cab-stat-val" id="cab-st-acc">0%</div>
+          <div class="cab-stat-lbl">Точность</div>
+        </div>
+        <div class="cab-stat-box">
+          <div class="cab-stat-val" id="cab-st-streak">0</div>
+          <div class="cab-stat-lbl">Серия</div>
+        </div>
+      </div>
+
+      <div class="cab-decks-strip" id="cab-decks-strip"></div>
+
+      <!-- Signed-out Auth Form -->
+      <div class="cab-form" id="cab-auth-form">
+        <div class="cab-field">
+          <label for="cab-email">Email аккаунта GeoMaster (Firebase)</label>
+          <input id="cab-email" type="email" autocomplete="email" class="text-input" placeholder="email@example.com" onkeydown="if(event.key==='Enter'){event.preventDefault();gmCloudSignIn();}" />
+        </div>
+        <div class="cab-field">
+          <label for="cab-pass">Пароль</label>
+          <div class="cab-pass-wrap">
+            <input id="cab-pass" type="password" autocomplete="current-password" class="text-input" placeholder="Минимум 6 символов" onkeydown="if(event.key==='Enter'){event.preventDefault();gmCloudSignIn();}" />
+            <button type="button" class="cab-pass-toggle" id="cab-pass-eye" onclick="toggleCabPassVisibility()" title="Показать пароль">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="cab-btn-row">
+          <button class="btn btn-primary" id="cab-btn-signin" onclick="gmCloudSignIn()">Войти и синхронизировать</button>
+          <button class="btn" id="cab-btn-signup" onclick="gmCloudSignUp()">Регистрация</button>
+        </div>
+        <button class="btn" style="height:34px;font-size:12px;" id="cab-btn-resetpw" onclick="gmCloudResetPassword()">Сбросить пароль по email</button>
+      </div>
+
+      <!-- Signed-in Account Actions -->
+      <div class="cab-form" id="cab-signed-actions" style="display:none;">
+        <div class="cab-info-box" id="cab-sync-info">
+          Синхронизация объединяет прогресс по странам, городам, рекам, морям и горам между Android, macOS и Windows.
+        </div>
+        <div class="cab-btn-row">
+          <button class="btn btn-primary" id="cab-btn-sync" onclick="gmCloudSyncNow(false)">Синхронизировать сейчас</button>
+          <button class="btn" id="cab-btn-signout" onclick="gmCloudSignOut()">Выйти</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 0: LOCAL STORAGE & BACKUP -->
+    <div class="cab-pane" id="cab-pane-0">
+      <div class="cab-info-box" id="cab-storage-desc">
+        Прогресс сохраняется автоматически на этом устройстве. Формат <strong>.geomaster (v2)</strong> совместим между Android, macOS и Windows.
+      </div>
+      <div class="cab-btn-row">
+        <button class="btn btn-primary" onclick="gmExportGeomasterFile()">Экспортировать .geomaster</button>
+        <button class="btn" onclick="document.getElementById('cab-import-input').click()">Импортировать .geomaster</button>
+      </div>
+      <input id="cab-import-input" type="file" accept=".geomaster,.json,application/json" style="display:none;" onchange="gmImportGeomasterFile(this)" />
+      <div class="cab-danger-box">
+        <div style="font-size:12.5px;font-weight:700;color:var(--rose);">Сброс прогресса</div>
+        <div style="font-size:12px;color:var(--muted);">Очистит изученные карточки по странам, городам, рекам, морям и горам на этом устройстве.</div>
+        <div id="cab-reset-step1">
+          <button class="btn btn-danger" style="width:100%;height:36px;" onclick="toggleCabResetConfirm(true)">Сбросить весь прогресс</button>
+        </div>
+        <div id="cab-reset-step2" class="cab-btn-row" style="display:none;">
+          <button class="btn btn-danger" onclick="gmResetAllProgress()">Да, сбросить всё</button>
+          <button class="btn" onclick="toggleCabResetConfirm(false)">Отмена</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: ANKI EXPORT -->
+    <div class="cab-pane" id="cab-pane-2">
+      <div class="cab-info-box">
+        Выгружает все <strong>195 стран</strong> (390 карточек: столицы и флаги с регионами) в UTF-8 CSV-файл, готовый для прямого импорта в <strong>Anki</strong>.
+      </div>
+      <button class="btn btn-primary" style="height:40px;" onclick="gmExportAnkiCsv()">Скачать GeoMaster_Anki_AllCountries.csv</button>
+    </div>
+  </div>
+</div>
+
 <div class="mob-sheet-backdrop" id="mob-sheet-backdrop" onclick="closePop()"></div>
 
 <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Навигация">
@@ -2869,6 +3360,7 @@
     <span class="mob-nav-lbl">Атлас</span>
   </button>
   <button class="mob-nav-item" id="mob-nav-menu" onclick="toggleAppearPopover(event)">
+    <span class="mob-nav-online-dot" id="mob-cab-dot"></span>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
       <line x1="4" y1="7" x2="20" y2="7"></line>
       <line x1="4" y1="12" x2="20" y2="12"></line>
@@ -2923,7 +3415,7 @@ function showUpdateBanner(tag, url, assetName) {
   if (!el) {
     el = document.createElement("div");
     el.id = "gm-update-toast";
-    el.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:9999;max-width:340px;padding:14px 16px;border-radius:18px;background:var(--card-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border);box-shadow:0 16px 40px rgba(0,0,0,0.28);display:flex;flex-direction:column;gap:8px;color:var(--text);font-size:13px;";
+    el.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:850;max-width:340px;padding:14px 16px;border-radius:18px;background:var(--card-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border);box-shadow:0 16px 40px rgba(0,0,0,0.28);display:flex;flex-direction:column;gap:8px;color:var(--text);font-size:13px;";
     document.body.appendChild(el);
   }
   el.innerHTML = `
@@ -3000,9 +3492,11 @@ async function checkGitHubReleaseUpdate(manual = false) {
   } catch (_) {}
 }
 
-function openStorage(tab) { if (qtBridge) qtBridge.openStorage(tab); }
+function openStorage(tab) {
+  openCabinetModal(typeof tab === "number" ? tab : 1);
+}
 function openUpdates() {
-  if (qtBridge) qtBridge.openUpdates();
+  if (qtBridge && qtBridge.openUpdates) qtBridge.openUpdates();
   checkGitHubReleaseUpdate(true);
 }
 
@@ -3601,9 +4095,14 @@ const offlineDB = {
   streak: 0,
   totalAnswered: 0,
   totalCorrect: 0,
+  ownerUid: "",
+  resetAt: 0,
+  updatedAt: 0,
+  lastStudyDay: "",
 };
 
 function saveOfflineDB() {
+  offlineDB.updatedAt = Date.now();
   try {
     localStorage.setItem("gm_offline_v1", JSON.stringify({
       cards: offlineDB.cards,
@@ -3611,6 +4110,10 @@ function saveOfflineDB() {
       streak: offlineDB.streak,
       totalAnswered: offlineDB.totalAnswered,
       totalCorrect: offlineDB.totalCorrect,
+      ownerUid: offlineDB.ownerUid || "",
+      resetAt: offlineDB.resetAt || 0,
+      updatedAt: offlineDB.updatedAt || 0,
+      lastStudyDay: offlineDB.lastStudyDay || "",
     }));
   } catch (_) {}
 }
@@ -3646,6 +4149,10 @@ async function ensureOfflineLoaded() {
       offlineDB.streak = saved.streak || 0;
       offlineDB.totalAnswered = saved.totalAnswered || 0;
       offlineDB.totalCorrect = saved.totalCorrect || 0;
+      offlineDB.ownerUid = saved.ownerUid || "";
+      offlineDB.resetAt = saved.resetAt || 0;
+      offlineDB.updatedAt = saved.updatedAt || 0;
+      offlineDB.lastStudyDay = saved.lastStudyDay || "";
     }
   } catch (_) {}
   try {
@@ -3768,17 +4275,24 @@ async function offlinePost(path, body) {
   if (path === "/api/rate") {
     const deckName = b.deck || "capital";
     const key = deckName + ":" + (b.countryCode || "");
-    const prev = offlineDB.cards[key] || { reps: 0, interval: 0, ef: 2.5, dueAt: 0 };
+    const prev = offlineDB.cards[key] || { reps: 0, interval: 0, ef: 2.5, dueAt: 0, lapses: 0, lastReview: 0, state: "new" };
     if (prev.reps === 0) { incDeckDailyUsed(deckName); persistUiPrefs(); }
     const q = Number(b.quality || 3);
-    let reps = prev.reps, interval = prev.interval, ef = prev.ef || 2.5;
-    if (q < 2) { reps = 0; interval = 0; }
-    else {
+    let reps = prev.reps || 0, interval = prev.interval || 0, ef = prev.ef || prev.ease || 2.5, lapses = prev.lapses || 0;
+    const nowTs = Date.now();
+    let cardState = "review";
+    if (q < 2) {
+      if (reps > 0) lapses += 1;
+      reps = 0; interval = 0; cardState = "learning";
+    } else {
       reps += 1;
       interval = reps === 1 ? 1 : (reps === 2 ? 4 : Math.round((interval || 1) * ef));
       ef = Math.max(1.3, ef + (0.1 - (4 - q) * (0.08 + (4 - q) * 0.02)));
+      cardState = reps >= 2 ? "review" : "learning";
     }
-    offlineDB.cards[key] = { reps, interval, ef, dueAt: Date.now() + interval * 86400000 };
+    const dueTs = nowTs + interval * 86400000;
+    offlineDB.cards[key] = { state: cardState, reps, interval, ef, ease: ef, lapses, dueAt: dueTs, due: dueTs, lastReview: nowTs };
+    offlineDB.lastStudyDay = todayIso();
     saveOfflineDB();
     return { ok: true };
   }
@@ -5827,8 +6341,12 @@ async function refreshTelemetry() {
     if (md) md.textContent = due;
     const ms = document.getElementById("mob-st-streak");
     if (ms) ms.textContent = streak;
+    window.__lastStatsSnapshot = st;
+    if (typeof updateCabinetStatsView === "function") updateCabinetStatsView(st);
+    if (typeof scheduleAutoCloudSync === "function") scheduleAutoCloudSync();
   } catch (e) {}
 }
+window.refreshTelemetry = refreshTelemetry;
 
 async function loadStatsDashboard() {
   const st = await apiGet("/api/stats");
@@ -7139,7 +7657,9 @@ function renderCmdResults() {
 }
 
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { closeCmdPalette(); closeAtlasModal(); closePop(); return; }
+  if (e.key === "Escape") { closeCabinetModal(); closeCmdPalette(); closeAtlasModal(); closePop(); return; }
+  const cabM = document.getElementById("cabinet-modal");
+  if (cabM && cabM.classList.contains("open")) return;
   // macOS Cmd+1..9 tab switching, Cmd+. Zen mode, Cmd+K Command Palette
   if (e.metaKey || e.ctrlKey) {
     const tabMap = { "1": "capital", "2": "flag", "3": "map", "4": "cities", "5": "rivers", "6": "seas", "7": "mountains", "8": "srs", "9": "atlas" };
@@ -10412,6 +10932,861 @@ function onModeGlobeProjChanged() {
   }
 }
 
+/* =====================================================================
+   IN-APP PERSONAL CABINET, FIREBASE CLOUD SYNC, STORAGE BACKUP & ANKI
+   Compatible with Desktop (C++17 + PySide6), Android (Capacitor), Web
+   ===================================================================== */
+const GM_FB_API_KEY = "AIzaSyBS39tVKP0KbZ6e0NsncZTFrLnU78wsu_g";
+const GM_FB_PROJECT = "geomaster-f790d";
+const GM_CLOUD_STORAGE_KEY = "gm_cloud_auth_v1";
+
+const gmCloud = {
+  idToken: "",
+  refreshToken: "",
+  uid: "",
+  email: "",
+  expiresAt: 0,
+  lastSyncAt: 0,
+  busy: false,
+};
+let _cabAutoSyncTimer = null;
+
+function gmCloudIsLoggedIn() {
+  return !!(gmCloud.uid && (gmCloud.idToken || gmCloud.refreshToken));
+}
+
+function gmSaveCloudAuth() {
+  const rec = gmCloud.uid ? {
+    idToken: gmCloud.idToken || "",
+    refreshToken: gmCloud.refreshToken || "",
+    uid: gmCloud.uid || "",
+    email: gmCloud.email || "",
+    expiresAt: gmCloud.expiresAt || 0,
+    lastSyncAt: gmCloud.lastSyncAt || 0,
+  } : null;
+  try {
+    if (rec) localStorage.setItem(GM_CLOUD_STORAGE_KEY, JSON.stringify(rec));
+    else localStorage.removeItem(GM_CLOUD_STORAGE_KEY);
+  } catch (_) {}
+  uiPrefs.cloudAuth = rec;
+  persistUiPrefs();
+}
+
+function initCabinetAuth() {
+  let rec = null;
+  try {
+    const raw = localStorage.getItem(GM_CLOUD_STORAGE_KEY);
+    if (raw) rec = JSON.parse(raw);
+  } catch (_) {}
+  if ((!rec || !rec.uid) && uiPrefs && uiPrefs.cloudAuth && uiPrefs.cloudAuth.uid) {
+    rec = uiPrefs.cloudAuth;
+  }
+  if (rec && rec.uid) {
+    gmCloud.idToken = rec.idToken || "";
+    gmCloud.refreshToken = rec.refreshToken || "";
+    gmCloud.uid = rec.uid || "";
+    gmCloud.email = rec.email || "";
+    gmCloud.expiresAt = Number(rec.expiresAt || 0);
+    gmCloud.lastSyncAt = Number(rec.lastSyncAt || 0);
+  }
+  updateCabinetBadges();
+}
+
+function gmTranslateFbError(msg) {
+  const m = String(msg || "");
+  const map = {
+    "INVALID_EMAIL": "Некорректный формат email.",
+    "EMAIL_NOT_FOUND": "Неверный email или пароль.",
+    "INVALID_PASSWORD": "Неверный email или пароль.",
+    "INVALID_LOGIN_CREDENTIALS": "Неверный email или пароль.",
+    "USER_DISABLED": "Аккаунт отключён.",
+    "EMAIL_EXISTS": "Аккаунт с таким email уже существует. Нажмите «Войти».",
+    "WEAK_PASSWORD : Password should be at least 6 characters": "Пароль должен содержать минимум 6 символов.",
+    "TOO_MANY_ATTEMPTS_TRY_LATER": "Слишком много попыток. Попробуйте чуть позже.",
+    "MISSING_PASSWORD": "Введите пароль.",
+    "MISSING_EMAIL": "Введите email.",
+  };
+  if (map[m]) return map[m];
+  if (m.indexOf("WEAK_PASSWORD") >= 0) return "Пароль должен содержать минимум 6 символов.";
+  if (m.indexOf("INVALID_LOGIN") >= 0) return "Неверный email или пароль.";
+  return m ? ("Ошибка Firebase: " + m) : "Ошибка соединения с облаком.";
+}
+
+async function gmFbJsonPost(url, payload, headers) {
+  const hdrs = Object.assign({ "Content-Type": "application/json; charset=utf-8" }, headers || {});
+  const res = await fetch(url, { method: "POST", headers: hdrs, body: JSON.stringify(payload) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errMsg = (data && data.error && data.error.message) || ("HTTP " + res.status);
+    throw new Error(gmTranslateFbError(errMsg));
+  }
+  return data;
+}
+
+async function gmCloudEnsureToken() {
+  if (!gmCloudIsLoggedIn()) throw new Error("Необходимо войти в аккаунт.");
+  const now = Date.now();
+  if (gmCloud.idToken && gmCloud.expiresAt > now + 60000) return gmCloud.idToken;
+  if (!gmCloud.refreshToken) return gmCloud.idToken;
+  const url = "https://securetoken.googleapis.com/v1/token?key=" + GM_FB_API_KEY;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(gmCloud.refreshToken),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.id_token) {
+    const errMsg = (data && data.error && data.error.message) || "Сессия истекла. Войдите снова.";
+    throw new Error(gmTranslateFbError(errMsg));
+  }
+  gmCloud.idToken = data.id_token;
+  gmCloud.refreshToken = data.refresh_token || gmCloud.refreshToken;
+  gmCloud.uid = data.user_id || gmCloud.uid;
+  gmCloud.expiresAt = Date.now() + (Number(data.expires_in || 3600) * 1000);
+  gmSaveCloudAuth();
+  return gmCloud.idToken;
+}
+
+function gmFirestoreDocUrl() {
+  return "https://firestore.googleapis.com/v1/projects/" + GM_FB_PROJECT +
+    "/databases/(default)/documents/users/" + encodeURIComponent(gmCloud.uid) + "/state/progress";
+}
+
+function gmCollectExtraDecks() {
+  return {
+    citySrs: uiPrefs.citySrs || {},
+    riverSrs: uiPrefs.riverSrs || {},
+    seaSrs: uiPrefs.seaSrs || {},
+    mountainSrs: uiPrefs.mountainSrs || {},
+    activity: uiPrefs.activity || {},
+    mistakes: uiPrefs.mistakes || {},
+    deckLimits: uiPrefs.deckLimits || {},
+  };
+}
+
+function gmMergeSrsMap(localMap, remoteMap) {
+  const out = Object.assign({}, localMap || {});
+  const rem = remoteMap && typeof remoteMap === "object" ? remoteMap : {};
+  Object.keys(rem).forEach(k => {
+    const lc = out[k];
+    const rc = rem[k];
+    if (!rc || typeof rc !== "object") return;
+    if (!lc) { out[k] = rc; return; }
+    const lDue = Number(lc.dueAt || 0), rDue = Number(rc.dueAt || 0);
+    const lRep = Number(lc.reps || 0), rRep = Number(rc.reps || 0);
+    if (rDue > lDue || (rDue === lDue && rRep > lRep)) out[k] = rc;
+  });
+  return out;
+}
+
+function gmApplyExtraDecks(extra, replace) {
+  if (!extra || typeof extra !== "object") return;
+  if (replace) {
+    uiPrefs.citySrs = (extra.citySrs && typeof extra.citySrs === "object") ? extra.citySrs : {};
+    uiPrefs.riverSrs = (extra.riverSrs && typeof extra.riverSrs === "object") ? extra.riverSrs : {};
+    uiPrefs.seaSrs = (extra.seaSrs && typeof extra.seaSrs === "object") ? extra.seaSrs : {};
+    uiPrefs.mountainSrs = (extra.mountainSrs && typeof extra.mountainSrs === "object") ? extra.mountainSrs : {};
+    uiPrefs.activity = (extra.activity && typeof extra.activity === "object") ? extra.activity : {};
+    uiPrefs.mistakes = (extra.mistakes && typeof extra.mistakes === "object") ? extra.mistakes : {};
+  } else {
+    uiPrefs.citySrs = gmMergeSrsMap(uiPrefs.citySrs, extra.citySrs);
+    uiPrefs.riverSrs = gmMergeSrsMap(uiPrefs.riverSrs, extra.riverSrs);
+    uiPrefs.seaSrs = gmMergeSrsMap(uiPrefs.seaSrs, extra.seaSrs);
+    uiPrefs.mountainSrs = gmMergeSrsMap(uiPrefs.mountainSrs, extra.mountainSrs);
+    const act = Object.assign({}, uiPrefs.activity || {});
+    if (extra.activity && typeof extra.activity === "object") {
+      Object.keys(extra.activity).forEach(d => { act[d] = Math.max(Number(act[d] || 0), Number(extra.activity[d] || 0)); });
+    }
+    uiPrefs.activity = act;
+    const mst = Object.assign({}, uiPrefs.mistakes || {});
+    if (extra.mistakes && typeof extra.mistakes === "object") {
+      Object.keys(extra.mistakes).forEach(k => { mst[k] = Math.max(Number(mst[k] || 0), Number(extra.mistakes[k] || 0)); });
+    }
+    uiPrefs.mistakes = mst;
+  }
+  if (extra.deckLimits && typeof extra.deckLimits === "object") {
+    ensureDeckLimits();
+    Object.keys(extra.deckLimits).forEach(k => {
+      if (typeof extra.deckLimits[k] === "number" && isFinite(extra.deckLimits[k])) {
+        uiPrefs.deckLimits[k] = extra.deckLimits[k];
+      }
+    });
+  }
+  persistUiPrefs();
+}
+
+function gmExportOfflineV2() {
+  const decks = ["capital", "flag", "map"];
+  const cardsOut = {};
+  const list = offlineDB.countries.length ? offlineDB.countries : state.countries;
+  list.forEach(c => {
+    decks.forEach(d => {
+      const k = d + ":" + c.code;
+      const raw = offlineDB.cards[k];
+      if (raw) {
+        const reps = Number(raw.reps || 0);
+        const st = raw.state || (reps >= 2 ? "review" : (reps > 0 ? "learning" : "new"));
+        const due = Number(raw.due != null ? raw.due : (raw.dueAt || 0));
+        cardsOut[k] = {
+          state: st,
+          reps: reps,
+          interval: Number(raw.interval || 0),
+          ease: Number(raw.ease != null ? raw.ease : (raw.ef || 2.5)),
+          lapses: Number(raw.lapses || 0),
+          due: due,
+          lastReview: Number(raw.lastReview || (reps > 0 ? (offlineDB.updatedAt || Date.now()) : 0)),
+        };
+      } else {
+        cardsOut[k] = { state: "new", reps: 0, interval: 0, ease: 2.5, lapses: 0, due: 0, lastReview: 0 };
+      }
+    });
+  });
+  const dailyNew = {};
+  if (uiPrefs.deckDailyUsed && uiPrefs.deckDailyUsed.date && uiPrefs.deckDailyUsed.counts) {
+    const cnts = uiPrefs.deckDailyUsed.counts;
+    dailyNew[uiPrefs.deckDailyUsed.date] = {
+      capital: Number(cnts.capital || 0),
+      flag: Number(cnts.flag || 0),
+      map: Number(cnts.map || 0),
+    };
+  }
+  return {
+    version: 2,
+    ownerUid: offlineDB.ownerUid || gmCloud.uid || null,
+    resetAt: offlineDB.resetAt || 0,
+    updatedAt: offlineDB.updatedAt || Date.now(),
+    streak: offlineDB.streak || 0,
+    lastStudyDay: offlineDB.lastStudyDay || null,
+    dailyNew: dailyNew,
+    stats: {
+      totalReviews: offlineDB.totalAnswered || 0,
+      totalCorrect: offlineDB.totalCorrect || 0,
+    },
+    settings: Object.assign({}, offlineDB.settings, {
+      deckLimits: {
+        capital: getDeckLimit("capital"),
+        flag: getDeckLimit("flag"),
+        map: getDeckLimit("map"),
+      },
+    }),
+    cards: cardsOut,
+    extraDecks: gmCollectExtraDecks(),
+  };
+}
+
+function gmLoadOfflineFromV2(obj, uid) {
+  if (!obj || typeof obj !== "object") return;
+  offlineDB.cards = {};
+  if (obj.cards && typeof obj.cards === "object") {
+    Object.keys(obj.cards).forEach(k => {
+      const c = obj.cards[k];
+      if (!c || typeof c !== "object") return;
+      const reps = Number(c.reps || 0);
+      const st = c.state || (reps >= 2 ? "review" : (reps > 0 ? "learning" : "new"));
+      if (st === "new" && reps === 0 && !c.lastReview) return;
+      const due = Number(c.due != null ? c.due : (c.dueAt || 0));
+      const ease = Number(c.ease != null ? c.ease : (c.ef || 2.5));
+      offlineDB.cards[k] = {
+        state: st,
+        reps: reps,
+        interval: Number(c.interval || 0),
+        ef: ease,
+        ease: ease,
+        lapses: Number(c.lapses || 0),
+        dueAt: due,
+        due: due,
+        lastReview: Number(c.lastReview || 0),
+      };
+    });
+  }
+  if (obj.stats && typeof obj.stats === "object") {
+    offlineDB.totalAnswered = Number(obj.stats.totalReviews || 0);
+    offlineDB.totalCorrect = Number(obj.stats.totalCorrect || 0);
+  }
+  if (typeof obj.streak === "number") offlineDB.streak = obj.streak;
+  if (obj.lastStudyDay) offlineDB.lastStudyDay = String(obj.lastStudyDay);
+  if (typeof obj.resetAt === "number") offlineDB.resetAt = obj.resetAt;
+  if (uid) offlineDB.ownerUid = uid;
+  else if (obj.ownerUid) offlineDB.ownerUid = String(obj.ownerUid);
+  if (obj.settings && typeof obj.settings === "object") {
+    Object.assign(offlineDB.settings, obj.settings);
+  }
+  saveOfflineDB();
+}
+
+function gmMergeOfflineV2(remote, uid) {
+  const local = gmExportOfflineV2();
+  const isValid = remote && typeof remote === "object" && Number(remote.version) === 2 && remote.cards && typeof remote.cards === "object";
+  const isDiffOwner = !!(local.ownerUid && uid && local.ownerUid !== uid);
+  if (!isValid) {
+    if (isDiffOwner) {
+      offlineDB.cards = {}; offlineDB.streak = 0; offlineDB.totalAnswered = 0; offlineDB.totalCorrect = 0;
+    }
+    if (uid) offlineDB.ownerUid = uid;
+    saveOfflineDB();
+    return gmExportOfflineV2();
+  }
+  if (isDiffOwner) {
+    gmLoadOfflineFromV2(remote, uid);
+    if (remote.extraDecks) gmApplyExtraDecks(remote.extraDecks, true);
+    return gmExportOfflineV2();
+  }
+  const effReset = Math.max(Number(local.resetAt || 0), Number(remote.resetAt || 0));
+  const mergedCards = {};
+  const allKeys = {};
+  Object.keys(local.cards || {}).forEach(k => { allKeys[k] = 1; });
+  Object.keys(remote.cards || {}).forEach(k => { allKeys[k] = 1; });
+  Object.keys(allKeys).forEach(k => {
+    let lc = local.cards[k] || { state: "new", reps: 0, interval: 0, ease: 2.5, lapses: 0, due: 0, lastReview: 0 };
+    let rc = remote.cards[k] || { state: "new", reps: 0, interval: 0, ease: 2.5, lapses: 0, due: 0, lastReview: 0 };
+    if (Number(lc.lastReview || 0) < effReset) lc = { state: "new", reps: 0, interval: 0, ease: 2.5, lapses: 0, due: 0, lastReview: 0 };
+    if (Number(rc.lastReview || 0) < effReset) rc = { state: "new", reps: 0, interval: 0, ease: 2.5, lapses: 0, due: 0, lastReview: 0 };
+    const lLR = Number(lc.lastReview || 0), rLR = Number(rc.lastReview || 0);
+    if (rLR > lLR) mergedCards[k] = rc;
+    else if (lLR > rLR) mergedCards[k] = lc;
+    else mergedCards[k] = (rc.state !== "new" && lc.state === "new") ? rc : lc;
+  });
+  const remUpdated = Number(remote.updatedAt || 0);
+  const remNewer = remUpdated >= Number(local.updatedAt || 0);
+  const rStats = remote.stats || {};
+  const lStats = local.stats || {};
+  let totRev = Math.max(Number(lStats.totalReviews || 0), Number(rStats.totalReviews || 0));
+  let totCor = Math.max(Number(lStats.totalCorrect || 0), Number(rStats.totalCorrect || 0));
+  if (effReset > 0 && effReset >= Math.min(Number(local.updatedAt || 0), remUpdated) && remNewer) {
+    totRev = Number(rStats.totalReviews || 0);
+    totCor = Number(rStats.totalCorrect || 0);
+  }
+  totCor = Math.min(totCor, totRev);
+  let streak = local.streak || 0;
+  let lastDay = local.lastStudyDay || "";
+  if (remote.lastStudyDay && (!lastDay || remote.lastStudyDay > lastDay)) {
+    lastDay = remote.lastStudyDay;
+    streak = Number(remote.streak || 0);
+  } else if (remote.lastStudyDay && remote.lastStudyDay === lastDay && remNewer) {
+    streak = Number(remote.streak || 0);
+  }
+  const merged = {
+    version: 2,
+    ownerUid: uid || local.ownerUid || remote.ownerUid || null,
+    resetAt: effReset,
+    updatedAt: Math.max(Number(local.updatedAt || 0), remUpdated, Date.now()),
+    streak: streak,
+    lastStudyDay: lastDay || null,
+    stats: { totalReviews: totRev, totalCorrect: totCor },
+    settings: remNewer && remote.settings ? remote.settings : local.settings,
+    cards: mergedCards,
+  };
+  gmLoadOfflineFromV2(merged, uid);
+  if (remote.extraDecks) gmApplyExtraDecks(remote.extraDecks, false);
+  return gmExportOfflineV2();
+}
+
+async function gmExportCurrentStateObj() {
+  let base = null;
+  if (!useOfflineEngine) {
+    try {
+      const r = await fetch(API + "/api/export/geomaster");
+      if (r.ok) base = await r.json();
+    } catch (_) {}
+  }
+  if (!base) {
+    await ensureOfflineLoaded();
+    base = gmExportOfflineV2();
+  }
+  base.extraDecks = gmCollectExtraDecks();
+  return base;
+}
+
+async function gmPullRemoteState() {
+  const token = await gmCloudEnsureToken();
+  const res = await fetch(gmFirestoreDocUrl(), {
+    method: "GET",
+    headers: { "Authorization": "Bearer " + token },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err && err.error && err.error.message) || ("Firestore HTTP " + res.status));
+  }
+  const doc = await res.json();
+  const rawStr = doc && doc.fields && doc.fields.data && doc.fields.data.stringValue;
+  return rawStr ? JSON.parse(rawStr) : null;
+}
+
+async function gmPushRemoteState(stateObj) {
+  const token = await gmCloudEnsureToken();
+  const clean = Object.assign({}, stateObj);
+  if (clean.extraDecks && clean.extraDecks.cloudAuth) delete clean.extraDecks.cloudAuth;
+  const serialized = JSON.stringify(clean);
+  const updatedAt = Math.floor(Number(clean.updatedAt || Date.now()));
+  const payload = {
+    fields: {
+      data: { stringValue: serialized },
+      updatedAt: { integerValue: String(updatedAt) },
+      email: { stringValue: gmCloud.email || "" },
+    },
+  };
+  const url = gmFirestoreDocUrl() + "?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=email";
+  const res = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      "Authorization": "Bearer " + token,
+      "Content-Type": "application/json; charset=utf-8",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error((err && err.error && err.error.message) || ("Firestore save HTTP " + res.status));
+  }
+}
+
+function setCabStatus(msg, kind) {
+  const el = document.getElementById("cab-status-msg");
+  if (!el) return;
+  if (!msg) { el.className = "cab-status"; el.textContent = ""; return; }
+  el.textContent = msg;
+  el.className = "cab-status show" + (kind === "ok" ? " ok" : (kind === "err" ? " err" : ""));
+}
+
+function setCabBusy(busy) {
+  gmCloud.busy = !!busy;
+  ["cab-btn-signin", "cab-btn-signup", "cab-btn-resetpw", "cab-btn-sync", "cab-btn-signout"].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.disabled = !!busy;
+  });
+}
+
+function formatSyncTime(ts) {
+  if (!ts) return "ещё не выполнялась";
+  try {
+    const d = new Date(ts);
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mo = String(d.getMonth() + 1).padStart(2, "0");
+    return dd + "." + mo + " в " + hh + ":" + mm;
+  } catch (_) { return "выполнена"; }
+}
+
+function countMasteredSrs(mapObj) {
+  if (!mapObj || typeof mapObj !== "object") return 0;
+  let n = 0;
+  Object.keys(mapObj).forEach(k => {
+    const c = mapObj[k];
+    if (c && Number(c.reps || 0) >= 2) n++;
+  });
+  return n;
+}
+
+function updateCabinetStatsView(st) {
+  const s = st || window.__lastStatsSnapshot || {};
+  const cMast = Number(s.mastered || 0);
+  const cTot = Number(s.totalCards || 585);
+  const cityM = countMasteredSrs(uiPrefs.citySrs);
+  const rivM = countMasteredSrs(uiPrefs.riverSrs);
+  const seaM = countMasteredSrs(uiPrefs.seaSrs);
+  const mntM = countMasteredSrs(uiPrefs.mountainSrs);
+  const extraM = cityM + rivM + seaM + mntM;
+  const elC = document.getElementById("cab-st-countries");
+  if (elC) elC.textContent = cMast + " / " + cTot;
+  const elE = document.getElementById("cab-st-extra");
+  if (elE) elE.textContent = extraM + " / 789";
+  const elA = document.getElementById("cab-st-acc");
+  if (elA) elA.textContent = (s.accuracy != null ? s.accuracy : 0) + "%";
+  const elS = document.getElementById("cab-st-streak");
+  if (elS) elS.textContent = String(s.streak || 0);
+  const strip = document.getElementById("cab-decks-strip");
+  if (strip) {
+    strip.innerHTML =
+      '<span class="cab-deck-chip">Города: <strong>' + cityM + '/527</strong></span>' +
+      '<span class="cab-deck-chip">Реки: <strong>' + rivM + '/97</strong></span>' +
+      '<span class="cab-deck-chip">Моря: <strong>' + seaM + '/97</strong></span>' +
+      '<span class="cab-deck-chip">Горы: <strong>' + mntM + '/68</strong></span>';
+  }
+  const sd = document.getElementById("cab-storage-desc");
+  if (sd) {
+    sd.innerHTML = useOfflineEngine
+      ? 'Движок: <strong>Локальная память устройства</strong>. Формат резервной копии <strong>.geomaster (v2)</strong> полностью совместим между Android, macOS и Windows.'
+      : 'Движок: <strong>C++17 сервер (progress.geomaster)</strong>. Формат <strong>.geomaster (v2)</strong> полностью совместим между macOS, Windows и Android.';
+  }
+}
+
+function updateCabinetBadges() {
+  const logged = gmCloudIsLoggedIn();
+  const email = gmCloud.email || "";
+  const shortName = email ? email.split("@")[0] : "";
+  const initial = (shortName ? shortName.charAt(0) : "Г").toUpperCase();
+  const userSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
+
+  const hdrBtn = document.getElementById("btn-cabinet");
+  const hdrLbl = document.getElementById("hdr-cab-lbl");
+  if (hdrBtn) hdrBtn.classList.toggle("signed-in", logged);
+  if (hdrLbl) hdrLbl.textContent = logged ? (shortName || "Кабинет") : "Кабинет";
+
+  const mobDot = document.getElementById("mob-cab-dot");
+  if (mobDot) mobDot.classList.toggle("show", logged);
+
+  const mCard = document.getElementById("menu-cabinet-card");
+  const mAv = document.getElementById("menu-cab-avatar");
+  const mTit = document.getElementById("menu-cab-title");
+  const mSub = document.getElementById("menu-cab-sub");
+  if (mCard) mCard.classList.toggle("signed-in", logged);
+  if (mAv) mAv.innerHTML = logged ? initial : userSvg;
+  if (mTit) mTit.textContent = logged ? (email || "Кабинет") : "Личный кабинет";
+  if (mSub) mSub.textContent = logged
+    ? ("Облако Firebase · " + (gmCloud.lastSyncAt ? formatSyncTime(gmCloud.lastSyncAt) : "подключено"))
+    : "Войти и синхронизировать прогресс";
+
+  const sAv = document.getElementById("srs-cab-avatar");
+  const sTit = document.getElementById("srs-cab-title");
+  const sSub = document.getElementById("srs-cab-sub");
+  const sSyncBtn = document.getElementById("srs-cab-sync-btn");
+  const sOpenBtn = document.getElementById("srs-cab-open-btn");
+  if (sAv) sAv.innerHTML = logged ? initial : userSvg;
+  if (sTit) sTit.textContent = logged ? email : "Локальный профиль (Гость)";
+  if (sSub) sSub.textContent = logged
+    ? ("Облако Firebase подключено · Синхронизация: " + formatSyncTime(gmCloud.lastSyncAt))
+    : "Войдите в кабинет для облачной синхронизации между устройствами";
+  if (sSyncBtn) sSyncBtn.style.display = logged ? "inline-flex" : "none";
+  if (sOpenBtn) sOpenBtn.textContent = logged ? "Кабинет" : "Открыть кабинет";
+
+  const hAv = document.getElementById("cab-hero-avatar");
+  const hName = document.getElementById("cab-hero-name");
+  const hSub = document.getElementById("cab-hero-sub");
+  const hBadge = document.getElementById("cab-hero-badge");
+  const formEl = document.getElementById("cab-auth-form");
+  const signedEl = document.getElementById("cab-signed-actions");
+  if (hAv) hAv.textContent = initial;
+  if (hName) hName.textContent = logged ? (email || "Пользователь") : "Локальный профиль (Гость)";
+  if (hSub) hSub.textContent = logged
+    ? ("Последняя синхронизация: " + formatSyncTime(gmCloud.lastSyncAt))
+    : "Прогресс хранится только на этом устройстве";
+  if (hBadge) {
+    hBadge.textContent = logged ? "Firebase Cloud · В сети" : "Локальное хранение";
+    hBadge.classList.toggle("online", logged);
+  }
+  if (formEl) formEl.style.display = logged ? "none" : "flex";
+  if (signedEl) signedEl.style.display = logged ? "flex" : "none";
+}
+
+function setCabinetTab(idx) {
+  const t = (idx === 0 || idx === 1 || idx === 2) ? idx : 1;
+  [0, 1, 2].forEach(i => {
+    const b = document.getElementById("cab-tab-" + i);
+    const p = document.getElementById("cab-pane-" + i);
+    if (b) b.classList.toggle("active", i === t);
+    if (p) p.classList.toggle("active", i === t);
+  });
+  toggleCabResetConfirm(false);
+  setCabStatus("", "");
+}
+
+function openCabinetModal(tabIdx) {
+  playTap(580);
+  closePop();
+  setCabinetTab(typeof tabIdx === "number" ? tabIdx : 1);
+  updateCabinetBadges();
+  updateCabinetStatsView();
+  apiGet("/api/stats").then(st => {
+    window.__lastStatsSnapshot = st;
+    updateCabinetStatsView(st);
+  }).catch(() => {});
+  const el = document.getElementById("cabinet-modal");
+  if (el) el.classList.add("open");
+}
+
+function closeCabinetModal() {
+  const el = document.getElementById("cabinet-modal");
+  if (el) el.classList.remove("open");
+  toggleCabResetConfirm(false);
+}
+
+function toggleCabPassVisibility() {
+  const inp = document.getElementById("cab-pass");
+  if (!inp) return;
+  inp.type = inp.type === "password" ? "text" : "password";
+}
+
+function toggleCabResetConfirm(show) {
+  const s1 = document.getElementById("cab-reset-step1");
+  const s2 = document.getElementById("cab-reset-step2");
+  if (s1) s1.style.display = show ? "none" : "block";
+  if (s2) s2.style.display = show ? "flex" : "none";
+}
+
+async function gmCloudSignIn() {
+  if (gmCloud.busy) return;
+  const email = (document.getElementById("cab-email").value || "").trim();
+  const pass = document.getElementById("cab-pass").value || "";
+  if (!email || !pass) { setCabStatus("Введите email и пароль.", "err"); return; }
+  setCabBusy(true);
+  setCabStatus("Вход в аккаунт GeoMaster...", "info");
+  try {
+    const url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + GM_FB_API_KEY;
+    const res = await gmFbJsonPost(url, { email: email, password: pass, returnSecureToken: true });
+    gmCloud.idToken = res.idToken || "";
+    gmCloud.refreshToken = res.refreshToken || "";
+    gmCloud.uid = res.localId || "";
+    gmCloud.email = res.email || email;
+    gmCloud.expiresAt = Date.now() + (Number(res.expiresIn || 3600) * 1000);
+    gmSaveCloudAuth();
+    updateCabinetBadges();
+    await gmCloudSyncNow(false);
+  } catch (ex) {
+    setCabStatus(ex.message || "Ошибка входа.", "err");
+  } finally {
+    setCabBusy(false);
+  }
+}
+
+async function gmCloudSignUp() {
+  if (gmCloud.busy) return;
+  const email = (document.getElementById("cab-email").value || "").trim();
+  const pass = document.getElementById("cab-pass").value || "";
+  if (!email || pass.length < 6) { setCabStatus("Введите корректный email и пароль не короче 6 символов.", "err"); return; }
+  setCabBusy(true);
+  setCabStatus("Создание аккаунта...", "info");
+  try {
+    const url = "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + GM_FB_API_KEY;
+    const res = await gmFbJsonPost(url, { email: email, password: pass, returnSecureToken: true });
+    gmCloud.idToken = res.idToken || "";
+    gmCloud.refreshToken = res.refreshToken || "";
+    gmCloud.uid = res.localId || "";
+    gmCloud.email = res.email || email;
+    gmCloud.expiresAt = Date.now() + (Number(res.expiresIn || 3600) * 1000);
+    gmSaveCloudAuth();
+    updateCabinetBadges();
+    await gmCloudSyncNow(false);
+  } catch (ex) {
+    setCabStatus(ex.message || "Ошибка регистрации.", "err");
+  } finally {
+    setCabBusy(false);
+  }
+}
+
+async function gmCloudResetPassword() {
+  if (gmCloud.busy) return;
+  const email = (document.getElementById("cab-email").value || "").trim();
+  if (!email) { setCabStatus("Введите email, на который отправить ссылку для сброса пароля.", "err"); return; }
+  setCabBusy(true);
+  setCabStatus("Отправка письма для сброса пароля...", "info");
+  try {
+    const url = "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=" + GM_FB_API_KEY;
+    await gmFbJsonPost(url, { requestType: "PASSWORD_RESET", email: email });
+    setCabStatus("Письмо для сброса пароля отправлено на " + email + ".", "ok");
+  } catch (ex) {
+    setCabStatus(ex.message || "Не удалось отправить письмо.", "err");
+  } finally {
+    setCabBusy(false);
+  }
+}
+
+async function gmCloudSyncNow(silent) {
+  if (!gmCloudIsLoggedIn()) {
+    if (!silent) setCabStatus("Сначала войдите в аккаунт.", "err");
+    return;
+  }
+  if (!silent) { setCabBusy(true); setCabStatus("Синхронизация с облаком...", "info"); }
+  try {
+    const remote = await gmPullRemoteState();
+    let mergedObj = null;
+    if (!useOfflineEngine) {
+      await apiPost("/api/sync/merge", { uid: gmCloud.uid, remoteState: remote || null });
+      if (remote && remote.extraDecks) gmApplyExtraDecks(remote.extraDecks, false);
+      mergedObj = await gmExportCurrentStateObj();
+    } else {
+      await ensureOfflineLoaded();
+      mergedObj = gmMergeOfflineV2(remote, gmCloud.uid);
+    }
+    await gmPushRemoteState(mergedObj);
+    gmCloud.lastSyncAt = Date.now();
+    gmSaveCloudAuth();
+    updateCabinetBadges();
+    await refreshTelemetry();
+    if (state.tab === "srs") loadStatsDashboard();
+    if (state.tab === "atlas") loadAtlas();
+    if (!silent) setCabStatus("Прогресс успешно синхронизирован с облаком.", "ok");
+  } catch (ex) {
+    if (!silent) setCabStatus(ex.message || "Ошибка синхронизации.", "err");
+  } finally {
+    if (!silent) setCabBusy(false);
+  }
+}
+
+function gmCloudSignOut() {
+  gmCloud.idToken = "";
+  gmCloud.refreshToken = "";
+  gmCloud.uid = "";
+  gmCloud.email = "";
+  gmCloud.expiresAt = 0;
+  gmCloud.lastSyncAt = 0;
+  gmSaveCloudAuth();
+  updateCabinetBadges();
+  setCabStatus("Вы вышли из аккаунта. Локальный прогресс сохранён на устройстве.", "info");
+}
+
+function gmCloudStartupSync() {
+  if (gmCloudIsLoggedIn()) gmCloudSyncNow(true);
+}
+
+function scheduleAutoCloudSync() {
+  if (!gmCloudIsLoggedIn()) return;
+  if (_cabAutoSyncTimer) clearTimeout(_cabAutoSyncTimer);
+  _cabAutoSyncTimer = setTimeout(() => {
+    _cabAutoSyncTimer = null;
+    if (gmCloudIsLoggedIn() && !gmCloud.busy) gmCloudSyncNow(true);
+  }, 15000);
+}
+
+async function gmDownloadTextFile(filename, text, mime) {
+  if (qtBridge && qtBridge.saveTextFile) {
+    return new Promise((resolve) => {
+      try {
+        qtBridge.saveTextFile(filename, text, (res) => resolve(res || "saved"));
+      } catch (_) {
+        resolve("fallback");
+      }
+    });
+  }
+  const isAndroid = /Android/i.test(navigator.userAgent || "");
+  if (isAndroid && navigator.share && typeof File !== "undefined") {
+    try {
+      const f = new File([text], filename, { type: mime || "application/json" });
+      if (!navigator.canShare || navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], title: filename });
+        return "shared";
+      }
+    } catch (_) {}
+  }
+  const blob = new Blob([text], { type: (mime || "text/plain") + ";charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    if (a.parentNode) a.parentNode.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 400);
+  return "downloaded";
+}
+
+async function gmExportGeomasterFile() {
+  try {
+    const obj = await gmExportCurrentStateObj();
+    const jsonText = JSON.stringify(obj, null, 2);
+    const res = await gmDownloadTextFile("progress.geomaster", jsonText, "application/json");
+    if (res === "cancelled") return;
+    if (typeof res === "string" && res.indexOf("error:") === 0) {
+      setCabStatus("Ошибка сохранения: " + res.slice(6), "err");
+      return;
+    }
+    setCabStatus("Файл progress.geomaster успешно экспортирован.", "ok");
+  } catch (ex) {
+    setCabStatus("Ошибка экспорта: " + (ex.message || ex), "err");
+  }
+}
+
+async function gmImportGeomasterFile(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const obj = JSON.parse(text);
+    if (!obj || typeof obj !== "object" || (!obj.cards && !obj.extraDecks)) {
+      throw new Error("Неверный формат файла .geomaster.");
+    }
+    if (!useOfflineEngine) {
+      const uidParam = gmCloud.uid ? ("?uid=" + encodeURIComponent(gmCloud.uid)) : "";
+      await apiPost("/api/import/geomaster" + uidParam, obj);
+    } else {
+      await ensureOfflineLoaded();
+      gmLoadOfflineFromV2(obj, gmCloud.uid || "");
+    }
+    if (obj.extraDecks) gmApplyExtraDecks(obj.extraDecks, true);
+    await refreshTelemetry();
+    if (state.tab === "srs") loadStatsDashboard();
+    if (state.tab === "atlas") loadAtlas();
+    setCabStatus("Прогресс успешно импортирован из «" + file.name + "».", "ok");
+  } catch (ex) {
+    setCabStatus("Ошибка импорта: " + (ex.message || ex), "err");
+  } finally {
+    if (inputEl) inputEl.value = "";
+  }
+}
+
+async function gmResetAllProgress() {
+  toggleCabResetConfirm(false);
+  try {
+    if (!useOfflineEngine) {
+      await apiPost("/api/reset", { uid: gmCloud.uid || "" });
+    } else {
+      await ensureOfflineLoaded();
+      offlineDB.cards = {};
+      offlineDB.streak = 0;
+      offlineDB.totalAnswered = 0;
+      offlineDB.totalCorrect = 0;
+      offlineDB.resetAt = Date.now();
+      saveOfflineDB();
+    }
+    uiPrefs.citySrs = {};
+    uiPrefs.riverSrs = {};
+    uiPrefs.seaSrs = {};
+    uiPrefs.mountainSrs = {};
+    uiPrefs.activity = {};
+    uiPrefs.mistakes = {};
+    persistUiPrefs();
+    await refreshTelemetry();
+    if (state.tab === "srs") loadStatsDashboard();
+    if (state.tab === "atlas") loadAtlas();
+    setCabStatus("Весь прогресс очищен.", "ok");
+  } catch (ex) {
+    setCabStatus("Ошибка сброса: " + (ex.message || ex), "err");
+  }
+}
+
+async function gmExportAnkiCsv() {
+  try {
+    let csv = "";
+    if (!useOfflineEngine) {
+      try {
+        const r = await fetch(API + "/api/export/anki");
+        if (r.ok) csv = await r.text();
+      } catch (_) {}
+    }
+    if (!csv) {
+      await ensureOfflineLoaded();
+      const list = state.countries.length ? state.countries : offlineDB.countries;
+      const esc = (s) => '"' + String(s || "").replace(/"/g, '""') + '"';
+      const lines = [];
+      list.forEach(c => {
+        const upper = String(c.code || "").toUpperCase();
+        const frontCap = '<b>Столица страны:</b><br><span style="font-size:22px">' + c.name + '</span>';
+        const backCap = '<b>' + c.capital + '</b><br><small>' + c.region + ' · ' + upper + '</small>';
+        lines.push(esc(frontCap) + "," + esc(backCap));
+        const frontFlag = '<img src="https://flagcdn.com/w320/' + c.code + '.png" style="max-width:220px"><br><small>Какая это страна?</small>';
+        const backFlag = '<b>' + c.name + '</b><br>Столица: ' + c.capital + ' (' + c.region + ')';
+        lines.push(esc(frontFlag) + "," + esc(backFlag));
+      });
+      csv = "\uFEFF" + lines.join("\n") + "\n";
+    }
+    const res = await gmDownloadTextFile("GeoMaster_Anki_AllCountries.csv", csv, "text/csv");
+    if (res === "cancelled") return;
+    if (typeof res === "string" && res.indexOf("error:") === 0) {
+      setCabStatus("Ошибка экспорта: " + res.slice(6), "err");
+      return;
+    }
+    setCabStatus("Файл GeoMaster_Anki_AllCountries.csv сохранён.", "ok");
+  } catch (ex) {
+    setCabStatus("Ошибка экспорта Anki: " + (ex.message || ex), "err");
+  }
+}
+window.openStorage = openStorage;
+window.openCabinetModal = openCabinetModal;
+window.closeCabinetModal = closeCabinetModal;
+
 (async function init() {
   const dismissSplash = () => {
     if (typeof window.__hideSplashNow === "function") {
@@ -10453,6 +11828,7 @@ function onModeGlobeProjChanged() {
     renderDeckLimitUI();
     initStyledSelects();
     syncAllMapStageModes();
+    if (typeof initCabinetAuth === "function") initCabinetAuth();
     refreshTelemetry();
     await loadQuizQuestion();
   } catch (err) {
@@ -10466,8 +11842,12 @@ function onModeGlobeProjChanged() {
     ensureSeasLoaded();
     ensureMountainsLoaded();
   }, 150);
+  setTimeout(() => {
+    if (typeof gmCloudStartupSync === "function") gmCloudStartupSync();
+  }, 1200);
   setTimeout(() => checkGitHubReleaseUpdate(false), 3800);
 })();
+
 </script>
 </body>
 </html>
