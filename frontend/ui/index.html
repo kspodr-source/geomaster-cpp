@@ -3344,6 +3344,21 @@
           </div>
         </div>
       </div>
+
+      <!-- Direct Reset Progress control inside main Cabinet tab -->
+      <div class="cab-danger-box" id="cab-main-reset-box">
+        <div id="cab-main-reset-step1" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div style="font-size:12px;color:var(--muted);flex:1;min-width:150px;">Сбросить изученные карточки по всем режимам</div>
+          <button class="btn btn-danger-soft" style="height:34px;padding:0 14px;font-size:12px;" onclick="toggleCabResetConfirm(true)">Сбросить прогресс</button>
+        </div>
+        <div id="cab-main-reset-step2" style="display:none;flex-direction:column;gap:8px;">
+          <div style="font-size:12.5px;font-weight:700;color:var(--rose);">Точно сбросить весь прогресс по странам, городам, рекам, морям и горам?</div>
+          <div class="cab-btn-row">
+            <button class="btn btn-danger" onclick="gmResetAllProgress()">Да, сбросить всё</button>
+            <button class="btn" onclick="toggleCabResetConfirm(false)">Отмена</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- TAB 0: LOCAL STORAGE & BACKUP -->
@@ -3375,6 +3390,33 @@
         Выгружает все <strong>195 стран</strong> (390 карточек: столицы и флаги с регионами) в UTF-8 CSV-файл, готовый для прямого импорта в <strong>Anki</strong>.
       </div>
       <button class="btn btn-primary" style="height:40px;" onclick="gmExportAnkiCsv()">Скачать GeoMaster_Anki_AllCountries.csv</button>
+    </div>
+  </div>
+</div>
+
+<div class="atlas-modal-backdrop" id="updates-modal" onclick="closeUpdatesModal()">
+  <div class="card cab-modal" style="width:460px;" onclick="event.stopPropagation()">
+    <div class="cab-head">
+      <div class="cab-head-title">Обновления GeoMaster</div>
+      <button class="btn" style="height:30px;padding:0 12px;font-size:12px;" onclick="closeUpdatesModal()">Закрыть</button>
+    </div>
+    <div class="cab-stats-grid" style="grid-template-columns:1fr 1fr;">
+      <div class="cab-stat-box">
+        <div class="cab-stat-val" id="upd-cur-ver">v2.1.0</div>
+        <div class="cab-stat-lbl" id="upd-platform-lbl">Установлена</div>
+      </div>
+      <div class="cab-stat-box">
+        <div class="cab-stat-val" id="upd-latest-ver">…</div>
+        <div class="cab-stat-lbl">Последняя на GitHub</div>
+      </div>
+    </div>
+    <div class="cab-status show" id="upd-modal-status">Проверяем наличие обновлений...</div>
+    <div class="cab-btn-row" id="upd-download-row" style="display:none;">
+      <a href="#" target="_blank" rel="noopener" id="upd-btn-download" class="btn btn-primary" style="text-decoration:none;text-align:center;">Скачать обновление</a>
+    </div>
+    <div class="cab-btn-row">
+      <button class="btn" id="upd-btn-recheck" onclick="checkGitHubReleaseUpdate(true)">Проверить снова</button>
+      <a href="https://github.com/kspodr-source/geomaster-cpp/releases/latest" target="_blank" rel="noopener" id="upd-btn-releases" onclick="return openExternalUrl(this.href, event)" class="btn" style="text-decoration:none;text-align:center;">Страница релизов</a>
     </div>
   </div>
 </div>
@@ -3467,6 +3509,81 @@ function flattenNested(arr) {
 }
 const APP_VERSION = window.GEOMASTER_APP_VERSION || "2.1.0";
 const GH_RELEASES_API = "https://api.github.com/repos/kspodr-source/geomaster-cpp/releases/latest";
+const GH_RAW_VERSION_URL = "https://raw.githubusercontent.com/kspodr-source/geomaster-cpp/main/data/version.json";
+let _desktopUpdateResolver = null;
+
+window.__onDesktopUpdateCheckResult = function (res) {
+  if (typeof _desktopUpdateResolver === "function") {
+    const fn = _desktopUpdateResolver;
+    _desktopUpdateResolver = null;
+    fn(res);
+  }
+};
+
+function getPlatformNameRu() {
+  const ua = navigator.userAgent || "";
+  if (/Android/i.test(ua)) return "Android";
+  if (/Windows/i.test(ua)) return "Windows";
+  if (/Mac/i.test(ua)) return "macOS";
+  return "Устройство";
+}
+
+function setUpdatesModalState(latestText, msg, kind, dlUrl, assetName, htmlUrl) {
+  const curEl = document.getElementById("upd-cur-ver");
+  const platEl = document.getElementById("upd-platform-lbl");
+  const latEl = document.getElementById("upd-latest-ver");
+  const stEl = document.getElementById("upd-modal-status");
+  const dlRow = document.getElementById("upd-download-row");
+  const dlBtn = document.getElementById("upd-btn-download");
+  const relBtn = document.getElementById("upd-btn-releases");
+  if (curEl) curEl.textContent = "v" + APP_VERSION;
+  if (platEl) platEl.textContent = "Установлена (" + getPlatformNameRu() + ")";
+  if (latEl && latestText != null) latEl.textContent = latestText;
+  if (stEl) {
+    stEl.textContent = msg || "";
+    stEl.className = "cab-status show" + (kind === "ok" ? " ok" : (kind === "err" ? " err" : ""));
+  }
+  if (relBtn && htmlUrl) relBtn.href = htmlUrl;
+  if (dlRow && dlBtn) {
+    if (dlUrl) {
+      dlRow.style.display = "flex";
+      dlBtn.href = dlUrl;
+      dlBtn.textContent = assetName ? ("Скачать " + assetName) : "Скачать обновление";
+      dlBtn.onclick = (ev) => gmTriggerUpdateDownload(ev, dlUrl, latestText || "", dlBtn);
+    } else {
+      dlRow.style.display = "none";
+    }
+  }
+}
+
+function openUpdatesModal() {
+  const el = document.getElementById("updates-modal");
+  if (el) el.classList.add("open");
+  setUpdatesModalState("…", "Проверяем наличие обновлений на GitHub...", "info", "", "", "https://github.com/kspodr-source/geomaster-cpp/releases/latest");
+}
+
+function closeUpdatesModal() {
+  const el = document.getElementById("updates-modal");
+  if (el) el.classList.remove("open");
+}
+
+function fetchWithTimeout(url, opts, ms) {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, ms || 6500) : null;
+  const merged = Object.assign({}, opts || {}, ctrl ? { signal: ctrl.signal } : {});
+  return fetch(url, merged).finally(() => { if (timer) clearTimeout(timer); });
+}
+
+function checkReleaseViaDesktopBridge() {
+  return new Promise((resolve) => {
+    if (!qtBridge || !qtBridge.checkLatestReleaseAsync) { resolve(null); return; }
+    let done = false;
+    const finish = (val) => { if (!done) { done = true; _desktopUpdateResolver = null; resolve(val); } };
+    _desktopUpdateResolver = finish;
+    setTimeout(() => finish(null), 9000);
+    try { qtBridge.checkLatestReleaseAsync(); } catch (_) { finish(null); }
+  });
+}
 
 function openExternalUrl(url, evt) {
   if (!url) return false;
@@ -3551,61 +3668,106 @@ function compareSemver(a, b) {
 }
 
 async function checkGitHubReleaseUpdate(manual = false) {
+  const recheckBtn = document.getElementById("upd-btn-recheck");
+  if (manual) {
+    if (recheckBtn) recheckBtn.disabled = true;
+    setUpdatesModalState("…", "Проверяем наличие обновлений на GitHub...", "info", "", "", "https://github.com/kspodr-source/geomaster-cpp/releases/latest");
+  }
   try {
     let tag = "";
     let assets = [];
     let htmlUrl = "https://github.com/kspodr-source/geomaster-cpp/releases/latest";
+    let directUrl = "";
+    let directAsset = "";
 
-    const res = await fetch(GH_RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
-    if (res.ok) {
-      const rel = await res.json();
-      tag = (rel.tag_name || "").trim();
-      assets = Array.isArray(rel.assets) ? rel.assets : [];
-      htmlUrl = rel.html_url || htmlUrl;
-    } else {
-      // Fallback via redirect URL (immune to GitHub API 60 req/hr rate limit)
-      const r2 = await fetch(htmlUrl, { method: "GET" });
-      const m = (r2.url || "").match(/\/releases\/tag\/([^/?#]+)/);
-      if (m) tag = decodeURIComponent(m[1]).trim();
+    // 1. Desktop PySide6 bridge (rate-limit-free HEAD redirect + certifi SSL, zero CORS)
+    if (qtBridge && qtBridge.checkLatestReleaseAsync) {
+      const dRes = await checkReleaseViaDesktopBridge();
+      if (dRes && dRes.ok && dRes.tag) {
+        tag = String(dRes.tag).trim();
+        htmlUrl = dRes.htmlUrl || htmlUrl;
+        directUrl = dRes.downloadUrl || "";
+        directAsset = dRes.assetName || "";
+      }
+    }
+
+    // 2. GitHub Releases API (CORS enabled; works on Android / Web)
+    if (!tag) {
+      try {
+        const res = await fetchWithTimeout(GH_RELEASES_API, { headers: { Accept: "application/vnd.github+json" } }, 6500);
+        if (res.ok) {
+          const rel = await res.json();
+          tag = (rel.tag_name || "").trim();
+          assets = Array.isArray(rel.assets) ? rel.assets : [];
+          htmlUrl = rel.html_url || htmlUrl;
+        }
+      } catch (_) {}
+    }
+
+    // 3. Unlimited-CORS fallback via raw.githubusercontent.com/data/version.json (immune to 403 rate limit!)
+    if (!tag) {
+      try {
+        const rRaw = await fetchWithTimeout(GH_RAW_VERSION_URL + "?t=" + Date.now(), { cache: "no-store" }, 6500);
+        if (rRaw.ok) {
+          const vd = await rRaw.json();
+          tag = String(vd.tag || (vd.version ? ("v" + vd.version) : "")).trim();
+          if (tag) htmlUrl = "https://github.com/kspodr-source/geomaster-cpp/releases/tag/" + encodeURIComponent(tag);
+        }
+      } catch (_) {}
     }
 
     const latestVer = tag.replace(/^v/i, "");
     if (!latestVer) {
-      if (manual) showUpdateInfoToast("Проверка обновлений", "Установлена версия v" + APP_VERSION + ". Не удалось получить номер последнего релиза.", 4500);
+      if (manual) {
+        setUpdatesModalState("—", "Не удалось проверить обновления. Проверьте интернет или откройте страницу релизов напрямую.", "err", "", "", htmlUrl);
+      }
       return;
     }
-    const seen = localStorage.getItem("gm_seen_release") || "";
-    const hasNewer = compareSemver(latestVer, APP_VERSION) > 0;
-    if (!hasNewer) {
-      if (manual) showUpdateInfoToast("Обновлений нет", "У вас установлена актуальная версия GeoMaster v" + APP_VERSION + ".", 4500);
-      return;
-    }
-    if (!manual && seen === tag) return;
 
     const ua = navigator.userAgent || "";
     const isAndroid = /Android/i.test(ua);
     const isWin = /Windows/i.test(ua);
-    let url = htmlUrl;
-    let assetName = tag;
+    let url = directUrl || htmlUrl;
+    let assetName = directAsset || tag;
 
-    if (assets.length) {
-      let match = null;
-      if (isAndroid) match = assets.find(a => /\.apk$/i.test(a.name));
-      else if (isWin) match = assets.find(a => /windows.*\.zip$|\.exe$/i.test(a.name));
-      else match = assets.find(a => /\.dmg$/i.test(a.name));
-      if (match && match.browser_download_url) {
-        url = match.browser_download_url;
-        assetName = match.name;
+    if (!directUrl) {
+      if (assets.length) {
+        let match = null;
+        if (isAndroid) match = assets.find(a => /\.apk$/i.test(a.name));
+        else if (isWin) match = assets.find(a => /windows.*\.zip$|\.exe$/i.test(a.name));
+        else match = assets.find(a => /\.dmg$/i.test(a.name));
+        if (match && match.browser_download_url) {
+          url = match.browser_download_url;
+          assetName = match.name;
+        }
+      } else if (tag) {
+        const dlBase = `https://github.com/kspodr-source/geomaster-cpp/releases/download/${encodeURIComponent(tag)}`;
+        if (isAndroid) { url = `${dlBase}/GeoMaster-Android.apk`; assetName = "GeoMaster-Android.apk"; }
+        else if (isWin) { url = `${dlBase}/GeoMaster-Windows.zip`; assetName = "GeoMaster-Windows.zip"; }
+        else { url = `${dlBase}/GeoMaster-macOS.dmg`; assetName = "GeoMaster-macOS.dmg"; }
       }
-    } else if (tag) {
-      const dlBase = `https://github.com/kspodr-source/geomaster-cpp/releases/download/${encodeURIComponent(tag)}`;
-      if (isAndroid) { url = `${dlBase}/GeoMaster-Android.apk`; assetName = "GeoMaster-Android.apk"; }
-      else if (isWin) { url = `${dlBase}/GeoMaster-Windows.zip`; assetName = "GeoMaster-Windows.zip"; }
-      else { url = `${dlBase}/GeoMaster-macOS.dmg`; assetName = "GeoMaster-macOS.dmg"; }
     }
-    if (url) showUpdateBanner(tag, url, assetName, htmlUrl);
+
+    const seen = localStorage.getItem("gm_seen_release") || "";
+    const hasNewer = compareSemver(latestVer, APP_VERSION) > 0;
+    if (!hasNewer) {
+      if (manual) {
+        setUpdatesModalState(tag, "У вас установлена актуальная версия GeoMaster v" + APP_VERSION + ".", "ok", "", "", htmlUrl);
+      }
+      return;
+    }
+
+    if (manual) {
+      setUpdatesModalState(tag, "Доступна новая версия " + tag + " (" + assetName + "). Нажмите кнопку ниже, чтобы скачать.", "ok", url, assetName, htmlUrl);
+    } else if (seen !== tag && url) {
+      showUpdateBanner(tag, url, assetName, htmlUrl);
+    }
   } catch (_) {
-    if (manual) showUpdateInfoToast("Проверка обновлений", "Не удалось связаться с GitHub. Проверьте подключение к интернету.", 4500);
+    if (manual) {
+      setUpdatesModalState("—", "Не удалось связаться с GitHub. Проверьте подключение к интернету.", "err", "", "", "https://github.com/kspodr-source/geomaster-cpp/releases/latest");
+    }
+  } finally {
+    if (recheckBtn) recheckBtn.disabled = false;
   }
 }
 
@@ -3613,9 +3775,9 @@ function openStorage(tab) {
   openCabinetModal(typeof tab === "number" ? tab : 1);
 }
 function openUpdates() {
-  if (qtBridge && qtBridge.openUpdates && !window.GEOMASTER_FROZEN) {
-    qtBridge.openUpdates();
-  }
+  playTap(580);
+  closePop();
+  openUpdatesModal();
   checkGitHubReleaseUpdate(true);
 }
 
@@ -7773,9 +7935,10 @@ function renderCmdResults() {
 }
 
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { closeCabinetModal(); closeCmdPalette(); closeAtlasModal(); closePop(); return; }
+  if (e.key === "Escape") { closeUpdatesModal(); closeCabinetModal(); closeCmdPalette(); closeAtlasModal(); closePop(); return; }
   const cabM = document.getElementById("cabinet-modal");
-  if (cabM && cabM.classList.contains("open")) return;
+  const updM = document.getElementById("updates-modal");
+  if ((cabM && cabM.classList.contains("open")) || (updM && updM.classList.contains("open"))) return;
   // macOS Cmd+1..9 tab switching, Cmd+. Zen mode, Cmd+K Command Palette
   if (e.metaKey || e.ctrlKey) {
     const tabMap = { "1": "capital", "2": "flag", "3": "map", "4": "cities", "5": "rivers", "6": "seas", "7": "mountains", "8": "srs", "9": "atlas" };
@@ -11770,6 +11933,16 @@ function toggleCabResetConfirm(show) {
   const s2 = document.getElementById("cab-reset-step2");
   if (s1) s1.style.display = show ? "none" : "block";
   if (s2) s2.style.display = show ? "flex" : "none";
+  const ms1 = document.getElementById("cab-main-reset-step1");
+  const ms2 = document.getElementById("cab-main-reset-step2");
+  if (ms1) ms1.style.display = show ? "none" : "flex";
+  if (ms2) ms2.style.display = show ? "flex" : "none";
+  if (show) {
+    const activeBox = document.getElementById("cab-pane-1").classList.contains("active")
+      ? document.getElementById("cab-main-reset-box")
+      : s2;
+    try { if (activeBox) activeBox.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
+  }
 }
 
 async function gmCloudSignIn() {
@@ -12000,7 +12173,7 @@ async function gmImportGeomasterFile(inputEl) {
 }
 
 function openResetProgressPrompt() {
-  openCabinetModal(0);
+  openCabinetModal(1);
   toggleCabResetConfirm(true);
 }
 

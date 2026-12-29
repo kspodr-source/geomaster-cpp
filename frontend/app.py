@@ -10,10 +10,21 @@ from __future__ import annotations
 import json
 import os
 import platform
+import re
+import ssl
 import sys
+import threading
+import urllib.parse
+import urllib.request
 import webbrowser
 
-from PySide6.QtCore import QObject, Qt, QUrl, Slot
+try:
+    import certifi
+    _SSL_CTX = ssl.create_default_context(cafile=certifi.where())
+except Exception:
+    _SSL_CTX = ssl.create_default_context()
+
+from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Slot
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEnginePage, QWebEngineScript, QWebEngineSettings
@@ -171,6 +182,10 @@ class UiBridge(QObject):
     def openExternalUrl(self, url: str) -> bool:
         return _open_url_in_system_browser(url)
 
+    @Slot()
+    def checkLatestReleaseAsync(self) -> None:
+        self._win.check_latest_release_async()
+
     @Slot(str, str, result=str)
     def saveTextFile(self, suggested_name: str, content: str) -> str:
         name = suggested_name or "progress.geomaster"
@@ -296,6 +311,93 @@ class GeoMasterWindow(QMainWindow):
         dlg = UpdatesDialog(self._request_exit, parent=self)
         dlg.setStyleSheet(build_qss(self.current_theme))
         dlg.exec()
+
+    def check_latest_release_async(self) -> None:
+        def _worker() -> None:
+            result = {"ok": False, "tag": "", "version": "", "htmlUrl": "https://github.com/kspodr-source/geomaster-cpp/releases/latest", "downloadUrl": "", "assetName": "", "error": ""}
+            try:
+                is_win = platform.system() == "Windows"
+                tag = ""
+                html_url = result["htmlUrl"]
+                dl_url = ""
+                asset_name = ""
+
+                # 1. Rate-limit-free redirect check via github.com/releases/latest
+                try:
+                    req = urllib.request.Request(html_url, headers={"User-Agent": "GeoMaster/2.1"}, method="HEAD")
+                    with urllib.request.urlopen(req, timeout=8, context=_SSL_CTX) as resp:
+                        final_url = resp.geturl()
+                    m = re.search(r"/releases/tag/([^/?#]+)", final_url)
+                    if m:
+                        tag = urllib.parse.unquote(m.group(1)).strip()
+                        html_url = final_url
+                except Exception:
+                    pass
+
+                # 2. Fallback to GitHub API (also gives exact asset names if not rate-limited)
+                if not tag:
+                    try:
+                        api_req = urllib.request.Request(
+                            "https://api.github.com/repos/kspodr-source/geomaster-cpp/releases/latest",
+                            headers={"Accept": "application/vnd.github+json", "User-Agent": "GeoMaster/2.1"},
+                        )
+                        with urllib.request.urlopen(api_req, timeout=8, context=_SSL_CTX) as resp:
+                            rel = json.loads(resp.read().decode("utf-8"))
+                        tag = str(rel.get("tag_name") or "").strip()
+                        html_url = str(rel.get("html_url") or html_url)
+                        for a in (rel.get("assets") or []):
+                            n = str(a.get("name") or "")
+                            if is_win and (n.lower().endswith(".zip") or n.lower().endswith(".exe")):
+                                dl_url = str(a.get("browser_download_url") or "")
+                                asset_name = n
+                                break
+                            if (not is_win) and n.lower().endswith(".dmg"):
+                                dl_url = str(a.get("browser_download_url") or "")
+                                asset_name = n
+                                break
+                    except Exception:
+                        pass
+
+                # 3. Fallback to raw.githubusercontent.com/data/version.json
+                if not tag:
+                    try:
+                        vreq = urllib.request.Request(
+                            "https://raw.githubusercontent.com/kspodr-source/geomaster-cpp/main/data/version.json",
+                            headers={"User-Agent": "GeoMaster/2.1"},
+                        )
+                        with urllib.request.urlopen(vreq, timeout=8, context=_SSL_CTX) as resp:
+                            vd = json.loads(resp.read().decode("utf-8"))
+                        tag = str(vd.get("tag") or ("v" + str(vd.get("version") or ""))).strip()
+                    except Exception:
+                        pass
+
+                if tag:
+                    if not dl_url:
+                        asset_name = "GeoMaster-Windows.zip" if is_win else "GeoMaster-macOS.dmg"
+                        dl_url = f"https://github.com/kspodr-source/geomaster-cpp/releases/download/{urllib.parse.quote(tag)}/{asset_name}"
+                    result.update({
+                        "ok": True,
+                        "tag": tag,
+                        "version": tag.lstrip("vV"),
+                        "htmlUrl": html_url,
+                        "downloadUrl": dl_url,
+                        "assetName": asset_name,
+                    })
+                else:
+                    result["error"] = "Не удалось получить версию с GitHub."
+            except Exception as ex:
+                result["error"] = str(ex)
+
+            payload_js = json.dumps(result, ensure_ascii=False)
+            QTimer.singleShot(
+                0,
+                self,
+                lambda: self.web.page().runJavaScript(
+                    f"if (window.__onDesktopUpdateCheckResult) window.__onDesktopUpdateCheckResult({payload_js});"
+                ),
+            )
+
+        threading.Thread(target=_worker, daemon=True).start()
 
     def _notify_mutated(self) -> None:
         self.web.page().runJavaScript("if (window.refreshTelemetry) refreshTelemetry();")
