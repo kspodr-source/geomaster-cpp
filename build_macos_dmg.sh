@@ -86,6 +86,17 @@ ln -s /Applications build/dmg_stage/Applications
 hdiutil create -volname "GeoMaster" -srcfolder build/dmg_stage -ov -format UDZO releases/GeoMaster-macOS.dmg
 rm -rf build/dmg_stage
 
+# On local macOS machines, install into /Applications and remove dist/ duplicates so Spotlight shows only 1 app
+if [ -z "${CI:-}" ] && [ -w "/Applications" ]; then
+  echo "[GeoMaster macOS] 7. Установка в /Applications/GeoMaster.app и очистка дубликатов из dist/..."
+  LSREG="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+  rm -rf /Applications/GeoMaster.app
+  ditto "dist/GeoMaster.app" /Applications/GeoMaster.app
+  "$LSREG" -u "$(pwd)/dist/GeoMaster.app" 2>/dev/null || true
+  rm -rf dist/GeoMaster.app dist/GeoMaster
+  "$LSREG" -f /Applications/GeoMaster.app 2>/dev/null || true
+fi
+
 echo ""
 echo "[GeoMaster macOS] Готово!"
-ls -lh dist/GeoMaster.app releases/GeoMaster-macOS.dmg
+ls -lh /Applications/GeoMaster.app releases/GeoMaster-macOS.dmg 2>/dev/null || ls -lh dist/GeoMaster.app releases/GeoMaster-macOS.dmg
