@@ -9,10 +9,14 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import sys
+import urllib.request
+import webbrowser
 from typing import Callable, Optional
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
@@ -290,25 +294,70 @@ class UpdatesDialog(QDialog):
         row = QHBoxLayout()
         btn_check = QPushButton("Проверить сейчас")
         btn_check.clicked.connect(self.refresh_info)
-        btn_update = QPushButton("Обновить и перезапустить")
-        btn_update.setObjectName("PrimaryBtn")
-        btn_update.clicked.connect(lambda: self._trigger(EXIT_UPDATE_AND_RESTART))
-        btn_rebuild = QPushButton("Пересобрать C++")
-        btn_rebuild.clicked.connect(lambda: self._trigger(EXIT_REBUILD_AND_RESTART))
         row.addWidget(btn_check)
-        row.addWidget(btn_rebuild)
-        row.addWidget(btn_update)
+        self._download_url = "https://github.com/kspodr-source/geomaster-cpp/releases/latest"
+        if getattr(sys, "frozen", False):
+            btn_dl = QPushButton("Скачать обновление")
+            btn_dl.setObjectName("PrimaryBtn")
+            btn_dl.clicked.connect(self._open_download)
+            btn_rel = QPushButton("Открыть GitHub Releases")
+            btn_rel.clicked.connect(lambda: self._open_url("https://github.com/kspodr-source/geomaster-cpp/releases/latest"))
+            row.addWidget(btn_rel)
+            row.addWidget(btn_dl)
+        else:
+            btn_update = QPushButton("Обновить и перезапустить")
+            btn_update.setObjectName("PrimaryBtn")
+            btn_update.clicked.connect(lambda: self._trigger(EXIT_UPDATE_AND_RESTART))
+            btn_rebuild = QPushButton("Пересобрать C++")
+            btn_rebuild.clicked.connect(lambda: self._trigger(EXIT_REBUILD_AND_RESTART))
+            row.addWidget(btn_rebuild)
+            row.addWidget(btn_update)
         lay.addLayout(row)
 
         self.refresh_info()
 
+    def _open_url(self, url: str) -> None:
+        if not QDesktopServices.openUrl(QUrl(url)):
+            webbrowser.open(url)
+
+    def _open_download(self) -> None:
+        self._open_url(self._download_url)
+
     def refresh_info(self) -> None:
         if getattr(sys, "frozen", False):
-            self.txt_report.setPlainText(
-                "Установлена автономная сборка GeoMaster.\n"
-                "Новые версии автоматически проверяются в GitHub Releases\n"
-                "(https://github.com/kspodr-source/geomaster-cpp/releases/latest)."
-            )
+            ver_path = os.path.join(ROOT_DIR, "data", "app_version.txt")
+            cur_ver = "2.1.0"
+            if os.path.isfile(ver_path):
+                try:
+                    cur_ver = open(ver_path, "r", encoding="utf-8").read().strip().lstrip("vV") or cur_ver
+                except Exception:
+                    pass
+            lines = [f"Установлена автономная сборка GeoMaster v{cur_ver}."]
+            try:
+                req = urllib.request.Request(
+                    "https://api.github.com/repos/kspodr-source/geomaster-cpp/releases/latest",
+                    headers={"Accept": "application/vnd.github+json", "User-Agent": "GeoMaster"},
+                )
+                with urllib.request.urlopen(req, timeout=8) as r:
+                    rel = json.loads(r.read().decode("utf-8"))
+                tag = str(rel.get("tag_name") or "").strip()
+                self._download_url = str(rel.get("html_url") or self._download_url)
+                assets = rel.get("assets") or []
+                is_win = platform.system() == "Windows"
+                for a in assets:
+                    name = str(a.get("name") or "")
+                    if is_win and (name.lower().endswith(".zip") or name.lower().endswith(".exe")):
+                        self._download_url = a.get("browser_download_url") or self._download_url
+                        break
+                    if (not is_win) and name.lower().endswith(".dmg"):
+                        self._download_url = a.get("browser_download_url") or self._download_url
+                        break
+                lines.append(f"Последний релиз на GitHub: {tag or '—'}")
+                lines.append("Нажмите «Скачать обновление» для загрузки в браузере.")
+            except Exception:
+                lines.append("Проверьте наличие обновлений на GitHub Releases:")
+                lines.append("https://github.com/kspodr-source/geomaster-cpp/releases/latest")
+            self.txt_report.setPlainText("\n".join(lines))
             return
         lines = []
         if check_for_updates:

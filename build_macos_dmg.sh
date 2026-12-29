@@ -48,6 +48,38 @@ if [ -f "$ICON_SRC" ] && command -v sips >/dev/null 2>&1 && command -v iconutil 
 fi
 
 echo "[GeoMaster macOS] 4. Сборка автономного GeoMaster.app через PyInstaller..."
+mkdir -p build
+APP_VER="$(python3 - << 'PYEOF'
+import os, re, subprocess, json, urllib.request
+run_num = os.environ.get("GITHUB_RUN_NUMBER", "").strip()
+if run_num.isdigit() and int(run_num) > 0:
+    print(f"2.1.{run_num}")
+    raise SystemExit
+best = 0
+try:
+    tags = subprocess.check_output(["git", "tag"], text=True).splitlines()
+    for t in tags:
+        m = re.match(r"^v?2\.1\.(\d+)$", t.strip())
+        if m: best = max(best, int(m.group(1)))
+except Exception:
+    pass
+try:
+    req = urllib.request.Request(
+        "https://api.github.com/repos/kspodr-source/geomaster-cpp/actions/runs?per_page=1",
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "GeoMasterBuild"},
+    )
+    data = json.loads(urllib.request.urlopen(req, timeout=5).read().decode())
+    runs = data.get("workflow_runs") or []
+    if runs and runs[0].get("run_number"):
+        best = max(best, int(runs[0]["run_number"]))
+except Exception:
+    pass
+print(f"2.1.{best}" if best > 0 else "2.1.0")
+PYEOF
+)"
+echo "$APP_VER" > build/app_version.txt
+echo "[GeoMaster macOS] Версия сборки: v${APP_VER}"
+
 rm -rf dist/GeoMaster dist/GeoMaster.app build/GeoMaster
 .venv/bin/pyinstaller \
   --noconfirm \
@@ -59,6 +91,7 @@ rm -rf dist/GeoMaster dist/GeoMaster.app build/GeoMaster
   --paths "$ROOT_DIR" \
   --paths "$ROOT_DIR/frontend" \
   --add-data "frontend/ui:frontend/ui" \
+  --add-data "build/app_version.txt:data" \
   --add-data "data/countries.json:data" \
   --add-data "data/rivers.json:data" \
   --add-data "data/cities.json:data" \
@@ -75,6 +108,8 @@ rm -rf dist/GeoMaster dist/GeoMaster.app build/GeoMaster
   run.py
 
 echo "[GeoMaster macOS] 5. Подпись (ad-hoc) автономного бандла..."
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${APP_VER}" "dist/GeoMaster.app/Contents/Info.plist" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string ${APP_VER}" "dist/GeoMaster.app/Contents/Info.plist" || true
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${APP_VER}" "dist/GeoMaster.app/Contents/Info.plist" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string ${APP_VER}" "dist/GeoMaster.app/Contents/Info.plist" || true
 codesign --force --deep --sign - "dist/GeoMaster.app"
 
 echo "[GeoMaster macOS] 6. Упаковка releases/GeoMaster-macOS.dmg..."

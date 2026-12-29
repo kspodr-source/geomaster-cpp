@@ -11,10 +11,12 @@ import json
 import os
 import platform
 import sys
+import webbrowser
 
 from PySide6.QtCore import QObject, Qt, QUrl, Slot
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWebChannel import QWebChannel
-from PySide6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEngineScript, QWebEngineSettings
+from PySide6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEnginePage, QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow
 
@@ -58,7 +60,60 @@ RIVERS_DATA_PATH = os.path.join(ROOT_DIR, "data", "rivers.json")
 CITIES_DATA_PATH = os.path.join(ROOT_DIR, "data", "cities.json")
 SEAS_DATA_PATH = os.path.join(ROOT_DIR, "data", "seas.json")
 MOUNTAINS_DATA_PATH = os.path.join(ROOT_DIR, "data", "mountains.json")
+APP_VERSION_PATH = os.path.join(ROOT_DIR, "data", "app_version.txt")
 UI_PREFS_PATH = os.path.join(USER_DATA_DIR, "ui_prefs.json")
+
+
+def _load_app_version() -> str:
+    if os.path.isfile(APP_VERSION_PATH):
+        try:
+            ver = open(APP_VERSION_PATH, "r", encoding="utf-8").read().strip().lstrip("vV")
+            if ver:
+                return ver
+        except Exception:
+            pass
+    return "2.1.0"
+
+
+def _open_url_in_system_browser(url_str: str) -> bool:
+    u = str(url_str or "").strip()
+    if not (u.startswith("https://") or u.startswith("http://")):
+        return False
+    try:
+        if QDesktopServices.openUrl(QUrl(u)):
+            return True
+    except Exception:
+        pass
+    try:
+        return bool(webbrowser.open(u))
+    except Exception:
+        return False
+
+
+class _PopupExternalInterceptor(QWebEnginePage):
+    def acceptNavigationRequest(self, url: QUrl, nav_type, is_main_frame: bool) -> bool:
+        if url.scheme() in ("http", "https"):
+            _open_url_in_system_browser(url.toString())
+        self.deleteLater()
+        return False
+
+
+class ExternalLinkPage(QWebEnginePage):
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._interceptors: list = []
+
+    def acceptNavigationRequest(self, url: QUrl, nav_type, is_main_frame: bool) -> bool:
+        if url.scheme() in ("http", "https") and url.host() not in ("127.0.0.1", "localhost"):
+            _open_url_in_system_browser(url.toString())
+            return False
+        return super().acceptNavigationRequest(url, nav_type, is_main_frame)
+
+    def createWindow(self, _window_type):
+        p = _PopupExternalInterceptor(self)
+        self._interceptors.append(p)
+        p.destroyed.connect(lambda _=None, ref=p: self._interceptors.remove(ref) if ref in self._interceptors else None)
+        return p
 
 
 def load_ui_prefs() -> dict:
@@ -112,6 +167,10 @@ class UiBridge(QObject):
         except Exception:
             pass
 
+    @Slot(str, result=bool)
+    def openExternalUrl(self, url: str) -> bool:
+        return _open_url_in_system_browser(url)
+
     @Slot(str, str, result=str)
     def saveTextFile(self, suggested_name: str, content: str) -> str:
         name = suggested_name or "progress.geomaster"
@@ -155,6 +214,7 @@ class GeoMasterWindow(QMainWindow):
         self.setWindowOpacity(max(0.65, min(1.0, win_op)))
 
         self.web = QWebEngineView(self)
+        self.web.setPage(ExternalLinkPage(self.web))
         self.web.setContextMenuPolicy(Qt.NoContextMenu)
         s = self.web.settings()
         s.setAttribute(QWebEngineSettings.LocalContentCanAccessRemoteUrls, True)
@@ -206,8 +266,12 @@ class GeoMasterWindow(QMainWindow):
             with open(MOUNTAINS_DATA_PATH, "r", encoding="utf-8") as f:
                 mountains_json = f.read()
 
+        app_version = _load_app_version()
+        is_frozen = bool(getattr(sys, "frozen", False))
         js = (
             f"window.GEOMASTER_API_URL = {json.dumps(self.api_url)};\n"
+            f"window.GEOMASTER_APP_VERSION = {json.dumps(app_version)};\n"
+            f"window.GEOMASTER_FROZEN = {json.dumps(is_frozen)};\n"
             f"window.UI_PREFS = {json.dumps(self.prefs, ensure_ascii=False)};\n"
             f"window.WORLD_TOPO = {topo_json};\n"
             f"window.WORLD_TOPO_110M = {topo110_json};\n"
