@@ -65,6 +65,16 @@ except Exception:
     pass
 try:
     req = urllib.request.Request(
+        "https://github.com/kspodr-source/geomaster-cpp/releases/latest",
+        headers={"User-Agent": "GeoMasterBuild"},
+    )
+    final_url = urllib.request.urlopen(req, timeout=5).geturl()
+    m = re.search(r"/releases/tag/v?2\.1\.(\d+)", final_url)
+    if m: best = max(best, int(m.group(1)))
+except Exception:
+    pass
+try:
+    req = urllib.request.Request(
         "https://api.github.com/repos/kspodr-source/geomaster-cpp/actions/runs?per_page=1",
         headers={"Accept": "application/vnd.github+json", "User-Agent": "GeoMasterBuild"},
     )

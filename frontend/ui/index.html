@@ -1698,6 +1698,16 @@
     border-color: transparent;
   }
   .btn-danger:hover { filter: brightness(1.06); }
+  .btn-danger-soft {
+    background: var(--rose-bg);
+    color: var(--rose);
+    border-color: var(--rose-bd);
+  }
+  .btn-danger-soft:hover {
+    background: var(--rose);
+    color: #ffffff;
+    border-color: transparent;
+  }
   .deck-badge {
     padding: 9px 8px; border-radius: 12px; text-align: center;
     background: var(--surface-2); border: 1px solid var(--border);
@@ -2564,6 +2574,7 @@
     </button>
     <button class="menu-item" onclick="closePop(); openStorage(0)">Память и файл</button>
     <button class="menu-item" onclick="closePop(); openUpdates()">Обновления</button>
+    <button class="menu-item" style="color:var(--rose);" onclick="closePop(); openResetProgressPrompt()">Сбросить прогресс</button>
   </div>
   <div class="menu-sep"></div>
   <div class="pop-title">Тема оформления</div>
@@ -3018,6 +3029,7 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn" onclick="exportStatsPng()">Сохранить PNG</button>
         <button class="btn btn-primary" onclick="openStorage(2)">Экспорт в Anki (CSV)</button>
+        <button class="btn btn-danger-soft" onclick="openResetProgressPrompt()">Сбросить прогресс</button>
       </div>
     </div>
     <div class="card srs-cab-strip" id="srs-cabinet-strip">
@@ -7695,6 +7707,7 @@ function renderCmdResults() {
     { label: "Тема: GeoPulse Pro", run: () => setTheme("geopulse") },
     { label: "Тема: Editorial Atlas", run: () => setTheme("editorial") },
     { label: "Кабинет и синхронизация", run: () => openStorage(1) },
+    { label: "Сбросить весь прогресс", run: () => openResetProgressPrompt() },
     { label: "Обновления", run: () => openUpdates() },
   ];
   const matchedActs = actions.filter(a => !q || a.label.toLowerCase().includes(q)).slice(0, 6);
@@ -11175,6 +11188,8 @@ function gmCollectExtraDecks() {
     mistakes: uiPrefs.mistakes || {},
     deckLimits: uiPrefs.deckLimits || {},
     nickname: gmGetNickname(),
+    extraResetAt: Number(uiPrefs.extraResetAt || 0),
+    extraUpdatedAt: (Object.keys(uiPrefs.citySrs || {}).length || Object.keys(uiPrefs.riverSrs || {}).length || Object.keys(uiPrefs.seaSrs || {}).length || Object.keys(uiPrefs.mountainSrs || {}).length) ? Date.now() : Number(uiPrefs.extraResetAt || 0),
   };
 }
 
@@ -11195,13 +11210,19 @@ function gmMergeSrsMap(localMap, remoteMap) {
 
 function gmApplyExtraDecks(extra, replace) {
   if (!extra || typeof extra !== "object") return;
-  if (replace) {
+  const localResetAt = Number(uiPrefs.extraResetAt || 0);
+  const remoteResetAt = Number(extra.extraResetAt || 0);
+  const remoteUpdatedAt = Number(extra.extraUpdatedAt || 0);
+  if (!replace && localResetAt > remoteResetAt && remoteUpdatedAt <= localResetAt) {
+    // Local reset is newer than this remote extraDecks snapshot; do not resurrect cleared progress
+  } else if (replace || remoteResetAt > localResetAt) {
     uiPrefs.citySrs = (extra.citySrs && typeof extra.citySrs === "object") ? extra.citySrs : {};
     uiPrefs.riverSrs = (extra.riverSrs && typeof extra.riverSrs === "object") ? extra.riverSrs : {};
     uiPrefs.seaSrs = (extra.seaSrs && typeof extra.seaSrs === "object") ? extra.seaSrs : {};
     uiPrefs.mountainSrs = (extra.mountainSrs && typeof extra.mountainSrs === "object") ? extra.mountainSrs : {};
     uiPrefs.activity = (extra.activity && typeof extra.activity === "object") ? extra.activity : {};
     uiPrefs.mistakes = (extra.mistakes && typeof extra.mistakes === "object") ? extra.mistakes : {};
+    uiPrefs.extraResetAt = Math.max(localResetAt, remoteResetAt);
   } else {
     uiPrefs.citySrs = gmMergeSrsMap(uiPrefs.citySrs, extra.citySrs);
     uiPrefs.riverSrs = gmMergeSrsMap(uiPrefs.riverSrs, extra.riverSrs);
@@ -11978,9 +11999,15 @@ async function gmImportGeomasterFile(inputEl) {
   }
 }
 
+function openResetProgressPrompt() {
+  openCabinetModal(0);
+  toggleCabResetConfirm(true);
+}
+
 async function gmResetAllProgress() {
   toggleCabResetConfirm(false);
   try {
+    const nowTs = Date.now();
     if (!useOfflineEngine) {
       await apiPost("/api/reset", { uid: gmCloud.uid || "" });
     } else {
@@ -11989,7 +12016,7 @@ async function gmResetAllProgress() {
       offlineDB.streak = 0;
       offlineDB.totalAnswered = 0;
       offlineDB.totalCorrect = 0;
-      offlineDB.resetAt = Date.now();
+      offlineDB.resetAt = nowTs;
       saveOfflineDB();
     }
     uiPrefs.citySrs = {};
@@ -11998,10 +12025,23 @@ async function gmResetAllProgress() {
     uiPrefs.mountainSrs = {};
     uiPrefs.activity = {};
     uiPrefs.mistakes = {};
+    uiPrefs.deckDailyUsed = { date: todayIso(), counts: {} };
+    uiPrefs.extraResetAt = nowTs;
+    uiPrefs.extraUpdatedAt = nowTs;
     persistUiPrefs();
+    if (gmCloudIsLoggedIn()) {
+      try {
+        const cleanState = await gmExportCurrentStateObj();
+        await gmPushRemoteState(cleanState);
+        gmCloud.lastSyncAt = Date.now();
+        gmSaveCloudAuth();
+        updateCabinetBadges();
+      } catch (_) {}
+    }
     await refreshTelemetry();
     if (state.tab === "srs") loadStatsDashboard();
     if (state.tab === "atlas") loadAtlas();
+    if (state.tab === "capital" || state.tab === "flag") loadQuizQuestion();
     setCabStatus("Весь прогресс очищен.", "ok");
   } catch (ex) {
     setCabStatus("Ошибка сброса: " + (ex.message || ex), "err");
