@@ -4,8 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>ГеоМастер — 195 стран · SM-2</title>
+<link rel="stylesheet" href="vendor/manrope.css" />
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
+<script src="vendor/country-facts.js"></script>
 <style>
   :root, [data-theme="lavender"] {
     --bg: #eef0fb;
@@ -2467,16 +2469,6 @@
       } catch (_) {}
     }
   });
-  setTimeout(function () {
-    try {
-      var ln = document.createElement("link");
-      ln.rel = "stylesheet";
-      ln.href = "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap";
-      ln.media = "print";
-      ln.onload = function () { ln.media = "all"; };
-      document.head.appendChild(ln);
-    } catch (_) {}
-  }, 600);
 })();
 </script>
 
@@ -3444,6 +3436,9 @@ if (window.qt && window.qt.webChannelTransport) {
     qwcScript.onload = initQtBridgeChannel;
     document.head.appendChild(qwcScript);
   }
+}
+function localFlagUrl(code) {
+  return "flags/" + String(code || "").toLowerCase() + ".png";
 }
 function flattenNested(arr) {
   const out = [];
@@ -4524,6 +4519,7 @@ async function loadCountryPhoto(country) {
   const img = document.getElementById("q-hero-img");
   if (!img || !country) return;
   img.classList.remove("loaded");
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
   const key = country.code || country.name;
   if (photoCache[key]) {
     img.src = photoCache[key];
@@ -4567,7 +4563,7 @@ async function loadQuizQuestion() {
   document.getElementById("q-region").textContent = c.region || "";
   const reps = (q.card && q.card.reps) || 0;
   document.getElementById("q-srs").textContent = reps === 0 ? "Новая карточка" : `Повторений: ${reps}`;
-  flagEl.src = `https://flagcdn.com/w320/${(c.code||"").toLowerCase()}.png`;
+  flagEl.src = localFlagUrl(c.code);
   document.getElementById("q-prompt").textContent = state.tab === "capital" ? (c.name || "—") : "Чей это флаг?";
 
   const grid = document.getElementById("choices-grid");
@@ -6222,7 +6218,7 @@ function buildWorldMap() {
     const tip = document.getElementById("globe-tooltip");
     if (state.mapExplore && c) {
       const stage = document.querySelector(".map-stage").getBoundingClientRect();
-      document.getElementById("gt-flag").src = `https://flagcdn.com/w40/${c.code.toLowerCase()}.png`;
+      document.getElementById("gt-flag").src = localFlagUrl(c.code);
       document.getElementById("gt-name").textContent = c.name;
       document.getElementById("gt-sub").textContent = `${c.capital} · ${c.region}`;
       tip.style.left = Math.min(stage.width - 220, e.clientX - stage.left + 16) + "px";
@@ -6529,7 +6525,7 @@ async function loadStatsDashboard() {
     .map(([code, cnt]) => ({ c: state.countries.find(x => x.code === code), cnt }))
     .filter(x => x.c);
   document.getElementById("weak-list").innerHTML = weak.length
-    ? weak.map(({ c, cnt }) => `<button class="weak-chip" onclick="openCountryModal('${c.code}')"><img src="https://flagcdn.com/w40/${c.code.toLowerCase()}.png" alt=""><span>${c.name}</span><span style="opacity:0.75">×${cnt}</span></button>`).join("")
+    ? weak.map(({ c, cnt }) => `<button class="weak-chip" onclick="openCountryModal('${c.code}')"><img src="${localFlagUrl(c.code)}" alt=""><span>${c.name}</span><span style="opacity:0.75">×${cnt}</span></button>`).join("")
     : `<span style="font-size:13px;color:var(--muted);">Пока нет ошибок — отличный результат!</span>`;
 }
 
@@ -6748,7 +6744,7 @@ function openCountryModal(code) {
   document.getElementById("am-river-master-btn").style.display = "none";
   document.getElementById("am-globe-btn").textContent = "Показать на 3D-глобусе";
   document.getElementById("am-region").textContent = c.region || "—";
-  document.getElementById("am-flag").src = `https://flagcdn.com/w320/${c.code.toLowerCase()}.png`;
+  document.getElementById("am-flag").src = localFlagUrl(c.code);
   document.getElementById("am-name").textContent = c.name;
   document.getElementById("am-capital").textContent = `Столица: ${c.capital} · ${c.code.toUpperCase()}`;
   const stMap = { mastered: "Освоена", review: "Повтор", learning: "Изучается", new: "Новая" };
@@ -6764,25 +6760,20 @@ const factsCache = {};
 async function loadCountryFacts(code) {
   const el = document.getElementById("am-facts");
   if (!el) return;
-  const k = code.toLowerCase();
+  const k = String(code || "").toLowerCase();
   if (factsCache[k]) { el.innerHTML = factsCache[k]; return; }
-  el.innerHTML = `<div class="fact-pill" style="grid-column:1/-1;text-align:center;color:var(--muted);">Загрузка фактов...</div>`;
-  try {
-    const r = await fetch(`https://restcountries.com/v3.1/alpha/${encodeURIComponent(k)}`);
-    const arr = await r.json();
-    const d = Array.isArray(arr) ? arr[0] : arr;
-    const pop = d.population ? (d.population / 1e6 >= 1 ? (d.population / 1e6).toFixed(1) + " млн" : d.population.toLocaleString("ru-RU")) : "—";
-    const area = d.area ? Math.round(d.area).toLocaleString("ru-RU") + " км²" : "—";
-    const cur = d.currencies ? Object.values(d.currencies).map(x => x.name).slice(0, 1).join("") : "—";
-    const lang = d.languages ? Object.values(d.languages).slice(0, 2).join(", ") : "—";
+  const d = window.COUNTRY_FACTS && window.COUNTRY_FACTS[k];
+  if (d) {
     const html = `
-      <div class="fact-pill"><span>Население</span>${pop}</div>
-      <div class="fact-pill"><span>Площадь</span>${area}</div>
-      <div class="fact-pill"><span>Валюта</span>${cur}</div>
-      <div class="fact-pill"><span>Язык</span>${lang}</div>`;
+      <div class="fact-pill"><span>Население</span>${d.pop || "—"}</div>
+      <div class="fact-pill"><span>Площадь</span>${d.area || "—"}</div>
+      <div class="fact-pill"><span>Валюта</span>${d.cur || "—"}</div>
+      <div class="fact-pill"><span>Язык</span>${d.lang || "—"}</div>`;
     factsCache[k] = html;
     el.innerHTML = html;
-  } catch (e) { el.innerHTML = ""; }
+    return;
+  }
+  el.innerHTML = "";
 }
 
 let atlasMode = "countries";
@@ -7428,7 +7419,7 @@ async function loadAtlasCities() {
     const popTxt = c.pop ? (c.pop >= 1e6 ? (c.pop / 1e6).toFixed(1) + " млн" : c.pop.toLocaleString("ru-RU")) : "—";
     return `<tr style="cursor:pointer" title="Открыть карточку города" onclick="openCityModal('${c.id}')">
       <td>${c.name}${c.isCapital ? `<span class="cap-badge">Столица</span>` : ""}</td>
-      <td><img class="mini-flag" src="https://flagcdn.com/w40/${c.code}.png" alt="">${c.country}</td>
+      <td><img class="mini-flag" src="${localFlagUrl(c.code)}" alt="">${c.country}</td>
       <td>${c.region}</td>
       <td>${popTxt}</td>
       <td><span class="river-status-pill ${cls}">${status}</span></td>
@@ -7659,7 +7650,7 @@ async function loadAtlas() {
   const col = atlasSort.col, dir = atlasSort.asc ? 1 : -1;
   rows.sort((a, b) => String(a[col] || "").localeCompare(String(b[col] || ""), "ru") * dir);
   document.getElementById("atlas-body").innerHTML = rows.map(c =>
-    `<tr style="cursor:pointer" title="Открыть карточку страны" onclick="openCountryModal('${c.code}')"><td><img class="mini-flag" src="https://flagcdn.com/w40/${c.code.toLowerCase()}.png" alt="">${c.name}</td><td>${c.capital}</td><td>${c.region}</td><td style="color:var(--muted)">${c.code.toUpperCase()}</td></tr>`
+    `<tr style="cursor:pointer" title="Открыть карточку страны" onclick="openCountryModal('${c.code}')"><td><img class="mini-flag" src="${localFlagUrl(c.code)}" alt="">${c.name}</td><td>${c.capital}</td><td>${c.region}</td><td style="color:var(--muted)">${c.code.toUpperCase()}</td></tr>`
   ).join("");
 }
 
@@ -7948,7 +7939,7 @@ function renderCitiesDots() {
       if (!cityExplore) return;
       const tip = document.getElementById("city-tooltip");
       const stage = document.getElementById("cities-stage").getBoundingClientRect();
-      document.getElementById("ct-flag").src = `https://flagcdn.com/w40/${d.code}.png`;
+      document.getElementById("ct-flag").src = localFlagUrl(d.code);
       document.getElementById("ct-name").textContent = d.name + (d.isCapital ? " (столица)" : "");
       document.getElementById("ct-sub").textContent = `${d.country} · ${d.region}`;
       tip.style.left = Math.min(stage.width - 220, ev.clientX - stage.left + 16) + "px";
@@ -10490,7 +10481,7 @@ modeGlobes.cities = createModeGlobe({
     const tip = document.getElementById("city-tooltip");
     if (!cityExplore || !d) { if (tip) tip.classList.remove("show"); return; }
     const stage = document.getElementById("cities-stage").getBoundingClientRect();
-    document.getElementById("ct-flag").src = `https://flagcdn.com/w40/${d.code}.png`;
+    document.getElementById("ct-flag").src = localFlagUrl(d.code);
     document.getElementById("ct-name").textContent = d.name + (d.isCapital ? " (столица)" : "");
     document.getElementById("ct-sub").textContent = `${d.country} · ${d.region}`;
     tip.style.left = Math.min(stage.width - 230, clientX - stage.left + 16) + "px";
