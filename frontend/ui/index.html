@@ -1643,6 +1643,20 @@
   .cab-pass-toggle:hover { color: var(--text); background: var(--surface-hover); }
   .cab-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .cab-btn-row > .btn { flex: 1; min-width: 120px; height: 38px; }
+  .cab-nick-row { display: flex; gap: 8px; align-items: center; }
+  .cab-nick-row > input { flex: 1; min-width: 0; }
+  .cab-nick-row > .btn { height: 38px; padding: 0 14px; flex-shrink: 0; }
+  .cab-subpanel {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    padding: 13px 14px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .cab-subpanel.open { display: flex; }
+  .cab-subpanel-title { font-size: 13px; font-weight: 800; color: var(--text); }
   .cab-status {
     display: none;
     padding: 10px 12px;
@@ -2377,7 +2391,7 @@
     }
     .cab-stats-grid { grid-template-columns: repeat(2, 1fr); }
     .cab-btn-row { flex-direction: column; }
-    .cab-btn-row > .btn { width: 100%; height: 42px; }
+    .cab-btn-row > .btn { flex: none; width: 100%; height: 42px; }
     .srs-cab-strip {
       flex-direction: column;
       align-items: stretch;
@@ -3254,6 +3268,15 @@
 
       <div class="cab-decks-strip" id="cab-decks-strip"></div>
 
+      <!-- Nickname Editor (works for both Guest and Firebase account) -->
+      <div class="cab-field">
+        <label for="cab-nickname">Никнейм</label>
+        <div class="cab-nick-row">
+          <input id="cab-nickname" type="text" maxlength="28" autocomplete="nickname" class="text-input" placeholder="Укажите никнейм" onkeydown="if(event.key==='Enter'){event.preventDefault();gmSaveNickname();}" />
+          <button class="btn" id="cab-btn-savenick" onclick="gmSaveNickname()">Сохранить</button>
+        </div>
+      </div>
+
       <!-- Signed-out Auth Form -->
       <div class="cab-form" id="cab-auth-form">
         <div class="cab-field">
@@ -3287,6 +3310,34 @@
         <div class="cab-btn-row">
           <button class="btn btn-primary" id="cab-btn-sync" onclick="gmCloudSyncNow(false)">Синхронизировать сейчас</button>
           <button class="btn" id="cab-btn-signout" onclick="gmCloudSignOut()">Выйти</button>
+        </div>
+        <button class="btn" id="cab-chpass-toggle" style="height:36px;font-size:12.5px;" onclick="toggleCabChangePass()">Сменить пароль</button>
+        <div class="cab-subpanel" id="cab-chpass-box">
+          <div class="cab-subpanel-title">Смена пароля</div>
+          <div class="cab-field">
+            <label for="cab-cur-pass">Текущий пароль</label>
+            <input id="cab-cur-pass" type="password" autocomplete="current-password" class="text-input" placeholder="Введите текущий пароль" onkeydown="if(event.key==='Enter'){event.preventDefault();gmCloudChangePassword();}" />
+          </div>
+          <div class="cab-field">
+            <label for="cab-new-pass">Новый пароль</label>
+            <div class="cab-pass-wrap">
+              <input id="cab-new-pass" type="password" autocomplete="new-password" class="text-input" placeholder="Минимум 6 символов" onkeydown="if(event.key==='Enter'){event.preventDefault();gmCloudChangePassword();}" />
+              <button type="button" class="cab-pass-toggle" onclick="toggleCabNewPassVisibility()" title="Показать новый пароль">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="cab-field">
+            <label for="cab-new-pass2">Повторите новый пароль</label>
+            <input id="cab-new-pass2" type="password" autocomplete="new-password" class="text-input" placeholder="Повторите новый пароль" onkeydown="if(event.key==='Enter'){event.preventDefault();gmCloudChangePassword();}" />
+          </div>
+          <div class="cab-btn-row">
+            <button class="btn btn-primary" id="cab-btn-chpass" onclick="gmCloudChangePassword()">Сохранить пароль</button>
+            <button class="btn" onclick="toggleCabChangePass(false)">Отмена</button>
+          </div>
         </div>
       </div>
     </div>
@@ -10945,11 +10996,16 @@ const gmCloud = {
   refreshToken: "",
   uid: "",
   email: "",
+  displayName: "",
   expiresAt: 0,
   lastSyncAt: 0,
   busy: false,
 };
 let _cabAutoSyncTimer = null;
+
+function gmGetNickname() {
+  return String((gmCloud.displayName || uiPrefs.nickname || "")).trim();
+}
 
 function gmCloudIsLoggedIn() {
   return !!(gmCloud.uid && (gmCloud.idToken || gmCloud.refreshToken));
@@ -10961,6 +11017,7 @@ function gmSaveCloudAuth() {
     refreshToken: gmCloud.refreshToken || "",
     uid: gmCloud.uid || "",
     email: gmCloud.email || "",
+    displayName: gmCloud.displayName || "",
     expiresAt: gmCloud.expiresAt || 0,
     lastSyncAt: gmCloud.lastSyncAt || 0,
   } : null;
@@ -10986,6 +11043,7 @@ function initCabinetAuth() {
     gmCloud.refreshToken = rec.refreshToken || "";
     gmCloud.uid = rec.uid || "";
     gmCloud.email = rec.email || "";
+    gmCloud.displayName = rec.displayName || uiPrefs.nickname || "";
     gmCloud.expiresAt = Number(rec.expiresAt || 0);
     gmCloud.lastSyncAt = Number(rec.lastSyncAt || 0);
   }
@@ -11005,6 +11063,9 @@ function gmTranslateFbError(msg) {
     "TOO_MANY_ATTEMPTS_TRY_LATER": "Слишком много попыток. Попробуйте чуть позже.",
     "MISSING_PASSWORD": "Введите пароль.",
     "MISSING_EMAIL": "Введите email.",
+    "CREDENTIAL_TOO_OLD_LOGIN_AGAIN": "Для смены пароля войдите заново.",
+    "TOKEN_EXPIRED": "Сессия истекла. Войдите снова.",
+    "INVALID_ID_TOKEN": "Сессия устарела. Войдите снова.",
   };
   if (map[m]) return map[m];
   if (m.indexOf("WEAK_PASSWORD") >= 0) return "Пароль должен содержать минимум 6 символов.";
@@ -11061,6 +11122,7 @@ function gmCollectExtraDecks() {
     activity: uiPrefs.activity || {},
     mistakes: uiPrefs.mistakes || {},
     deckLimits: uiPrefs.deckLimits || {},
+    nickname: gmGetNickname(),
   };
 }
 
@@ -11111,6 +11173,13 @@ function gmApplyExtraDecks(extra, replace) {
         uiPrefs.deckLimits[k] = extra.deckLimits[k];
       }
     });
+  }
+  if (typeof extra.nickname === "string" && extra.nickname.trim()) {
+    const remoteNick = extra.nickname.trim().slice(0, 28);
+    if (replace || !gmGetNickname()) {
+      uiPrefs.nickname = remoteNick;
+      if (gmCloudIsLoggedIn()) gmCloud.displayName = remoteNick;
+    }
   }
   persistUiPrefs();
 }
@@ -11324,9 +11393,10 @@ async function gmPushRemoteState(stateObj) {
       data: { stringValue: serialized },
       updatedAt: { integerValue: String(updatedAt) },
       email: { stringValue: gmCloud.email || "" },
+      displayName: { stringValue: gmGetNickname() },
     },
   };
-  const url = gmFirestoreDocUrl() + "?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=email";
+  const url = gmFirestoreDocUrl() + "?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=email&updateMask.fieldPaths=displayName";
   const res = await fetch(url, {
     method: "PATCH",
     headers: {
@@ -11347,11 +11417,12 @@ function setCabStatus(msg, kind) {
   if (!msg) { el.className = "cab-status"; el.textContent = ""; return; }
   el.textContent = msg;
   el.className = "cab-status show" + (kind === "ok" ? " ok" : (kind === "err" ? " err" : ""));
+  try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
 }
 
 function setCabBusy(busy) {
   gmCloud.busy = !!busy;
-  ["cab-btn-signin", "cab-btn-signup", "cab-btn-resetpw", "cab-btn-sync", "cab-btn-signout"].forEach(id => {
+  ["cab-btn-signin", "cab-btn-signup", "cab-btn-resetpw", "cab-btn-sync", "cab-btn-signout", "cab-btn-savenick", "cab-btn-chpass"].forEach(id => {
     const b = document.getElementById(id);
     if (b) b.disabled = !!busy;
   });
@@ -11415,14 +11486,19 @@ function updateCabinetStatsView(st) {
 function updateCabinetBadges() {
   const logged = gmCloudIsLoggedIn();
   const email = gmCloud.email || "";
-  const shortName = email ? email.split("@")[0] : "";
-  const initial = (shortName ? shortName.charAt(0) : "Г").toUpperCase();
+  const nick = gmGetNickname();
+  const shortEmail = email ? email.split("@")[0] : "";
+  const primaryName = nick || (logged ? (email || "Пользователь") : "Локальный профиль (Гость)");
+  const hdrName = nick || (logged ? (shortEmail || "Кабинет") : "Кабинет");
+  const initialSource = nick || shortEmail || "";
+  const initial = (initialSource ? initialSource.charAt(0) : "Г").toUpperCase();
+  const showLetter = !!(nick || logged);
   const userSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
 
   const hdrBtn = document.getElementById("btn-cabinet");
   const hdrLbl = document.getElementById("hdr-cab-lbl");
   if (hdrBtn) hdrBtn.classList.toggle("signed-in", logged);
-  if (hdrLbl) hdrLbl.textContent = logged ? (shortName || "Кабинет") : "Кабинет";
+  if (hdrLbl) hdrLbl.textContent = hdrName;
 
   const mobDot = document.getElementById("mob-cab-dot");
   if (mobDot) mobDot.classList.toggle("show", logged);
@@ -11432,10 +11508,10 @@ function updateCabinetBadges() {
   const mTit = document.getElementById("menu-cab-title");
   const mSub = document.getElementById("menu-cab-sub");
   if (mCard) mCard.classList.toggle("signed-in", logged);
-  if (mAv) mAv.innerHTML = logged ? initial : userSvg;
-  if (mTit) mTit.textContent = logged ? (email || "Кабинет") : "Личный кабинет";
+  if (mAv) mAv.innerHTML = showLetter ? initial : userSvg;
+  if (mTit) mTit.textContent = nick || (logged ? (email || "Кабинет") : "Личный кабинет");
   if (mSub) mSub.textContent = logged
-    ? ("Облако Firebase · " + (gmCloud.lastSyncAt ? formatSyncTime(gmCloud.lastSyncAt) : "подключено"))
+    ? ((nick && email ? (email + " · ") : "Облако Firebase · ") + (gmCloud.lastSyncAt ? formatSyncTime(gmCloud.lastSyncAt) : "подключено"))
     : "Войти и синхронизировать прогресс";
 
   const sAv = document.getElementById("srs-cab-avatar");
@@ -11443,10 +11519,10 @@ function updateCabinetBadges() {
   const sSub = document.getElementById("srs-cab-sub");
   const sSyncBtn = document.getElementById("srs-cab-sync-btn");
   const sOpenBtn = document.getElementById("srs-cab-open-btn");
-  if (sAv) sAv.innerHTML = logged ? initial : userSvg;
-  if (sTit) sTit.textContent = logged ? email : "Локальный профиль (Гость)";
+  if (sAv) sAv.innerHTML = showLetter ? initial : userSvg;
+  if (sTit) sTit.textContent = primaryName;
   if (sSub) sSub.textContent = logged
-    ? ("Облако Firebase подключено · Синхронизация: " + formatSyncTime(gmCloud.lastSyncAt))
+    ? ((nick && email ? (email + " · ") : "Облако Firebase · ") + "Синхронизация: " + formatSyncTime(gmCloud.lastSyncAt))
     : "Войдите в кабинет для облачной синхронизации между устройствами";
   if (sSyncBtn) sSyncBtn.style.display = logged ? "inline-flex" : "none";
   if (sOpenBtn) sOpenBtn.textContent = logged ? "Кабинет" : "Открыть кабинет";
@@ -11458,9 +11534,9 @@ function updateCabinetBadges() {
   const formEl = document.getElementById("cab-auth-form");
   const signedEl = document.getElementById("cab-signed-actions");
   if (hAv) hAv.textContent = initial;
-  if (hName) hName.textContent = logged ? (email || "Пользователь") : "Локальный профиль (Гость)";
+  if (hName) hName.textContent = primaryName;
   if (hSub) hSub.textContent = logged
-    ? ("Последняя синхронизация: " + formatSyncTime(gmCloud.lastSyncAt))
+    ? ((nick && email ? (email + " · ") : "") + "Синхронизация: " + formatSyncTime(gmCloud.lastSyncAt))
     : "Прогресс хранится только на этом устройстве";
   if (hBadge) {
     hBadge.textContent = logged ? "Firebase Cloud · В сети" : "Локальное хранение";
@@ -11468,6 +11544,9 @@ function updateCabinetBadges() {
   }
   if (formEl) formEl.style.display = logged ? "none" : "flex";
   if (signedEl) signedEl.style.display = logged ? "flex" : "none";
+
+  const nickInp = document.getElementById("cab-nickname");
+  if (nickInp && document.activeElement !== nickInp) nickInp.value = nick;
 }
 
 function setCabinetTab(idx) {
@@ -11479,6 +11558,7 @@ function setCabinetTab(idx) {
     if (p) p.classList.toggle("active", i === t);
   });
   toggleCabResetConfirm(false);
+  toggleCabChangePass(false);
   setCabStatus("", "");
 }
 
@@ -11500,12 +11580,116 @@ function closeCabinetModal() {
   const el = document.getElementById("cabinet-modal");
   if (el) el.classList.remove("open");
   toggleCabResetConfirm(false);
+  toggleCabChangePass(false);
 }
 
 function toggleCabPassVisibility() {
   const inp = document.getElementById("cab-pass");
   if (!inp) return;
   inp.type = inp.type === "password" ? "text" : "password";
+}
+
+function toggleCabNewPassVisibility() {
+  const inp = document.getElementById("cab-new-pass");
+  const inp2 = document.getElementById("cab-new-pass2");
+  if (!inp) return;
+  const next = inp.type === "password" ? "text" : "password";
+  inp.type = next;
+  if (inp2) inp2.type = next;
+}
+
+function toggleCabChangePass(force) {
+  const box = document.getElementById("cab-chpass-box");
+  const btn = document.getElementById("cab-chpass-toggle");
+  if (!box) return;
+  const next = typeof force === "boolean" ? force : !box.classList.contains("open");
+  box.classList.toggle("open", next);
+  if (btn) btn.style.display = next ? "none" : "inline-flex";
+  if (next) {
+    try { box.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
+  } else {
+    ["cab-cur-pass", "cab-new-pass", "cab-new-pass2"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.value = ""; el.type = "password"; }
+    });
+  }
+}
+
+async function gmPushDisplayNameToFirebase(nick) {
+  const token = await gmCloudEnsureToken();
+  const url = "https://identitytoolkit.googleapis.com/v1/accounts:update?key=" + GM_FB_API_KEY;
+  const body = nick
+    ? { idToken: token, displayName: nick, returnSecureToken: false }
+    : { idToken: token, deleteAttribute: ["DISPLAY_NAME"], returnSecureToken: false };
+  await gmFbJsonPost(url, body);
+}
+
+async function gmSaveNickname() {
+  if (gmCloud.busy) return;
+  const inp = document.getElementById("cab-nickname");
+  const nick = ((inp ? inp.value : "") || "").trim().slice(0, 28);
+  if (inp) inp.value = nick;
+  uiPrefs.nickname = nick;
+  persistUiPrefs();
+  if (!gmCloudIsLoggedIn()) {
+    updateCabinetBadges();
+    setCabStatus(nick ? ("Никнейм «" + nick + "» сохранён.") : "Никнейм очищен.", "ok");
+    return;
+  }
+  setCabBusy(true);
+  setCabStatus("Сохранение никнейма...", "info");
+  try {
+    await gmPushDisplayNameToFirebase(nick);
+    gmCloud.displayName = nick;
+    gmSaveCloudAuth();
+    updateCabinetBadges();
+    scheduleAutoCloudSync();
+    setCabStatus(nick ? ("Никнейм «" + nick + "» сохранён в аккаунте.") : "Никнейм очищен.", "ok");
+  } catch (ex) {
+    setCabStatus(ex.message || "Не удалось сохранить никнейм.", "err");
+  } finally {
+    setCabBusy(false);
+  }
+}
+
+async function gmCloudChangePassword() {
+  if (gmCloud.busy) return;
+  if (!gmCloudIsLoggedIn() || !gmCloud.email) {
+    setCabStatus("Сначала войдите в аккаунт.", "err");
+    return;
+  }
+  const curPass = (document.getElementById("cab-cur-pass").value || "");
+  const newPass = (document.getElementById("cab-new-pass").value || "");
+  const newPass2 = (document.getElementById("cab-new-pass2").value || "");
+  if (!curPass) { setCabStatus("Введите текущий пароль.", "err"); return; }
+  if (newPass.length < 6) { setCabStatus("Новый пароль должен содержать минимум 6 символов.", "err"); return; }
+  if (newPass !== newPass2) { setCabStatus("Новые пароли не совпадают.", "err"); return; }
+  if (newPass === curPass) { setCabStatus("Новый пароль должен отличаться от текущего.", "err"); return; }
+
+  setCabBusy(true);
+  setCabStatus("Проверка текущего пароля и обновление...", "info");
+  try {
+    const signUrl = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + GM_FB_API_KEY;
+    let reauth;
+    try {
+      reauth = await gmFbJsonPost(signUrl, { email: gmCloud.email, password: curPass, returnSecureToken: true });
+    } catch (_) {
+      throw new Error("Неверный текущий пароль.");
+    }
+    const freshToken = reauth.idToken;
+    const updUrl = "https://identitytoolkit.googleapis.com/v1/accounts:update?key=" + GM_FB_API_KEY;
+    const upd = await gmFbJsonPost(updUrl, { idToken: freshToken, password: newPass, returnSecureToken: true });
+    gmCloud.idToken = upd.idToken || freshToken;
+    gmCloud.refreshToken = upd.refreshToken || reauth.refreshToken || gmCloud.refreshToken;
+    gmCloud.expiresAt = Date.now() + (Number(upd.expiresIn || 3600) * 1000);
+    gmSaveCloudAuth();
+    toggleCabChangePass(false);
+    setCabStatus("Пароль успешно изменён.", "ok");
+  } catch (ex) {
+    setCabStatus(ex.message || "Не удалось изменить пароль.", "err");
+  } finally {
+    setCabBusy(false);
+  }
 }
 
 function toggleCabResetConfirm(show) {
@@ -11530,6 +11714,18 @@ async function gmCloudSignIn() {
     gmCloud.uid = res.localId || "";
     gmCloud.email = res.email || email;
     gmCloud.expiresAt = Date.now() + (Number(res.expiresIn || 3600) * 1000);
+    const typedNick = ((document.getElementById("cab-nickname") && document.getElementById("cab-nickname").value) || "").trim().slice(0, 28);
+    if (res.displayName && String(res.displayName).trim()) {
+      gmCloud.displayName = String(res.displayName).trim().slice(0, 28);
+      uiPrefs.nickname = gmCloud.displayName;
+    } else if (typedNick || uiPrefs.nickname) {
+      const nickToPush = typedNick || String(uiPrefs.nickname || "").trim().slice(0, 28);
+      gmCloud.displayName = nickToPush;
+      uiPrefs.nickname = nickToPush;
+      try { await gmPushDisplayNameToFirebase(nickToPush); } catch (_) {}
+    } else {
+      gmCloud.displayName = "";
+    }
     gmSaveCloudAuth();
     updateCabinetBadges();
     await gmCloudSyncNow(false);
@@ -11555,6 +11751,14 @@ async function gmCloudSignUp() {
     gmCloud.uid = res.localId || "";
     gmCloud.email = res.email || email;
     gmCloud.expiresAt = Date.now() + (Number(res.expiresIn || 3600) * 1000);
+    const typedNick = ((document.getElementById("cab-nickname") && document.getElementById("cab-nickname").value) || uiPrefs.nickname || "").trim().slice(0, 28);
+    if (typedNick) {
+      gmCloud.displayName = typedNick;
+      uiPrefs.nickname = typedNick;
+      try { await gmPushDisplayNameToFirebase(typedNick); } catch (_) {}
+    } else {
+      gmCloud.displayName = "";
+    }
     gmSaveCloudAuth();
     updateCabinetBadges();
     await gmCloudSyncNow(false);
@@ -11615,12 +11819,17 @@ async function gmCloudSyncNow(silent) {
 }
 
 function gmCloudSignOut() {
+  if (gmCloud.displayName && uiPrefs.nickname === gmCloud.displayName) {
+    uiPrefs.nickname = "";
+  }
   gmCloud.idToken = "";
   gmCloud.refreshToken = "";
   gmCloud.uid = "";
   gmCloud.email = "";
+  gmCloud.displayName = "";
   gmCloud.expiresAt = 0;
   gmCloud.lastSyncAt = 0;
+  toggleCabChangePass(false);
   gmSaveCloudAuth();
   updateCabinetBadges();
   setCabStatus("Вы вышли из аккаунта. Локальный прогресс сохранён на устройстве.", "info");
