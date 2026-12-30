@@ -312,7 +312,9 @@ public:
         }
         if (patch.has("inputMode") && patch.get("inputMode").isString()) {
             std::string im = patch.get("inputMode").asString();
-            if (im == "choice" || im == "type") settings_.inputMode = im;
+            if (im == "choice" || im == "type" || im == "typing") {
+                settings_.inputMode = (im == "type") ? "typing" : im;
+            }
         }
         if (patch.has("dailyNewLimit") && patch.get("dailyNewLimit").isNumber()) {
             int lim = patch.get("dailyNewLimit").asInt(20);
@@ -368,7 +370,7 @@ public:
         for (const auto& sd : cross.startedDecks) crossArr.push_back(deckSingular(sd));
         res["otherDecks"] = crossArr;
 
-        if ((d == "capital" || d == "flag") && settings_.inputMode == "choice") {
+        if (d == "capital" || d == "flag") {
             std::vector<const Country*> others;
             others.reserve(countries_.size());
             for (const auto& c : countries_) {
@@ -451,6 +453,8 @@ public:
             res["usedHint"] = usedHint;
         } else {
             // Preview intervals for buttons 1..4 on Capital & Flag
+            updatedAt_ = nowMs();
+            saveProgressToDiskLocked();
             Json previews = Json::object();
             previews["1"] = computeSM2(prev, 1).label;
             previews["2"] = computeSM2(prev, 2).label;
@@ -497,24 +501,52 @@ public:
         int cNew = 0, cLearn = 0, cDue = 0, cMaster = 0;
         for (const auto& kv : cards_) {
             const Card& c = kv.second;
-            if (c.state == "new") cNew++;
-            else if (c.state == "learning") cLearn++;
-            else if (c.state == "review") {
+            bool isMastered = (c.state == "review" || c.reps >= 2);
+            bool isNew = (c.state == "new" && c.reps == 0);
+            if (isNew) cNew++;
+            else if (isMastered) {
+                cMaster++;
                 if (c.due <= now) cDue++;
-                if (c.interval >= 21) cMaster++;
+            } else {
+                cLearn++;
             }
         }
         int acc = totalReviews_ > 0 ? static_cast<int>(std::llround((totalCorrect_ * 100.0) / totalReviews_)) : 0;
 
         Json res = Json::object();
-        res["totalCards"] = static_cast<int>(cards_.size());
+        int totalCardsCount = static_cast<int>(cards_.size());
+        res["total"] = totalCardsCount;
+        res["totalCards"] = totalCardsCount;
         res["mastered"] = cMaster;
+        res["learning"] = cLearn;
+        res["due"] = cDue + cLearn;
         res["dueToday"] = cDue + cLearn;
         res["newCards"] = cNew;
         res["accuracy"] = acc;
         res["streak"] = streak_;
         res["totalReviews"] = totalReviews_;
         res["totalCorrect"] = totalCorrect_;
+
+        // Region progress breakdown (per-card across all 3 country decks)
+        Json regions = Json::object();
+        for (const auto& c : countries_) {
+            const std::string reg = c.region.empty() ? "Другое" : c.region;
+            if (!regions.has(reg)) {
+                Json r = Json::object();
+                r["total"] = 0;
+                r["mastered"] = 0;
+                regions[reg] = r;
+            }
+            int tot = regions[reg].get("total").asInt(0) + static_cast<int>(DECKS.size());
+            int mast = regions[reg].get("mastered").asInt(0);
+            for (const auto& d : DECKS) {
+                const Card& card = cards_.at(d + ":" + c.code);
+                if (card.state == "review" || card.reps >= 2) mast++;
+            }
+            regions[reg]["total"] = tot;
+            regions[reg]["mastered"] = mast;
+        }
+        res["regions"] = regions;
 
         // 7-day forecast
         Json forecast = Json::array();
@@ -548,11 +580,14 @@ public:
             int n = 0, l = 0, due = 0, m = 0;
             for (const auto& c : countries_) {
                 const Card& card = cards_.at(deck + ":" + c.code);
-                if (card.state == "new") n++;
-                else if (card.state == "learning") l++;
-                else {
+                bool isMastered = (card.state == "review" || card.reps >= 2);
+                bool isNew = (card.state == "new" && card.reps == 0);
+                if (isNew) n++;
+                else if (isMastered) {
+                    m++;
                     if (card.due <= now) due++;
-                    if (card.interval >= 21) m++;
+                } else {
+                    l++;
                 }
             }
             Json row = Json::object();
@@ -584,11 +619,17 @@ public:
             Json srs = Json::object();
             for (const auto& d : DECKS) {
                 const Card& card = cards_.at(d + ":" + c.code);
+                bool isMastered = (card.state == "review" || card.reps >= 2);
+                bool isNew = (card.state == "new" && card.reps == 0);
+                std::string uiState = isNew ? "new" : (isMastered ? "mastered" : "learning");
                 Json sc = Json::object();
                 sc["state"] = card.state;
+                sc["reps"] = card.reps;
                 sc["interval"] = card.interval;
-                sc["status"] = (card.state == "new") ? "new" : (card.interval >= 21 ? "master" : "learn");
+                sc["status"] = isNew ? "new" : (isMastered ? "master" : "learn");
                 srs[d] = sc;
+                item[d + "State"] = uiState;
+                item[d + "Reps"] = card.reps;
             }
             item["srs"] = srs;
             arr.push_back(item);
@@ -605,7 +646,6 @@ public:
         std::lock_guard<std::mutex> lock(mtx_);
         loadFromJsonLocked(incoming);
         if (!uid.empty()) ownerUid_ = uid;
-        resetAt_ = std::max(resetAt_, nowMs());
         updatedAt_ = nowMs();
         saveProgressToDiskLocked();
         Json res = Json::object();
@@ -933,7 +973,9 @@ private:
             for (const auto& d : DECKS) settings_.deckLimits[d] = settings_.dailyNewLimit;
         }
         std::string im = s.get("inputMode").asString("choice");
-        if (im == "choice" || im == "type") settings_.inputMode = im;
+        if (im == "choice" || im == "type" || im == "typing") {
+            settings_.inputMode = (im == "type") ? "typing" : im;
+        }
         std::string sm = s.get("sessionMode").asString("srs");
         if (sm == "srs" || sm == "free" || sm == "mistakes") settings_.sessionMode = sm;
         std::string reg = s.get("region").asString("ALL");

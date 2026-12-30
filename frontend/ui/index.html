@@ -806,6 +806,30 @@
   .srs-2, .s2 { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
   .srs-3, .s3 { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
   .srs-4, .s4 { background: var(--emerald-bg); color: var(--emerald); border-color: var(--emerald-bd); }
+  .quiz-done-box {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    padding: 26px 18px 20px;
+  }
+  .quiz-done-box.show { display: flex; }
+  .quiz-done-ico {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--emerald-bg);
+    color: var(--emerald);
+    border: 1px solid var(--emerald-bd);
+  }
+  .quiz-done-title { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+  .quiz-done-desc { font-size: 13.5px; line-height: 1.5; color: var(--muted); max-width: 440px; }
+  .quiz-done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+  .map-done-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: 10px; }
   .nature-fb-box {
     display: none;
     padding: 9px 13px;
@@ -2868,10 +2892,18 @@
           <span class="badge-region" id="q-region">—</span>
           <span class="badge-srs" id="q-srs">Новая карточка</span>
         </div>
-        <div class="flag-wrap">
+        <div class="flag-wrap" id="q-flag-wrap">
           <img id="q-flag" class="flag-img" alt="" />
         </div>
         <div class="quiz-prompt" id="q-prompt">—</div>
+        <div class="quiz-done-box" id="quiz-done-box">
+          <div class="quiz-done-ico" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </div>
+          <div class="quiz-done-title" id="quiz-done-title">На сегодня все карточки пройдены</div>
+          <div class="quiz-done-desc" id="quiz-done-desc"></div>
+          <div class="quiz-done-actions" id="quiz-done-actions"></div>
+        </div>
         <div class="choices-grid" id="choices-grid"></div>
         <div class="typing-row" id="typing-row">
           <input id="typing-input" class="text-input" placeholder="Введите ответ и нажмите Enter..." />
@@ -2883,7 +2915,7 @@
               <div class="fb-title" id="fb-title"></div>
               <div class="fb-detail" id="fb-detail"></div>
             </div>
-            <button class="btn btn-primary" onclick="loadQuizQuestion()">Дальше</button>
+            <button class="btn btn-primary" onclick="nextQuizQuestion()">Дальше</button>
           </div>
           <div class="srs-grid" id="quiz-srs-grid">
             <button class="srs-btn srs-1" onclick="rateQuiz(1)">1 · Снова</button>
@@ -3030,7 +3062,7 @@
           <button class="srs-btn s3" onclick="rateCity(3)">Хорошо</button>
           <button class="srs-btn s4" onclick="rateCity(4)">Легко</button>
         </div>
-        <button class="btn btn-primary" onclick="loadCityQuestion()">Дальше</button>
+        <button class="btn btn-primary" onclick="nextCityQuestion()">Дальше</button>
       </div>
     </div>
   </section>
@@ -3090,7 +3122,7 @@
           <button class="srs-btn s3" onclick="rateRiver(3)">Хорошо</button>
           <button class="srs-btn s4" onclick="rateRiver(4)">Легко</button>
         </div>
-        <button class="btn btn-primary" onclick="loadRiverQuestion()">Дальше</button>
+        <button class="btn btn-primary" onclick="nextRiverQuestion()">Дальше</button>
       </div>
     </div>
   </section>
@@ -3166,7 +3198,7 @@
           <button class="srs-btn s3" onclick="rateSea(3)">Хорошо</button>
           <button class="srs-btn s4" onclick="rateSea(4)">Легко</button>
         </div>
-        <button class="btn btn-primary" onclick="loadSeaQuestion()">Дальше</button>
+        <button class="btn btn-primary" onclick="nextSeaQuestion()">Дальше</button>
       </div>
     </div>
   </section>
@@ -3238,7 +3270,7 @@
           <button class="srs-btn s3" onclick="rateMnt(3)">Хорошо</button>
           <button class="srs-btn s4" onclick="rateMnt(4)">Легко</button>
         </div>
-        <button class="btn btn-primary" onclick="loadMntQuestion()">Дальше</button>
+        <button class="btn btn-primary" onclick="nextMntQuestion()">Дальше</button>
       </div>
     </div>
   </section>
@@ -3712,7 +3744,8 @@ if (window.qt && window.qt.webChannelTransport) {
   }
 }
 function localFlagUrl(code) {
-  return "flags/" + String(code || "").toLowerCase() + ".png";
+  const c = String(code || "").trim().toLowerCase();
+  return c ? ("flags/" + c + ".png") : "";
 }
 function flattenNested(arr) {
   const out = [];
@@ -4612,6 +4645,19 @@ async function setDailyLimit(lim) {
     }
   });
   refreshTelemetry();
+  if ((state.tab === "capital" || state.tab === "flag") && (!state.answered || (state.quizQ && state.quizQ.done))) {
+    await loadQuizQuestion();
+  } else if (state.tab === "map" && (!state.mapAnswered || (state.mapQ && state.mapQ.done))) {
+    await loadMapQuestion();
+  }
+}
+async function bumpDailyLimitToday(deck, delta = 20) {
+  ensureDeckLimits();
+  const d = deck || activeLimitDeck || state.tab || "capital";
+  const cur = getDeckLimit(d);
+  const nextLim = cur === 0 ? 0 : Math.min(999, cur + Math.max(1, delta));
+  activeLimitDeck = d;
+  await setDailyLimit(nextLim);
 }
 function setTheme(key) {
   playTap(620);
@@ -4660,7 +4706,7 @@ const REGIONS = [
 ];
 let state = {
   tab: "capital", region: "ALL", sessionMode: "srs", inputMode: "choice",
-  countries: [], quizQ: null, answered: false,
+  countries: [], quizQ: null, answered: false, quizRated: false, lastQuizOk: false, quizRecQuality: 3,
   mapQ: null, mapAnswered: false, mapUsedHint: false, mapBuilt: false
 };
 
@@ -4678,6 +4724,7 @@ const offlineDB = {
   resetAt: 0,
   updatedAt: 0,
   lastStudyDay: "",
+  lastCountryCode: "",
 };
 
 function saveOfflineDB() {
@@ -4743,34 +4790,157 @@ async function ensureOfflineLoaded() {
 
 function getCard(deck, code) {
   const key = deck + ":" + code;
-  return offlineDB.cards[key] || { reps: 0, interval: 0, ef: 2.5, dueAt: 0 };
+  const raw = offlineDB.cards[key];
+  if (!raw) return { state: "new", reps: 0, interval: 0, ef: 2.5, ease: 2.5, lapses: 0, dueAt: 0, due: 0, lastReview: 0 };
+  const reps = Number(raw.reps || 0);
+  const due = Number(raw.due != null ? raw.due : (raw.dueAt || 0));
+  const ease = Number(raw.ease != null ? raw.ease : (raw.ef || 2.5));
+  const st = raw.state || (reps >= 2 ? "review" : (reps > 0 ? "learning" : "new"));
+  return {
+    state: st,
+    reps,
+    interval: Number(raw.interval || 0),
+    ef: ease,
+    ease,
+    lapses: Number(raw.lapses || 0),
+    dueAt: due,
+    due,
+    lastReview: Number(raw.lastReview || 0),
+  };
+}
+
+function isOfflineCardMastered(card) {
+  return !!(card && (card.state === "review" || Number(card.reps || 0) >= 2));
+}
+function isOfflineCardNew(card) {
+  return !card || (card.state === "new" && Number(card.reps || 0) === 0);
+}
+function getOfflineCardUiState(card) {
+  if (isOfflineCardNew(card)) return "new";
+  return isOfflineCardMastered(card) ? "mastered" : "learning";
+}
+
+function computeOfflineSM2(prev, quality, nowTs) {
+  const now = nowTs || Date.now();
+  const DAY_MS = 86400000;
+  const MIN_MS = 60000;
+  let st = (prev && prev.state) || (Number(prev && prev.reps || 0) >= 2 ? "review" : (Number(prev && prev.reps || 0) > 0 ? "learning" : "new"));
+  let reps = Number(prev && prev.reps || 0);
+  let interval = Number(prev && prev.interval || 0);
+  let ease = Number((prev && (prev.ease != null ? prev.ease : prev.ef)) || 2.5);
+  let lapses = Number(prev && prev.lapses || 0);
+  let nextDue = now;
+  let label = "";
+
+  if (quality <= 1) {
+    lapses += (st === "review" ? 1 : 0);
+    reps = 0;
+    interval = 0;
+    ease = Math.max(1.3, ease - 0.2);
+    st = "learning";
+    nextDue = now + 1 * MIN_MS;
+    label = "1 мин";
+  } else if (st === "new" || st === "learning") {
+    if (quality === 2) {
+      st = "learning";
+      nextDue = now + 6 * MIN_MS;
+      label = "6 мин";
+    } else if (quality === 3) {
+      if (reps === 0) {
+        reps = 1;
+        st = "learning";
+        nextDue = now + 10 * MIN_MS;
+        label = "10 мин";
+      } else {
+        reps = 2;
+        st = "review";
+        interval = 1;
+        nextDue = now + 1 * DAY_MS;
+        label = "1 дн";
+      }
+    } else {
+      reps = Math.max(2, reps + 1);
+      st = "review";
+      interval = 4;
+      ease = Math.min(3.0, ease + 0.15);
+      nextDue = now + 4 * DAY_MS;
+      label = "4 дн";
+    }
+  } else {
+    if (quality === 2) {
+      interval = Math.max(1, Math.round(interval * 1.2));
+      ease = Math.max(1.3, ease - 0.15);
+    } else if (quality === 3) {
+      interval = interval < 1 ? 1 : (reps === 1 ? 6 : Math.round(interval * ease));
+    } else {
+      interval = Math.max(4, Math.round(interval * ease * 1.3));
+      ease = Math.min(3.0, ease + 0.15);
+    }
+    reps += 1;
+    st = "review";
+    nextDue = now + interval * DAY_MS;
+    label = interval >= 30 ? ((interval / 30).toFixed(1) + " мес") : (interval + " дн");
+  }
+  ease = Math.round(ease * 100) / 100;
+  return {
+    card: { state: st, reps, interval, ef: ease, ease, lapses, dueAt: nextDue, due: nextDue, lastReview: now },
+    label,
+  };
+}
+
+function normalizeOfflineText(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/['"`«»’‘–—\-]/g, " ")
+    .replace(/[^а-яa-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function buildOfflineState() {
   const now = Date.now();
+  const DAY_MS = 86400000;
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const t0 = startOfToday.getTime();
   const decks = ["capital", "flag", "map"];
-  let due = 0, mastered = 0, learning = 0, newCards = 0;
+  let revDue = 0, mastered = 0, learning = 0, newCards = 0;
   const totalCards = offlineDB.countries.length * decks.length;
   const regions = {};
-  const forecast = Array.from({ length: 7 }, (_, i) => ({ day: i, count: 0 }));
+  const dayNames = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+  const forecast = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(t0 + i * DAY_MS);
+    return { day: i, label: i === 0 ? "Сегодня" : dayNames[d.getDay()], count: 0 };
+  });
   offlineDB.countries.forEach(c => {
     const reg = c.region || "Другое";
     if (!regions[reg]) regions[reg] = { total: 0, mastered: 0 };
-    regions[reg].total += 1;
-    let cMastered = 0;
+    regions[reg].total += decks.length;
     decks.forEach(d => {
       const card = getCard(d, c.code);
-      if (card.reps === 0) newCards++;
-      else if (card.reps >= 2) { mastered++; cMastered++; }
-      else learning++;
-      if (card.reps > 0 && card.dueAt <= now) due++;
-      if (card.reps > 0 && card.dueAt > now) {
-        const daysAhead = Math.floor((card.dueAt - now) / 86400000);
-        if (daysAhead >= 0 && daysAhead < 7) forecast[daysAhead].count++;
+      if (isOfflineCardNew(card)) {
+        newCards++;
+      } else if (isOfflineCardMastered(card)) {
+        mastered++;
+        regions[reg].mastered += 1;
+        if (card.dueAt <= now) revDue++;
+      } else {
+        learning++;
+      }
+      if (!isOfflineCardNew(card)) {
+        for (let i = 0; i < 7; i++) {
+          const dStart = t0 + i * DAY_MS;
+          const dEnd = dStart + DAY_MS;
+          if (i === 0 ? (card.dueAt <= dEnd) : (card.dueAt > dStart && card.dueAt <= dEnd)) {
+            forecast[i].count++;
+            break;
+          }
+        }
       }
     });
-    if (cMastered >= 2) regions[reg].mastered += 1;
   });
+  const dueTotal = revDue + learning;
   return {
     settings: offlineDB.settings,
     stats: {
@@ -4779,7 +4949,8 @@ function buildOfflineState() {
       newCards,
       learning,
       mastered,
-      due,
+      due: dueTotal,
+      dueToday: dueTotal,
       streak: offlineDB.streak,
       accuracy: offlineDB.totalAnswered ? Math.round((offlineDB.totalCorrect / offlineDB.totalAnswered) * 100) : 0,
       regions,
@@ -4794,36 +4965,82 @@ async function offlineGet(path) {
   if (path.startsWith("/api/stats")) return buildOfflineState().stats;
   if (path.startsWith("/api/countries")) {
     const m = path.match(/region=([^&]+)/);
+    const qm = path.match(/[?&]q=([^&]+)/);
     const reg = m ? decodeURIComponent(m[1]) : "ALL";
-    const list = reg === "ALL" ? offlineDB.countries : offlineDB.countries.filter(c => c.region === reg);
-    return list.map(c => ({
-      ...c,
-      capitalReps: getCard("capital", c.code).reps,
-      flagReps: getCard("flag", c.code).reps,
-      mapReps: getCard("map", c.code).reps,
-    }));
+    const normQ = qm ? normalizeOfflineText(decodeURIComponent(qm[1])) : "";
+    let list = reg === "ALL" ? offlineDB.countries : offlineDB.countries.filter(c => c.region === reg);
+    if (normQ) {
+      list = list.filter(c =>
+        normalizeOfflineText(c.name).includes(normQ) ||
+        normalizeOfflineText(c.capital).includes(normQ) ||
+        normalizeOfflineText(c.region).includes(normQ)
+      );
+    }
+    return list.map(c => {
+      const cap = getCard("capital", c.code);
+      const flg = getCard("flag", c.code);
+      const mp = getCard("map", c.code);
+      return {
+        ...c,
+        capitalReps: cap.reps,
+        flagReps: flg.reps,
+        mapReps: mp.reps,
+        capitalState: getOfflineCardUiState(cap),
+        flagState: getOfflineCardUiState(flg),
+        mapState: getOfflineCardUiState(mp),
+      };
+    });
   }
   if (path.startsWith("/api/question")) {
     const m = path.match(/deck=([^&]+)/);
     const deck = m ? decodeURIComponent(m[1]) : "capital";
     const reg = offlineDB.settings.region || "ALL";
     const pool = reg === "ALL" ? offlineDB.countries : offlineDB.countries.filter(c => c.region === reg);
-    if (!pool.length) return { country: {}, choices: [], card: { reps: 0 } };
+    if (!pool.length) return { done: true, country: null, choices: [], card: null, counts: { newAvail: 0, newTotal: 0, learn: 0, due: 0 } };
     const now = Date.now();
-    const duePool = pool.filter(c => { const k = getCard(deck, c.code); return k.reps > 0 && k.dueAt <= now; });
-    const startedPool = pool.filter(c => getCard(deck, c.code).reps > 0);
+    const avoid = offlineDB.lastCountryCode || "";
+    const pickAvoid = (arr) => {
+      const filtered = avoid ? arr.filter(x => x.code !== avoid) : arr;
+      const src = filtered.length ? filtered : arr;
+      return src[Math.floor(Math.random() * src.length)];
+    };
+    const newPool = pool.filter(c => isOfflineCardNew(getCard(deck, c.code)));
+    const learnPool = pool.filter(c => getOfflineCardUiState(getCard(deck, c.code)) === "learning");
+    const learnDue = learnPool.filter(c => getCard(deck, c.code).dueAt <= now);
+    const revDue = pool.filter(c => {
+      const k = getCard(deck, c.code);
+      return isOfflineCardMastered(k) && k.dueAt <= now;
+    });
     const deckLim = getDeckLimit(deck);
-    const allowNew = deckLim === 0 || getDeckDailyUsed(deck) < deckLim;
-    const pickFrom = (offlineDB.settings.sessionMode === "srs" && duePool.length)
-      ? duePool
-      : ((!allowNew && startedPool.length) ? startedPool : pool);
-    const target = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+    const remNew = deckLim === 0 ? newPool.length : Math.max(0, deckLim - getDeckDailyUsed(deck));
+    const counts = { newAvail: Math.min(newPool.length, remNew), newTotal: newPool.length, learn: learnPool.length, due: revDue.length };
+
+    let target = null;
+    if (offlineDB.settings.sessionMode === "free") {
+      target = pickAvoid(pool);
+    } else if (learnDue.length) {
+      learnDue.sort((a, b) => getCard(deck, a.code).dueAt - getCard(deck, b.code).dueAt);
+      target = (avoid && learnDue.find(x => x.code !== avoid)) || learnDue[0];
+    } else if (revDue.length) {
+      revDue.sort((a, b) => getCard(deck, a.code).dueAt - getCard(deck, b.code).dueAt);
+      target = (avoid && revDue.find(x => x.code !== avoid)) || revDue[0];
+    } else if (remNew > 0 && newPool.length) {
+      target = pickAvoid(newPool);
+    } else if (learnPool.length) {
+      learnPool.sort((a, b) => getCard(deck, a.code).dueAt - getCard(deck, b.code).dueAt);
+      target = (avoid && learnPool.find(x => x.code !== avoid)) || learnPool[0];
+    }
+
+    if (!target) {
+      return { done: true, deck, country: null, choices: [], card: null, counts, streak: offlineDB.streak };
+    }
+
     const others = offlineDB.countries.filter(c => c.code !== target.code).sort(() => Math.random() - 0.5).slice(0, 3);
     const choices = [target, ...others].sort(() => Math.random() - 0.5).map(c => ({
       code: c.code,
       label: deck === "capital" ? c.capital : c.name,
     }));
-    return { country: target, choices, card: getCard(deck, target.code) };
+    return { done: false, deck, country: target, choices, card: getCard(deck, target.code), counts, streak: offlineDB.streak };
   }
   return {};
 }
@@ -4837,43 +5054,64 @@ async function offlinePost(path, body) {
     return { ok: true, settings: offlineDB.settings };
   }
   if (path === "/api/answer") {
-    const c = offlineDB.countries.find(x => x.code === b.countryCode) || {};
+    const c = offlineDB.countries.find(x => x.code === b.countryCode);
+    if (!c) return { error: "Unknown countryCode", isOk: false, correct: false };
     let ok = false;
-    if (b.clickedCode) ok = b.clickedCode === c.code;
-    else if (b.typedText) {
-      const norm = s => (s || "").toLowerCase().replace(/ё/g, "е").replace(/[^а-яa-z0-9]/g, "");
-      const targetTxt = b.deck === "capital" ? c.capital : c.name;
-      ok = norm(b.typedText) === norm(targetTxt);
+    if (b.giveUp) {
+      ok = false;
+    } else if (b.clickedCode) {
+      ok = b.clickedCode === c.code;
+    } else if (b.typedText) {
+      const normIn = normalizeOfflineText(b.typedText);
+      const targets = b.deck === "capital"
+        ? [c.capital, ...(Array.isArray(c.altCapitals) ? c.altCapitals : [])]
+        : [c.name, ...(Array.isArray(c.altNames) ? c.altNames : [])];
+      ok = !!normIn && targets.some(t => normalizeOfflineText(t) === normIn);
     }
     offlineDB.totalAnswered++;
     if (ok) { offlineDB.totalCorrect++; offlineDB.streak++; }
     else { offlineDB.streak = 0; }
+    offlineDB.lastStudyDay = todayIso();
+
+    const deckName = b.deck || "capital";
+    const key = deckName + ":" + c.code;
+    const prev = getCard(deckName, c.code);
+    const nowTs = Date.now();
+
+    if (deckName === "map") {
+      offlineDB.lastCountryCode = c.code;
+      if (isOfflineCardNew(prev)) { incDeckDailyUsed("map"); persistUiPrefs(); }
+      const autoQuality = ok ? (b.usedHint ? 2 : 3) : 1;
+      const sm2 = computeOfflineSM2(prev, autoQuality, nowTs);
+      offlineDB.cards[key] = sm2.card;
+      saveOfflineDB();
+      return { isOk: ok, correct: ok, streak: offlineDB.streak, autoQuality, nextLabel: sm2.label, card: sm2.card };
+    }
+
     saveOfflineDB();
-    return { isOk: ok, correct: ok };
+    const previews = {
+      "1": computeOfflineSM2(prev, 1, nowTs).label,
+      "2": computeOfflineSM2(prev, 2, nowTs).label,
+      "3": computeOfflineSM2(prev, 3, nowTs).label,
+      "4": computeOfflineSM2(prev, 4, nowTs).label,
+    };
+    return { isOk: ok, correct: ok, streak: offlineDB.streak, previews, recommendedQuality: ok ? 3 : 1 };
   }
   if (path === "/api/rate") {
     const deckName = b.deck || "capital";
-    const key = deckName + ":" + (b.countryCode || "");
-    const prev = offlineDB.cards[key] || { reps: 0, interval: 0, ef: 2.5, dueAt: 0, lapses: 0, lastReview: 0, state: "new" };
-    if (prev.reps === 0) { incDeckDailyUsed(deckName); persistUiPrefs(); }
-    const q = Number(b.quality || 3);
-    let reps = prev.reps || 0, interval = prev.interval || 0, ef = prev.ef || prev.ease || 2.5, lapses = prev.lapses || 0;
+    const code = b.countryCode || "";
+    if (!code) return { error: "Missing countryCode", ok: false };
+    const key = deckName + ":" + code;
+    const prev = getCard(deckName, code);
+    if (isOfflineCardNew(prev)) { incDeckDailyUsed(deckName); persistUiPrefs(); }
+    const q = Math.max(1, Math.min(4, Number(b.quality || 3)));
     const nowTs = Date.now();
-    let cardState = "review";
-    if (q < 2) {
-      if (reps > 0) lapses += 1;
-      reps = 0; interval = 0; cardState = "learning";
-    } else {
-      reps += 1;
-      interval = reps === 1 ? 1 : (reps === 2 ? 4 : Math.round((interval || 1) * ef));
-      ef = Math.max(1.3, ef + (0.1 - (4 - q) * (0.08 + (4 - q) * 0.02)));
-      cardState = reps >= 2 ? "review" : "learning";
-    }
-    const dueTs = nowTs + interval * 86400000;
-    offlineDB.cards[key] = { state: cardState, reps, interval, ef, ease: ef, lapses, dueAt: dueTs, due: dueTs, lastReview: nowTs };
+    const sm2 = computeOfflineSM2(prev, q, nowTs);
+    offlineDB.cards[key] = sm2.card;
+    offlineDB.lastCountryCode = code;
     offlineDB.lastStudyDay = todayIso();
     saveOfflineDB();
-    return { ok: true };
+    return { ok: true, nextLabel: sm2.label, card: sm2.card };
   }
   return { ok: true };
 }
@@ -4914,6 +5152,7 @@ function renderRegions() {
 }
 
 function switchTab(tab) {
+  const flushP = flushPendingRatings();
   playTap(560);
   dismissMobileKeyboard();
   state.tab = tab;
@@ -4928,12 +5167,12 @@ function switchTab(tab) {
     document.getElementById("view-quiz").classList.add("active");
     const titles = { capital: "Столицы мира", flag: "Флаги мира" };
     document.getElementById("quiz-title").textContent = titles[tab];
-    loadQuizQuestion();
+    flushP.then(() => { if (state.tab === tab) loadQuizQuestion(); });
   } else if (tab === "map") {
     document.getElementById("view-map").classList.add("active");
     if (!state.mapBuilt) buildWorldMap();
     else { syncGlobeCanvasSize(); scheduleGlobeRender(false); }
-    loadMapQuestion();
+    flushP.then(() => { if (state.tab === "map") loadMapQuestion(); });
   } else if (tab === "cities") {
     document.getElementById("view-cities").classList.add("active");
     openCitiesTab();
@@ -4948,14 +5187,15 @@ function switchTab(tab) {
     openMountainsTab();
   } else if (tab === "srs") {
     document.getElementById("view-srs").classList.add("active");
-    loadStatsDashboard();
+    flushP.then(() => { if (state.tab === "srs") loadStatsDashboard(); });
   } else if (tab === "atlas") {
     document.getElementById("view-atlas").classList.add("active");
-    loadAtlas();
+    flushP.then(() => { if (state.tab === "atlas") loadAtlas(); });
   }
 }
 
 async function setRegion(r) {
+  await flushPendingRatings();
   state.region = r;
   renderRegions();
   await apiPost("/api/settings", { region: r });
@@ -4970,6 +5210,7 @@ async function setRegion(r) {
 }
 
 async function setSessionMode(m) {
+  await flushPendingRatings();
   state.sessionMode = m;
   document.getElementById("sess-srs").classList.toggle("active", m === "srs");
   document.getElementById("sess-free").classList.toggle("active", m === "free");
@@ -4980,6 +5221,7 @@ async function setSessionMode(m) {
 }
 
 async function setInputMode(m) {
+  await flushPendingRatings();
   dismissMobileKeyboard();
   state.inputMode = m;
   document.getElementById("mode-choice").classList.toggle("active", m === "choice");
@@ -5023,25 +5265,64 @@ async function loadCountryPhoto(country) {
 
 async function loadQuizQuestion() {
   state.answered = false;
+  state.quizRated = false;
+  state.lastQuizOk = false;
+  state.quizRecQuality = 3;
   document.getElementById("quiz-fb").classList.remove("show");
   const inp = document.getElementById("typing-input");
   inp.value = ""; inp.disabled = false;
 
   const qc = document.querySelector(".quiz-card");
   if (qc) { qc.classList.remove("card-swap"); void qc.offsetWidth; qc.classList.add("card-swap"); }
+  const flagWrap = document.getElementById("q-flag-wrap");
   const flagEl = document.getElementById("q-flag");
-  flagEl.style.display = "block";
+  const promptEl = document.getElementById("q-prompt");
+  const doneBox = document.getElementById("quiz-done-box");
+  const grid = document.getElementById("choices-grid");
+  const typing = document.getElementById("typing-row");
+
   const q = await apiGet("/api/question?deck=" + state.tab);
   state.quizQ = q;
-  const c = q.country || {};
+  const c = (q && q.country) || null;
+  if (!q || q.done || !c || !c.code) {
+    const regPair = REGIONS.find(([k]) => k === state.region) || REGIONS[0];
+    const counts = (q && q.counts) || {};
+    const lim = getDeckLimit(state.tab);
+    const hasMoreNew = Number(counts.newTotal || 0) > 0 && lim > 0;
+    document.getElementById("q-region").textContent = regPair[1];
+    document.getElementById("q-srs").textContent = "Норма выполнена";
+    if (flagWrap) flagWrap.style.display = "none";
+    flagEl.style.display = "none";
+    flagEl.removeAttribute("src");
+    promptEl.style.display = "none";
+    grid.style.display = "none";
+    typing.classList.remove("show");
+    if (doneBox) {
+      document.getElementById("quiz-done-title").textContent = hasMoreNew
+        ? "На сегодня все карточки пройдены"
+        : "Все карточки колоды изучены";
+      document.getElementById("quiz-done-desc").textContent = hasMoreNew
+        ? `Дневной лимит новых карточек (${lim}/д) выполнен, а повторений сейчас нет. Вы можете добавить ещё 20 новых карточек на сегодня или продолжить в свободном режиме.`
+        : "Все карточки в выбранном регионе уже на интервальном повторении. Продолжите в свободном режиме или выберите другой регион.";
+      const acts = document.getElementById("quiz-done-actions");
+      acts.innerHTML = hasMoreNew
+        ? `<button class="btn btn-primary" onclick="bumpDailyLimitToday('${state.tab}', 20)">Добавить +20 сегодня</button><button class="btn" onclick="setSessionMode('free')">Свободный режим</button>`
+        : `<button class="btn btn-primary" onclick="setSessionMode('free')">Свободный режим</button><button class="btn" onclick="toggleFilterPopover(event)">Выбрать регион</button>`;
+      doneBox.classList.add("show");
+    }
+    return;
+  }
+
+  if (doneBox) doneBox.classList.remove("show");
+  if (flagWrap) flagWrap.style.display = "flex";
+  flagEl.style.display = "block";
+  promptEl.style.display = "";
   document.getElementById("q-region").textContent = c.region || "";
   const reps = (q.card && q.card.reps) || 0;
   document.getElementById("q-srs").textContent = reps === 0 ? "Новая карточка" : `Повторений: ${reps}`;
   flagEl.src = localFlagUrl(c.code);
-  document.getElementById("q-prompt").textContent = state.tab === "capital" ? (c.name || "—") : "Чей это флаг?";
+  promptEl.textContent = state.tab === "capital" ? (c.name || "—") : "Чей это флаг?";
 
-  const grid = document.getElementById("choices-grid");
-  const typing = document.getElementById("typing-row");
   if (state.inputMode === "choice") {
     grid.style.display = "grid";
     typing.classList.remove("show");
@@ -5057,24 +5338,29 @@ async function loadQuizQuestion() {
 }
 
 async function submitChoice(idx) {
-  if (state.answered || !state.quizQ) return;
+  if (state.answered || !state.quizQ || state.quizQ.done || !state.quizQ.country || !state.quizQ.country.code) return;
   const choices = state.quizQ.choices || [];
   if (!choices[idx]) return;
   await finishQuizAnswer({ clickedCode: choices[idx].code }, idx);
 }
 
 async function submitTyping() {
-  if (state.answered || !state.quizQ) return;
+  if (state.answered || !state.quizQ || state.quizQ.done || !state.quizQ.country || !state.quizQ.country.code) return;
   const val = document.getElementById("typing-input").value.trim();
   if (!val) return;
   await finishQuizAnswer({ typedText: val }, -1);
 }
 
 async function finishQuizAnswer(extra, clickedIdx) {
+  const c = state.quizQ && state.quizQ.country;
+  if (!c || !c.code) return;
   state.answered = true;
-  const c = state.quizQ.country || {};
+  state.quizRated = false;
+  lastAnswerTimestamp = performance.now();
   const res = await apiPost("/api/answer", { deck: state.tab, countryCode: c.code, ...extra });
   const ok = !!(res.isOk != null ? res.isOk : res.correct);
+  state.lastQuizOk = ok;
+  state.quizRecQuality = res.recommendedQuality || (ok ? 3 : 1);
   playSfx(ok);
   recordActivityTick();
   if (!ok && c.code) {
@@ -5091,6 +5377,13 @@ async function finishQuizAnswer(extra, clickedIdx) {
   dismissMobileKeyboard(typingInp);
   typingInp.disabled = true;
 
+  if (res && res.previews) {
+    [1, 2, 3, 4].forEach(n => {
+      const b = document.querySelector(`#quiz-srs-grid .srs-${n}`);
+      if (b && res.previews[String(n)]) b.title = `Следующее повторение: ${res.previews[String(n)]}`;
+    });
+  }
+
   const title = document.getElementById("fb-title");
   title.textContent = ok ? "Верно" : "Ошибка";
   title.className = "fb-title " + (ok ? "ok" : "err");
@@ -5101,12 +5394,81 @@ async function finishQuizAnswer(extra, clickedIdx) {
 }
 
 async function rateQuiz(qVal) {
-  if (!state.quizQ) return;
+  if (!state.quizQ || state.quizQ.done || !state.quizQ.country || !state.quizQ.country.code) return;
+  if (state.quizRated) return;
+  state.quizRated = true;
   playTap(480 + qVal * 95);
   const code = state.quizQ.country.code;
   await apiPost("/api/rate", { deck: state.tab, countryCode: code, quality: qVal });
-  refreshTelemetry();
-  loadQuizQuestion();
+  await refreshTelemetry();
+  await loadQuizQuestion();
+}
+
+async function flushPendingRatings() {
+  if (state.answered && !state.quizRated && state.quizQ && !state.quizQ.done && state.quizQ.country && state.quizQ.country.code) {
+    state.quizRated = true;
+    const recQ = state.quizRecQuality || (state.lastQuizOk ? 3 : 1);
+    try {
+      await apiPost("/api/rate", { deck: state.tab, countryCode: state.quizQ.country.code, quality: recQ });
+      refreshTelemetry();
+    } catch (_) {}
+  }
+  if (cityAnswered && !cityRated && currentCity) {
+    cityRated = true;
+    if (!uiPrefs.citySrs) uiPrefs.citySrs = {};
+    const prev = uiPrefs.citySrs[currentCity.id] || { reps: 0, interval: 0 };
+    if (prev.reps === 0) incDeckDailyUsed("cities");
+    const qVal = cityLastOk ? 3 : 1;
+    const nextReps = qVal === 1 ? 0 : prev.reps + 1;
+    const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * 1.8));
+    uiPrefs.citySrs[currentCity.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
+    persistUiPrefs();
+  }
+  if (riverAnswered && !riverRated && currentRiver) {
+    riverRated = true;
+    if (!uiPrefs.riverSrs) uiPrefs.riverSrs = {};
+    const prev = uiPrefs.riverSrs[currentRiver.id] || { reps: 0, interval: 0 };
+    if (prev.reps === 0) incDeckDailyUsed("rivers");
+    const qVal = riverLastOk ? 3 : 1;
+    const nextReps = qVal === 1 ? 0 : prev.reps + 1;
+    const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * 1.8));
+    uiPrefs.riverSrs[currentRiver.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
+    persistUiPrefs();
+  }
+  if (seaAnswered && !seaRated && currentSea) {
+    seaRated = true;
+    if (!uiPrefs.seaSrs) uiPrefs.seaSrs = {};
+    const prev = uiPrefs.seaSrs[currentSea.id] || { reps: 0, interval: 0 };
+    if (prev.reps === 0) incDeckDailyUsed("seas");
+    const qVal = seaLastOk ? 3 : 1;
+    const nextReps = qVal === 1 ? 0 : prev.reps + 1;
+    const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * 1.8));
+    uiPrefs.seaSrs[currentSea.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
+    persistUiPrefs();
+  }
+  if (mntAnswered && !mntRated && currentMnt) {
+    mntRated = true;
+    if (!uiPrefs.mountainSrs) uiPrefs.mountainSrs = {};
+    const prev = uiPrefs.mountainSrs[currentMnt.id] || { reps: 0, interval: 0 };
+    if (prev.reps === 0) incDeckDailyUsed("mountains");
+    const qVal = mntLastOk ? 3 : 1;
+    const nextReps = qVal === 1 ? 0 : prev.reps + 1;
+    const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * 1.8));
+    uiPrefs.mountainSrs[currentMnt.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
+    persistUiPrefs();
+  }
+}
+
+async function nextQuizQuestion() {
+  if (state.answered && !state.quizRated && state.quizQ && !state.quizQ.done && state.quizQ.country && state.quizQ.country.code) {
+    state.quizRated = true;
+    const recQ = state.quizRecQuality || (state.lastQuizOk ? 3 : 1);
+    try {
+      await apiPost("/api/rate", { deck: state.tab, countryCode: state.quizQ.country.code, quality: recQ });
+    } catch (_) {}
+    await refreshTelemetry();
+  }
+  await loadQuizQuestion();
 }
 
 /* High-DPI Canvas2D 3D Orthographic Globe + Google Maps Web Mercator Engine */
@@ -6865,25 +7227,44 @@ function toggleMapExplore() {
 async function loadMapQuestion() {
   state.mapAnswered = false; state.mapUsedHint = false;
   clearMapClasses();
-  document.getElementById("map-fb").classList.remove("show");
+  const fb = document.getElementById("map-fb");
+  fb.classList.remove("show");
+  fb.textContent = "";
   document.getElementById("btn-map-next").style.display = "none";
   document.getElementById("btn-map-hint").disabled = false;
   document.getElementById("btn-map-skip").disabled = false;
   const q = await apiGet("/api/question?deck=map");
   state.mapQ = q;
-  document.getElementById("map-target").textContent = (q.country && q.country.name) || "—";
+  const c = q && q.country;
+  if (!q || q.done || !c || !c.code) {
+    const counts = (q && q.counts) || {};
+    const lim = getDeckLimit("map");
+    const hasMoreNew = Number(counts.newTotal || 0) > 0 && lim > 0;
+    document.getElementById("map-target").textContent = hasMoreNew ? "На сегодня все карточки пройдены" : "Все страны изучены";
+    document.getElementById("btn-map-hint").disabled = true;
+    document.getElementById("btn-map-skip").disabled = true;
+    fb.style.color = "var(--text)";
+    fb.innerHTML = hasMoreNew
+      ? `<span>Дневной лимит (${lim}/д) выполнен.</span><span class="map-done-actions"><button class="btn btn-primary" onclick="bumpDailyLimitToday('map', 20)">Добавить +20</button><button class="btn" onclick="setSessionMode('free')">Свободный режим</button></span>`
+      : `<span>Все страны выбранного региона на повторении.</span><span class="map-done-actions"><button class="btn btn-primary" onclick="setSessionMode('free')">Свободный режим</button></span>`;
+    fb.classList.add("show");
+    return;
+  }
+  document.getElementById("map-target").textContent = c.name || "—";
 }
 function mapHint() {
-  if (!state.mapQ || state.mapAnswered) return;
+  if (!state.mapQ || state.mapQ.done || !state.mapQ.country || !state.mapQ.country.code || state.mapAnswered) return;
   state.mapUsedHint = true;
   markMap(state.mapQ.country.code, "hint");
   flyToCountry(state.mapQ.country);
 }
-async function mapReveal() { if (!state.mapQ || state.mapAnswered) return; await finishMap("", true); }
-async function onMapClick(code) { if (!state.mapQ || state.mapAnswered) return; await finishMap(code, false); }
+async function mapReveal() { if (!state.mapQ || state.mapQ.done || !state.mapQ.country || !state.mapQ.country.code || state.mapAnswered) return; await finishMap("", true); }
+async function onMapClick(code) { if (!state.mapQ || state.mapQ.done || !state.mapQ.country || !state.mapQ.country.code || state.mapAnswered) return; await finishMap(code, false); }
 async function finishMap(clickedCode, giveUp) {
+  const c = state.mapQ && state.mapQ.country;
+  if (!c || !c.code) return;
   state.mapAnswered = true;
-  const c = state.mapQ.country;
+  lastAnswerTimestamp = performance.now();
   const res = await apiPost("/api/answer", {
     deck: "map", countryCode: c.code, clickedCode, giveUp, usedHint: state.mapUsedHint
   });
@@ -6912,10 +7293,14 @@ async function finishMap(clickedCode, giveUp) {
 async function refreshTelemetry() {
   try {
     const st = await apiGet("/api/stats");
-    const mastered = st.mastered || 0, due = st.due || 0, streak = st.streak || 0, total = Math.max(1, st.totalCards || 585);
-    const pct = Math.round(mastered * 100 / total);
+    const mastered = st.mastered || 0;
+    const due = st.due != null ? st.due : (st.dueToday || 0);
+    const streak = st.streak || 0;
+    const total = Math.max(1, st.totalCards || 585);
+    const ratio = Math.min(1, mastered / total);
+    const pct = Math.round(ratio * 100);
     document.getElementById("ring-val").textContent = pct + "%";
-    document.getElementById("ring-fg").style.strokeDashoffset = (376.99 * (1 - pct / 100)).toFixed(2);
+    document.getElementById("ring-fg").style.strokeDashoffset = (376.99 * (1 - ratio)).toFixed(2);
     document.getElementById("st-mastered").textContent = `${mastered} / ${total}`;
     document.getElementById("st-due").textContent = due;
     document.getElementById("st-streak").textContent = streak;
@@ -6934,9 +7319,10 @@ window.refreshTelemetry = refreshTelemetry;
 
 async function loadStatsDashboard() {
   const st = await apiGet("/api/stats");
+  const dueVal = st.due != null ? st.due : (st.dueToday || 0);
   document.getElementById("kpi-new").textContent = st.newCards || 0;
   document.getElementById("kpi-learning").textContent = st.learning || 0;
-  document.getElementById("kpi-due").textContent = st.due || 0;
+  document.getElementById("kpi-due").textContent = dueVal;
   document.getElementById("kpi-mastered").textContent = st.mastered || 0;
   const regs = st.regions || {};
   document.getElementById("reg-bars").innerHTML = REGIONS.slice(1).map(([rk, rl]) => {
@@ -6962,7 +7348,7 @@ async function loadStatsDashboard() {
   const dayNames = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
   const rawFc = Array.isArray(st.forecast) && st.forecast.length >= 7
     ? st.forecast.slice(0, 7)
-    : [st.due || 0, Math.round((st.learning || 0) * 0.6), Math.round((st.learning || 0) * 0.4), 0, 0, 0, 0];
+    : [dueVal, Math.round((st.learning || 0) * 0.6), Math.round((st.learning || 0) * 0.4), 0, 0, 0, 0];
   const fc = rawFc.map((item, idx) => {
     const d = new Date(); d.setDate(d.getDate() + idx);
     const defaultLbl = idx === 0 ? "Сег" : dayNames[d.getDay()];
@@ -6980,6 +7366,8 @@ async function loadStatsDashboard() {
 
   // 4.1 Achievements
   const totalAct = Object.values(uiPrefs.activity).reduce((a, b) => a + b, 0);
+  const euReg = regs["Европа"] || {};
+  const euPct = euReg.total ? Math.round((euReg.mastered || 0) * 100 / euReg.total) : 0;
   const achs = [
     { t: "Первый шаг", d: "10 ответов всего", ok: totalAct >= 10 },
     { t: "Серия 10", d: "10 верных подряд", ok: (st.streak || 0) >= 10 },
@@ -6987,7 +7375,7 @@ async function loadStatsDashboard() {
     { t: "Серия 25", d: "25 верных подряд", ok: (st.streak || 0) >= 25 },
     { t: "Марафонец", d: "30 ответов за день", ok: todayCnt >= 30 },
     { t: "Покоритель мира", d: "100 карточек освоено", ok: (st.mastered || 0) >= 100 },
-    { t: "Эксперт Европы", d: "50% Европы освоено", ok: ((regs["Европа"] || {}).mastered || 0) >= 22 },
+    { t: "Эксперт Европы", d: "50% Европы освоено", ok: euPct >= 50 },
     { t: "Легенда", d: "500 карточек освоено", ok: (st.mastered || 0) >= 500 },
   ];
   document.getElementById("ach-grid").innerHTML = achs.map(a =>
@@ -7223,11 +7611,20 @@ function openCountryModal(code) {
   document.getElementById("am-flag").src = localFlagUrl(c.code);
   document.getElementById("am-name").textContent = c.name;
   document.getElementById("am-capital").textContent = `Столица: ${c.capital} · ${c.code.toUpperCase()}`;
-  const stMap = { mastered: "Освоена", review: "Повтор", learning: "Изучается", new: "Новая" };
-  const decks = [["Столицы", c.capitalState || "new"], ["Флаги", c.flagState || "new"], ["Карта", c.mapState || "new"]];
-  document.getElementById("am-decks").innerHTML = decks.map(([lbl, st]) =>
-    `<div class="deck-badge"><span>${lbl}</span>${stMap[st] || "Новая"}</div>`
-  ).join("");
+  const stMap = { mastered: "Освоена", review: "Освоена", learning: "Изучается", new: "Новая" };
+  const renderDeckBadges = (item) => {
+    const decks = [["Столицы", item.capitalState || "new"], ["Флаги", item.flagState || "new"], ["Карта", item.mapState || "new"]];
+    document.getElementById("am-decks").innerHTML = decks.map(([lbl, st]) =>
+      `<div class="deck-badge"><span>${lbl}</span>${stMap[st] || "Новая"}</div>`
+    ).join("");
+  };
+  renderDeckBadges(c);
+  apiGet("/api/countries?region=ALL").then(list => {
+    if (!Array.isArray(list) || !list.length) return;
+    state.countries = list;
+    const fresh = list.find(x => x.code === code);
+    if (fresh && document.getElementById("atlas-modal").classList.contains("open")) renderDeckBadges(fresh);
+  }).catch(() => {});
   document.getElementById("am-globe-btn").onclick = () => { playTap(620); renderModalMiniGlobe(c); };
   loadCountryFacts(c.code);
   document.getElementById("atlas-modal").classList.add("open");
@@ -8120,6 +8517,7 @@ async function loadAtlas() {
   if (atlasMode === "mountains") { await loadAtlasMountains(); return; }
   const q = encodeURIComponent(document.getElementById("atlas-search").value.trim());
   let rows = await apiGet(`/api/countries?region=${encodeURIComponent(state.region)}&q=${q}`);
+  if (state.region === "ALL" && !q && Array.isArray(rows) && rows.length) state.countries = rows;
   if (atlasSort.onlyUnlearned) {
     rows = rows.filter(c => !(c.capitalState === "mastered" && c.flagState === "mastered" && c.mapState === "mastered"));
   }
@@ -8258,12 +8656,12 @@ window.addEventListener("keydown", (e) => {
     }
   } else if (e.key === " " || e.key === "Enter") {
     if (performance.now() - lastAnswerTimestamp < 240) return;
-    if ((state.tab === "capital" || state.tab === "flag") && state.answered) { e.preventDefault(); loadQuizQuestion(); }
+    if ((state.tab === "capital" || state.tab === "flag") && state.answered) { e.preventDefault(); nextQuizQuestion(); }
     else if (state.tab === "map" && state.mapAnswered) { e.preventDefault(); loadMapQuestion(); }
-    else if (state.tab === "cities" && cityAnswered) { e.preventDefault(); loadCityQuestion(); }
-    else if (state.tab === "rivers" && riverAnswered) { e.preventDefault(); loadRiverQuestion(); }
-    else if (state.tab === "seas" && seaAnswered) { e.preventDefault(); loadSeaQuestion(); }
-    else if (state.tab === "mountains" && mntAnswered) { e.preventDefault(); loadMntQuestion(); }
+    else if (state.tab === "cities" && cityAnswered) { e.preventDefault(); nextCityQuestion(); }
+    else if (state.tab === "rivers" && riverAnswered) { e.preventDefault(); nextRiverQuestion(); }
+    else if (state.tab === "seas" && seaAnswered) { e.preventDefault(); nextSeaQuestion(); }
+    else if (state.tab === "mountains" && mntAnswered) { e.preventDefault(); nextMntQuestion(); }
   }
 });
 
@@ -8274,6 +8672,8 @@ let citiesProj = null;
 let cityCam = { tx: 0, ty: 0, k: 1 };
 let currentCity = null;
 let cityAnswered = false;
+let cityRated = false;
+let cityLastOk = false;
 let cityExplore = false;
 let cityPlayMode = "find"; // "find" (click dot) | "type" (highlighted dot -> type name)
 
@@ -8613,6 +9013,8 @@ function loadCityQuestion(forcedCity = null) {
   }
   currentCity = next;
   cityAnswered = false;
+  cityRated = false;
+  cityLastOk = false;
   cityGlobeExtra = { wrong: null, ok: false, exploreHit: null };
 
   d3.selectAll("#cities-dots circle.city-dot").classed("correct", false).classed("wrong", false).classed("target-ask", false);
@@ -8692,6 +9094,8 @@ function cityReveal() {
 
 function finishCityAnswer(ok, wrongClicked, typedVal = "") {
   cityAnswered = true;
+  cityRated = false;
+  cityLastOk = !!ok;
   cityGlobeExtra = { wrong: wrongClicked || null, ok: !!ok, exploreHit: null };
   lastAnswerTimestamp = performance.now();
   playSfx(ok);
@@ -8715,7 +9119,8 @@ function finishCityAnswer(ok, wrongClicked, typedVal = "") {
 }
 
 function rateCity(qVal) {
-  if (!currentCity) return;
+  if (!currentCity || cityRated) return;
+  cityRated = true;
   playTap(480 + qVal * 95);
   if (!uiPrefs.citySrs) uiPrefs.citySrs = {};
   const prev = uiPrefs.citySrs[currentCity.id] || { reps: 0, interval: 0 };
@@ -8724,6 +9129,15 @@ function rateCity(qVal) {
   const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * (qVal === 4 ? 2.5 : 1.8)));
   uiPrefs.citySrs[currentCity.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
   persistUiPrefs();
+  if (typeof updateCabinetStatsView === "function") updateCabinetStatsView();
+  if (typeof scheduleAutoCloudSync === "function") scheduleAutoCloudSync();
+  loadCityQuestion();
+}
+function nextCityQuestion() {
+  if (cityAnswered && !cityRated && currentCity) {
+    rateCity(cityLastOk ? 3 : 1);
+    return;
+  }
   loadCityQuestion();
 }
 
@@ -8750,6 +9164,8 @@ function openCityFromAtlas(id) {
 let riversData = Array.isArray(window.RIVERS_DATA) ? window.RIVERS_DATA : [];
 let currentRiver = null;
 let riverAnswered = false;
+let riverRated = false;
+let riverLastOk = false;
 let riversMapBuilt = false;
 let riversCountriesFc = null;
 let riverCam = { tx: 0, ty: 0, k: 1 };
@@ -8980,6 +9396,8 @@ async function loadRiverQuestion() {
   }
   currentRiver = next;
   riverAnswered = false;
+  riverRated = false;
+  riverLastOk = false;
   riverGlobeOutcome = null;
 
   document.getElementById("river-region-lbl").textContent = next.region;
@@ -9030,6 +9448,8 @@ function riverReveal() {
 
 function finishRiverAnswer(ok, typedVal = "") {
   riverAnswered = true;
+  riverRated = false;
+  riverLastOk = !!ok;
   riverGlobeOutcome = ok ? "ok" : "err";
   lastAnswerTimestamp = performance.now();
   playSfx(ok);
@@ -9065,7 +9485,8 @@ function finishRiverAnswer(ok, typedVal = "") {
 }
 
 function rateRiver(qVal) {
-  if (!currentRiver) return;
+  if (!currentRiver || riverRated) return;
+  riverRated = true;
   playTap(480 + qVal * 95);
   if (!uiPrefs.riverSrs) uiPrefs.riverSrs = {};
   const prev = uiPrefs.riverSrs[currentRiver.id] || { reps: 0, interval: 0 };
@@ -9074,6 +9495,15 @@ function rateRiver(qVal) {
   const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * (qVal === 4 ? 2.5 : 1.8)));
   uiPrefs.riverSrs[currentRiver.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
   persistUiPrefs();
+  if (typeof updateCabinetStatsView === "function") updateCabinetStatsView();
+  if (typeof scheduleAutoCloudSync === "function") scheduleAutoCloudSync();
+  loadRiverQuestion();
+}
+function nextRiverQuestion() {
+  if (riverAnswered && !riverRated && currentRiver) {
+    rateRiver(riverLastOk ? 3 : 1);
+    return;
+  }
   loadRiverQuestion();
 }
 
@@ -9084,6 +9514,8 @@ let seasProj = null;
 let seaCam = { tx: 0, ty: 0, k: 1 };
 let currentSea = null;
 let seaAnswered = false;
+let seaRated = false;
+let seaLastOk = false;
 let seaExplore = false;
 let seaPlayMode = "type"; // "type" (highlighted sea -> type name) | "find" (click sea on map)
 
@@ -9454,6 +9886,8 @@ function loadSeaQuestion(forcedSea = null) {
   }
   currentSea = next;
   seaAnswered = false;
+  seaRated = false;
+  seaLastOk = false;
   seaGlobeExtra = { wrong: null, ok: false, exploreHit: null };
 
   d3.selectAll("#seas-vp [data-sid]").classed("correct", false).classed("wrong", false).classed("ask-glow", false);
@@ -9535,6 +9969,8 @@ function seaReveal() {
 
 function finishSeaAnswer(ok, wrongClicked, typedVal = "") {
   seaAnswered = true;
+  seaRated = false;
+  seaLastOk = !!ok;
   seaGlobeExtra = { wrong: wrongClicked || null, ok: !!ok, exploreHit: null };
   lastAnswerTimestamp = performance.now();
   playSfx(ok);
@@ -9557,7 +9993,8 @@ function finishSeaAnswer(ok, wrongClicked, typedVal = "") {
 }
 
 function rateSea(qVal) {
-  if (!currentSea) return;
+  if (!currentSea || seaRated) return;
+  seaRated = true;
   playTap(480 + qVal * 95);
   if (!uiPrefs.seaSrs) uiPrefs.seaSrs = {};
   const prev = uiPrefs.seaSrs[currentSea.id] || { reps: 0, interval: 0 };
@@ -9566,6 +10003,15 @@ function rateSea(qVal) {
   const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * (qVal === 4 ? 2.5 : 1.8)));
   uiPrefs.seaSrs[currentSea.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
   persistUiPrefs();
+  if (typeof updateCabinetStatsView === "function") updateCabinetStatsView();
+  if (typeof scheduleAutoCloudSync === "function") scheduleAutoCloudSync();
+  loadSeaQuestion();
+}
+function nextSeaQuestion() {
+  if (seaAnswered && !seaRated && currentSea) {
+    rateSea(seaLastOk ? 3 : 1);
+    return;
+  }
   loadSeaQuestion();
 }
 
@@ -9595,6 +10041,8 @@ let mntProj = null;
 let mntCam = { tx: 0, ty: 0, k: 1 };
 let currentMnt = null;
 let mntAnswered = false;
+let mntRated = false;
+let mntLastOk = false;
 let mntExplore = false;
 let mntPlayMode = "type"; // "type" | "find"
 
@@ -9986,6 +10434,8 @@ function loadMntQuestion(forcedMnt = null) {
   }
   currentMnt = next;
   mntAnswered = false;
+  mntRated = false;
+  mntLastOk = false;
   mntGlobeExtra = { wrong: null, ok: false, exploreHit: null };
 
   d3.selectAll("#mountains-vp [data-mid]").classed("correct", false).classed("wrong", false).classed("ask-glow", false);
@@ -10068,6 +10518,8 @@ function mntReveal() {
 
 function finishMntAnswer(ok, wrongClicked, typedVal = "") {
   mntAnswered = true;
+  mntRated = false;
+  mntLastOk = !!ok;
   mntGlobeExtra = { wrong: wrongClicked || null, ok: !!ok, exploreHit: null };
   lastAnswerTimestamp = performance.now();
   playSfx(ok);
@@ -10090,7 +10542,8 @@ function finishMntAnswer(ok, wrongClicked, typedVal = "") {
 }
 
 function rateMnt(qVal) {
-  if (!currentMnt) return;
+  if (!currentMnt || mntRated) return;
+  mntRated = true;
   playTap(480 + qVal * 95);
   if (!uiPrefs.mountainSrs) uiPrefs.mountainSrs = {};
   const prev = uiPrefs.mountainSrs[currentMnt.id] || { reps: 0, interval: 0 };
@@ -10099,6 +10552,15 @@ function rateMnt(qVal) {
   const nextInt = qVal === 1 ? 0 : (nextReps === 1 ? 1 : Math.round((prev.interval || 1) * (qVal === 4 ? 2.5 : 1.8)));
   uiPrefs.mountainSrs[currentMnt.id] = { reps: nextReps, interval: nextInt, dueAt: Date.now() + nextInt * 86400000 };
   persistUiPrefs();
+  if (typeof updateCabinetStatsView === "function") updateCabinetStatsView();
+  if (typeof scheduleAutoCloudSync === "function") scheduleAutoCloudSync();
+  loadMntQuestion();
+}
+function nextMntQuestion() {
+  if (mntAnswered && !mntRated && currentMnt) {
+    rateMnt(mntLastOk ? 3 : 1);
+    return;
+  }
   loadMntQuestion();
 }
 
@@ -12362,6 +12824,8 @@ async function gmCloudSyncNow(silent) {
     await refreshTelemetry();
     if (state.tab === "srs") loadStatsDashboard();
     if (state.tab === "atlas") loadAtlas();
+    if ((state.tab === "capital" || state.tab === "flag") && state.quizQ && state.quizQ.done) loadQuizQuestion();
+    if (state.tab === "map" && state.mapQ && state.mapQ.done) loadMapQuestion();
     if (!silent) setCabStatus("Прогресс успешно синхронизирован с облаком.", "ok");
   } catch (ex) {
     if (!silent) setCabStatus(ex.message || "Ошибка синхронизации.", "err");
@@ -12581,7 +13045,7 @@ window.closeCabinetModal = closeCabinetModal;
     const s = (st && st.settings) || {};
     state.region = s.region || "ALL";
     state.sessionMode = s.sessionMode || "srs";
-    state.inputMode = s.inputMode || "choice";
+    state.inputMode = (s.inputMode === "typing" || s.inputMode === "type") ? "typing" : "choice";
     const cList = await apiGet("/api/countries?region=ALL");
     state.countries = Array.isArray(cList) ? cList : [];
     renderRegions();
