@@ -2627,6 +2627,12 @@
     .srs-cab-strip .menu-cab-sub { white-space: normal; line-height: 1.35; }
     .srs-cab-actions { width: 100%; }
     .srs-cab-actions > .btn { flex: 1; height: 38px; }
+    #gm-update-toast {
+      left: 12px !important;
+      right: 12px !important;
+      bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+      max-width: none !important;
+    }
   }
 </style>
 </head>
@@ -3723,6 +3729,7 @@ function flattenNested(arr) {
 const APP_VERSION = window.GEOMASTER_APP_VERSION || "2.1.0";
 const GH_RELEASES_API = "https://api.github.com/repos/kspodr-source/geomaster-cpp/releases/latest";
 const GH_RAW_VERSION_URL = "https://raw.githubusercontent.com/kspodr-source/geomaster-cpp/main/data/version.json";
+const GH_CDN_VERSION_URL = "https://cdn.jsdelivr.net/gh/kspodr-source/geomaster-cpp@main/data/version.json";
 let _desktopUpdateResolver = null;
 
 window.__onDesktopUpdateCheckResult = function (res) {
@@ -3917,16 +3924,23 @@ async function checkGitHubReleaseUpdate(manual = false) {
       } catch (_) {}
     }
 
-    // 3. Unlimited-CORS fallback via raw.githubusercontent.com/data/version.json (immune to 403 rate limit!)
+    // 3. Unlimited-CORS fallbacks via jsDelivr CDN + raw.githubusercontent.com (immune to 403 rate limit!)
+    let usedVersionJsonFallback = false;
     if (!tag) {
-      try {
-        const rRaw = await fetchWithTimeout(GH_RAW_VERSION_URL + "?t=" + Date.now(), { cache: "no-store" }, 6500);
-        if (rRaw.ok) {
-          const vd = await rRaw.json();
-          tag = String(vd.tag || (vd.version ? ("v" + vd.version) : "")).trim();
-          if (tag) htmlUrl = "https://github.com/kspodr-source/geomaster-cpp/releases/tag/" + encodeURIComponent(tag);
-        }
-      } catch (_) {}
+      const fallbacks = [
+        GH_RAW_VERSION_URL + "?t=" + Date.now(),
+        GH_CDN_VERSION_URL + "?t=" + Date.now(),
+      ];
+      for (let fi = 0; fi < fallbacks.length && !tag; fi++) {
+        try {
+          const rRaw = await fetchWithTimeout(fallbacks[fi], { cache: "no-store" }, 6500);
+          if (rRaw.ok) {
+            const vd = await rRaw.json();
+            tag = String(vd.tag || (vd.version ? ("v" + vd.version) : "")).trim();
+            if (tag) usedVersionJsonFallback = true;
+          }
+        } catch (_) {}
+      }
     }
 
     const latestVer = tag.replace(/^v/i, "");
@@ -3954,7 +3968,9 @@ async function checkGitHubReleaseUpdate(manual = false) {
           assetName = match.name;
         }
       } else if (tag) {
-        const dlBase = `https://github.com/kspodr-source/geomaster-cpp/releases/download/${encodeURIComponent(tag)}`;
+        const dlBase = usedVersionJsonFallback
+          ? "https://github.com/kspodr-source/geomaster-cpp/releases/latest/download"
+          : `https://github.com/kspodr-source/geomaster-cpp/releases/download/${encodeURIComponent(tag)}`;
         if (isAndroid) { url = `${dlBase}/GeoMaster-Android.apk`; assetName = "GeoMaster-Android.apk"; }
         else if (isWin) { url = `${dlBase}/GeoMaster-Windows.zip`; assetName = "GeoMaster-Windows.zip"; }
         else { url = `${dlBase}/GeoMaster-macOS.dmg`; assetName = "GeoMaster-macOS.dmg"; }
