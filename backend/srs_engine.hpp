@@ -737,7 +737,12 @@ public:
 
         std::string rLastDay = remoteRaw.get("lastStudyDay").asString();
         int rStreak = remoteRaw.get("streak").asInt(0);
-        if (!rLastDay.empty() && (lastStudyDay_.empty() || rLastDay > lastStudyDay_)) {
+        if (effectiveResetAt > 0 && effectiveResetAt >= std::min(updatedAt_, remUpdated)) {
+            if (remNewer) {
+                lastStudyDay_ = rLastDay;
+                streak_ = rStreak;
+            }
+        } else if (!rLastDay.empty() && (lastStudyDay_.empty() || rLastDay > lastStudyDay_)) {
             lastStudyDay_ = rLastDay;
             streak_ = rStreak;
         } else if (!rLastDay.empty() && rLastDay == lastStudyDay_ && remNewer) {

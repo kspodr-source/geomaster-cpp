@@ -29,7 +29,14 @@ import sys, re
 ver = sys.argv[1]
 p = "www/index.html"
 txt = open(p, encoding="utf-8").read()
-txt = re.sub(r'const\s+APP_VERSION\s*=\s*"[^"]*";', f'const APP_VERSION = "{ver}";', txt, count=1)
+txt, count = re.subn(
+    r'const\s+APP_VERSION\s*=\s*[^;]+;',
+    f'const APP_VERSION = window.GEOMASTER_APP_VERSION || "{ver}";',
+    txt,
+    count=1,
+)
+if count != 1:
+    raise SystemExit("ERROR: Failed to stamp APP_VERSION into www/index.html")
 open(p, "w", encoding="utf-8").write(txt)
 PYEOF
 

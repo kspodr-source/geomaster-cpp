@@ -2222,6 +2222,13 @@
       font-size: 11.5px;
       border-radius: 12px;
     }
+    .quiz-done-box { padding: 18px 6px 10px; gap: 10px; }
+    .quiz-done-title { font-size: 18px; }
+    .quiz-done-desc { font-size: 13px; }
+    .quiz-done-actions { width: 100%; flex-direction: column; gap: 8px; }
+    .quiz-done-actions .btn { width: 100%; height: 44px; justify-content: center; }
+    .map-done-actions { display: flex; width: 100%; margin-left: 0; margin-top: 8px; gap: 8px; }
+    .map-done-actions .btn { flex: 1 1 auto; height: 36px; font-size: 12.5px; justify-content: center; }
 
     /* Full-Screen Maps & 3D Globe — clean HUD with collapsible filters */
     #view-map.active,
@@ -4522,7 +4529,13 @@ function persistUiPrefs() {
     try { localStorage.setItem("gm_ui_prefs_v1", JSON.stringify(uiPrefs)); } catch (_) {}
   }
 }
-function todayIso() { return new Date().toISOString().slice(0, 10); }
+function todayIso(d) {
+  const dt = d instanceof Date ? d : new Date();
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const day = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 function recordActivityTick() {
   const k = todayIso();
   uiPrefs.activity[k] = (uiPrefs.activity[k] || 0) + 1;
@@ -4592,7 +4605,7 @@ function ensureDeckLimits() {
 }
 
 function getDeckDailyUsed(deck) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   if (!uiPrefs.deckDailyUsed || uiPrefs.deckDailyUsed.date !== today) {
     uiPrefs.deckDailyUsed = { date: today, counts: {} };
   }
@@ -4600,7 +4613,7 @@ function getDeckDailyUsed(deck) {
 }
 
 function incDeckDailyUsed(deck) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   if (!uiPrefs.deckDailyUsed || uiPrefs.deckDailyUsed.date !== today) {
     uiPrefs.deckDailyUsed = { date: today, counts: {} };
   }
@@ -4764,28 +4777,41 @@ function ensureWorldTopoLoaded() {
   return _worldTopoPromise;
 }
 
+let _offlineLoadPromise = null;
 async function ensureOfflineLoaded() {
-  if (offlineDB.loaded) return;
-  offlineDB.loaded = true;
-  try {
-    const saved = JSON.parse(localStorage.getItem("gm_offline_v1") || "null");
-    if (saved) {
-      if (saved.cards) offlineDB.cards = saved.cards;
-      if (saved.settings) Object.assign(offlineDB.settings, saved.settings);
-      offlineDB.streak = saved.streak || 0;
-      offlineDB.totalAnswered = saved.totalAnswered || 0;
-      offlineDB.totalCorrect = saved.totalCorrect || 0;
-      offlineDB.ownerUid = saved.ownerUid || "";
-      offlineDB.resetAt = saved.resetAt || 0;
-      offlineDB.updatedAt = saved.updatedAt || 0;
-      offlineDB.lastStudyDay = saved.lastStudyDay || "";
+  if (offlineDB.loaded && offlineDB.countries.length) return;
+  if (_offlineLoadPromise) return _offlineLoadPromise;
+  _offlineLoadPromise = (async () => {
+    if (!offlineDB.loaded) {
+      try {
+        const saved = JSON.parse(localStorage.getItem("gm_offline_v1") || "null");
+        if (saved) {
+          if (saved.cards) offlineDB.cards = saved.cards;
+          if (saved.settings) Object.assign(offlineDB.settings, saved.settings);
+          offlineDB.streak = saved.streak || 0;
+          offlineDB.totalAnswered = saved.totalAnswered || 0;
+          offlineDB.totalCorrect = saved.totalCorrect || 0;
+          offlineDB.ownerUid = saved.ownerUid || "";
+          offlineDB.resetAt = saved.resetAt || 0;
+          offlineDB.updatedAt = saved.updatedAt || 0;
+          offlineDB.lastStudyDay = saved.lastStudyDay || "";
+        }
+      } catch (_) {}
     }
-  } catch (_) {}
-  try {
-    let cr = await fetch("data/countries.json");
-    if (!cr.ok) cr = await fetch("./data/countries.json");
-    if (cr.ok) offlineDB.countries = await cr.json();
-  } catch (_) {}
+    if (!offlineDB.countries.length) {
+      try {
+        let cr = await fetch("data/countries.json");
+        if (!cr.ok) cr = await fetch("./data/countries.json");
+        if (cr.ok) offlineDB.countries = await cr.json();
+      } catch (_) {}
+    }
+    if (offlineDB.countries.length) {
+      offlineDB.loaded = true;
+    } else {
+      _offlineLoadPromise = null;
+    }
+  })();
+  return _offlineLoadPromise;
 }
 
 function getCard(deck, code) {
@@ -5199,13 +5225,13 @@ async function setRegion(r) {
   state.region = r;
   renderRegions();
   await apiPost("/api/settings", { region: r });
-  if (state.tab === "capital" || state.tab === "flag") loadQuizQuestion();
+  if (state.tab === "capital" || state.tab === "flag") await loadQuizQuestion();
   else if (state.tab === "map") {
     const cam = REGION_CAMERA[r] || REGION_CAMERA.ALL;
     animateGlobeTo(cam.lon, cam.lat, cam.scale, 720);
-    loadMapQuestion();
+    await loadMapQuestion();
   }
-  else if (state.tab === "atlas") loadAtlas();
+  else if (state.tab === "atlas") await loadAtlas();
   refreshTelemetry();
 }
 
@@ -5216,8 +5242,8 @@ async function setSessionMode(m) {
   document.getElementById("sess-free").classList.toggle("active", m === "free");
   updateFilterChip();
   await apiPost("/api/settings", { sessionMode: m });
-  if (state.tab === "capital" || state.tab === "flag") loadQuizQuestion();
-  else if (state.tab === "map") loadMapQuestion();
+  if (state.tab === "capital" || state.tab === "flag") await loadQuizQuestion();
+  else if (state.tab === "map") await loadMapQuestion();
 }
 
 async function setInputMode(m) {
@@ -5227,7 +5253,7 @@ async function setInputMode(m) {
   document.getElementById("mode-choice").classList.toggle("active", m === "choice");
   document.getElementById("mode-typing").classList.toggle("active", m === "typing");
   await apiPost("/api/settings", { inputMode: m });
-  loadQuizQuestion();
+  await loadQuizQuestion();
 }
 
 const photoCache = {};
@@ -5263,7 +5289,9 @@ async function loadCountryPhoto(country) {
   }
 }
 
+let _quizReqSeq = 0;
 async function loadQuizQuestion() {
+  const reqId = ++_quizReqSeq;
   state.answered = false;
   state.quizRated = false;
   state.lastQuizOk = false;
@@ -5282,6 +5310,7 @@ async function loadQuizQuestion() {
   const typing = document.getElementById("typing-row");
 
   const q = await apiGet("/api/question?deck=" + state.tab);
+  if (reqId !== _quizReqSeq) return;
   state.quizQ = q;
   const c = (q && q.country) || null;
   if (!q || q.done || !c || !c.code) {
@@ -7224,7 +7253,9 @@ function toggleMapExplore() {
   }
 }
 
+let _mapReqSeq = 0;
 async function loadMapQuestion() {
+  const reqId = ++_mapReqSeq;
   state.mapAnswered = false; state.mapUsedHint = false;
   clearMapClasses();
   const fb = document.getElementById("map-fb");
@@ -7234,6 +7265,7 @@ async function loadMapQuestion() {
   document.getElementById("btn-map-hint").disabled = false;
   document.getElementById("btn-map-skip").disabled = false;
   const q = await apiGet("/api/question?deck=map");
+  if (reqId !== _mapReqSeq) return;
   state.mapQ = q;
   const c = q && q.country;
   if (!q || q.done || !c || !c.code) {
@@ -7337,7 +7369,7 @@ async function loadStatsDashboard() {
   const cells = [];
   for (let i = 41; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i);
-    const k = d.toISOString().slice(0, 10);
+    const k = todayIso(d);
     const c = uiPrefs.activity[k] || 0;
     const lv = c === 0 ? 0 : (c < 5 ? 1 : (c < 15 ? 2 : (c < 30 ? 3 : 4)));
     cells.push(`<div class="hm-cell" data-lv="${lv}" title="${k}: ${c}"></div>`);
@@ -8996,7 +9028,17 @@ function onCityFilterChange() {
 
 function loadCityQuestion(forcedCity = null) {
   const pool = getFilteredCities();
-  if (!pool.length) return;
+  if (!pool.length) {
+    currentCity = null;
+    cityAnswered = false; cityRated = false; cityLastOk = false;
+    document.getElementById("city-target-lbl").textContent = "Фильтр пуст:";
+    document.getElementById("city-target").textContent = "Нет городов для выбранного фильтра";
+    document.getElementById("city-bottom-bar").style.display = "flex";
+    document.getElementById("city-input-row").style.display = "none";
+    document.getElementById("city-next-row").style.display = "none";
+    setNatureFeedback("city-fb", "info", "Выберите другой регион или тип городов в фильтрах.");
+    return;
+  }
   if (!uiPrefs.citySrs || typeof uiPrefs.citySrs !== "object") uiPrefs.citySrs = {};
   const now = Date.now();
   let next = forcedCity;
@@ -9382,7 +9424,15 @@ async function loadRiverQuestion() {
   const regSel = document.getElementById("river-region-sel");
   const reg = regSel ? regSel.value : "ALL";
   const pool = reg === "ALL" ? riversData : riversData.filter(r => r.region === reg);
-  if (!pool.length) return;
+  if (!pool.length) {
+    currentRiver = null;
+    riverAnswered = false; riverRated = false; riverLastOk = false;
+    document.getElementById("river-region-lbl").textContent = "Нет рек для фильтра";
+    document.getElementById("river-input-row").style.display = "none";
+    document.getElementById("river-next-row").style.display = "none";
+    setNatureFeedback("river-fb", "info", "Выберите другой регион в фильтрах.");
+    return;
+  }
 
   const now = Date.now();
   const duePool = pool.filter(r => { const c = uiPrefs.riverSrs[r.id]; return c && c.reps > 0 && c.dueAt <= now; });
@@ -9869,7 +9919,20 @@ function onSeaFilterChange() {
 
 function loadSeaQuestion(forcedSea = null) {
   const pool = getFilteredSeas();
-  if (!pool.length) return;
+  if (!pool.length) {
+    currentSea = null;
+    seaAnswered = false; seaRated = false; seaLastOk = false;
+    d3.selectAll("#seas-vp [data-sid]").classed("correct", false).classed("wrong", false).classed("ask-glow", false);
+    d3.select("#seas-overlay").selectAll("*").remove();
+    document.getElementById("sea-target-lbl").textContent = "Фильтр пуст:";
+    document.getElementById("sea-target").textContent = "Нет объектов для выбранного фильтра";
+    document.getElementById("sea-bottom-bar").style.display = "flex";
+    document.getElementById("sea-input-row").style.display = "none";
+    document.getElementById("sea-next-row").style.display = "none";
+    setNatureFeedback("sea-fb", "info", "Для выбранного сочетания океана и типа нет объектов — измените фильтр.");
+    if (modeGlobes.seas && uiPrefs.mapProj !== "flat") modeGlobes.seas.schedule(false);
+    return;
+  }
   if (!uiPrefs.seaSrs || typeof uiPrefs.seaSrs !== "object") uiPrefs.seaSrs = {};
   const now = Date.now();
   let next = forcedSea;
@@ -10417,7 +10480,17 @@ function onMntFilterChange() {
 
 function loadMntQuestion(forcedMnt = null) {
   const pool = getFilteredMountains();
-  if (!pool.length) return;
+  if (!pool.length) {
+    currentMnt = null;
+    mntAnswered = false; mntRated = false; mntLastOk = false;
+    document.getElementById("mnt-target-lbl").textContent = "Фильтр пуст:";
+    document.getElementById("mnt-target").textContent = "Нет горных массивов для фильтра";
+    document.getElementById("mnt-bottom-bar").style.display = "flex";
+    document.getElementById("mnt-input-row").style.display = "none";
+    document.getElementById("mnt-next-row").style.display = "none";
+    setNatureFeedback("mnt-fb", "info", "Выберите другой регион в фильтрах.");
+    return;
+  }
   if (!uiPrefs.mountainSrs || typeof uiPrefs.mountainSrs !== "object") uiPrefs.mountainSrs = {};
   const now = Date.now();
   let next = forcedMnt;
@@ -12277,12 +12350,35 @@ function gmLoadOfflineFromV2(obj, uid) {
     offlineDB.totalCorrect = Number(obj.stats.totalCorrect || 0);
   }
   if (typeof obj.streak === "number") offlineDB.streak = obj.streak;
-  if (obj.lastStudyDay) offlineDB.lastStudyDay = String(obj.lastStudyDay);
+  offlineDB.lastStudyDay = obj.lastStudyDay ? String(obj.lastStudyDay) : "";
   if (typeof obj.resetAt === "number") offlineDB.resetAt = obj.resetAt;
   if (uid) offlineDB.ownerUid = uid;
   else if (obj.ownerUid) offlineDB.ownerUid = String(obj.ownerUid);
   if (obj.settings && typeof obj.settings === "object") {
     Object.assign(offlineDB.settings, obj.settings);
+    if (obj.settings.deckLimits && typeof obj.settings.deckLimits === "object") {
+      ensureDeckLimits();
+      ["capital", "flag", "map"].forEach(d => {
+        if (typeof obj.settings.deckLimits[d] === "number" && isFinite(obj.settings.deckLimits[d])) {
+          uiPrefs.deckLimits[d] = obj.settings.deckLimits[d];
+        }
+      });
+    }
+  }
+  const today = todayIso();
+  if (obj.dailyNew && typeof obj.dailyNew === "object" && obj.dailyNew[today] && typeof obj.dailyNew[today] === "object") {
+    if (!uiPrefs.deckDailyUsed || uiPrefs.deckDailyUsed.date !== today) {
+      uiPrefs.deckDailyUsed = { date: today, counts: {} };
+    }
+    ["capital", "flag", "map"].forEach(d => {
+      if (typeof obj.dailyNew[today][d] === "number") {
+        uiPrefs.deckDailyUsed.counts[d] = Math.max(0, Number(obj.dailyNew[today][d] || 0));
+      }
+    });
+    persistUiPrefs();
+  } else if (obj.dailyNew && typeof obj.dailyNew === "object" && Object.keys(obj.dailyNew).length === 0) {
+    uiPrefs.deckDailyUsed = { date: today, counts: {} };
+    persistUiPrefs();
   }
   saveOfflineDB();
 }
@@ -12332,11 +12428,29 @@ function gmMergeOfflineV2(remote, uid) {
   totCor = Math.min(totCor, totRev);
   let streak = local.streak || 0;
   let lastDay = local.lastStudyDay || "";
-  if (remote.lastStudyDay && (!lastDay || remote.lastStudyDay > lastDay)) {
+  if (effReset > 0 && effReset >= Math.min(Number(local.updatedAt || 0), remUpdated)) {
+    if (remNewer) {
+      lastDay = remote.lastStudyDay ? String(remote.lastStudyDay) : "";
+      streak = Number(remote.streak || 0);
+    }
+  } else if (remote.lastStudyDay && (!lastDay || remote.lastStudyDay > lastDay)) {
     lastDay = remote.lastStudyDay;
     streak = Number(remote.streak || 0);
   } else if (remote.lastStudyDay && remote.lastStudyDay === lastDay && remNewer) {
     streak = Number(remote.streak || 0);
+  }
+  const today = todayIso();
+  const mergedDaily = {};
+  const lToday = (local.dailyNew && local.dailyNew[today]) || {};
+  const rToday = (remote.dailyNew && remote.dailyNew[today]) || {};
+  if (effReset > 0 && effReset >= Math.min(Number(local.updatedAt || 0), remUpdated) && remNewer) {
+    if (remote.dailyNew && remote.dailyNew[today]) mergedDaily[today] = Object.assign({}, rToday);
+  } else if (Object.keys(lToday).length || Object.keys(rToday).length) {
+    mergedDaily[today] = {
+      capital: Math.max(Number(lToday.capital || 0), Number(rToday.capital || 0)),
+      flag: Math.max(Number(lToday.flag || 0), Number(rToday.flag || 0)),
+      map: Math.max(Number(lToday.map || 0), Number(rToday.map || 0)),
+    };
   }
   const merged = {
     version: 2,
@@ -12345,6 +12459,7 @@ function gmMergeOfflineV2(remote, uid) {
     updatedAt: Math.max(Number(local.updatedAt || 0), remUpdated, Date.now()),
     streak: streak,
     lastStudyDay: lastDay || null,
+    dailyNew: mergedDaily,
     stats: { totalReviews: totRev, totalCorrect: totCor },
     settings: remNewer && remote.settings ? remote.settings : local.settings,
     cards: mergedCards,
@@ -12800,6 +12915,28 @@ async function gmCloudResetPassword() {
   }
 }
 
+async function syncUiFromBackendSettings() {
+  try {
+    const st = await apiGet("/api/state");
+    const s = (st && st.settings) || {};
+    if (s.region) state.region = s.region;
+    if (s.sessionMode) state.sessionMode = s.sessionMode;
+    if (s.inputMode) state.inputMode = (s.inputMode === "typing" || s.inputMode === "type") ? "typing" : "choice";
+    ensureDeckLimits();
+    if (s.deckLimits && typeof s.deckLimits === "object") {
+      ["capital", "flag", "map"].forEach(d => {
+        if (typeof s.deckLimits[d] === "number" && isFinite(s.deckLimits[d])) uiPrefs.deckLimits[d] = s.deckLimits[d];
+      });
+    }
+    renderRegions();
+    document.getElementById("sess-srs").classList.toggle("active", state.sessionMode === "srs");
+    document.getElementById("sess-free").classList.toggle("active", state.sessionMode === "free");
+    document.getElementById("mode-choice").classList.toggle("active", state.inputMode === "choice");
+    document.getElementById("mode-typing").classList.toggle("active", state.inputMode === "typing");
+    renderDeckLimitUI();
+  } catch (_) {}
+}
+
 async function gmCloudSyncNow(silent) {
   if (!gmCloudIsLoggedIn()) {
     if (!silent) setCabStatus("Сначала войдите в аккаунт.", "err");
@@ -12821,11 +12958,12 @@ async function gmCloudSyncNow(silent) {
     gmCloud.lastSyncAt = Date.now();
     gmSaveCloudAuth();
     updateCabinetBadges();
+    await syncUiFromBackendSettings();
     await refreshTelemetry();
     if (state.tab === "srs") loadStatsDashboard();
     if (state.tab === "atlas") loadAtlas();
-    if ((state.tab === "capital" || state.tab === "flag") && state.quizQ && state.quizQ.done) loadQuizQuestion();
-    if (state.tab === "map" && state.mapQ && state.mapQ.done) loadMapQuestion();
+    if ((state.tab === "capital" || state.tab === "flag") && (!state.answered || (state.quizQ && state.quizQ.done))) loadQuizQuestion();
+    if (state.tab === "map" && (!state.mapAnswered || (state.mapQ && state.mapQ.done))) loadMapQuestion();
     if (!silent) setCabStatus("Прогресс успешно синхронизирован с облаком.", "ok");
   } catch (ex) {
     if (!silent) setCabStatus(ex.message || "Ошибка синхронизации.", "err");
@@ -12931,9 +13069,12 @@ async function gmImportGeomasterFile(inputEl) {
       gmLoadOfflineFromV2(obj, gmCloud.uid || "");
     }
     if (obj.extraDecks) gmApplyExtraDecks(obj.extraDecks, true);
+    await syncUiFromBackendSettings();
     await refreshTelemetry();
     if (state.tab === "srs") loadStatsDashboard();
     if (state.tab === "atlas") loadAtlas();
+    if (state.tab === "capital" || state.tab === "flag") loadQuizQuestion();
+    if (state.tab === "map") loadMapQuestion();
     setCabStatus("Прогресс успешно импортирован из «" + file.name + "».", "ok");
   } catch (ex) {
     setCabStatus("Ошибка импорта: " + (ex.message || ex), "err");
@@ -12959,6 +13100,8 @@ async function gmResetAllProgress() {
       offlineDB.streak = 0;
       offlineDB.totalAnswered = 0;
       offlineDB.totalCorrect = 0;
+      offlineDB.lastStudyDay = "";
+      offlineDB.lastCountryCode = "";
       offlineDB.resetAt = nowTs;
       saveOfflineDB();
     }
@@ -12985,6 +13128,7 @@ async function gmResetAllProgress() {
     if (state.tab === "srs") loadStatsDashboard();
     if (state.tab === "atlas") loadAtlas();
     if (state.tab === "capital" || state.tab === "flag") loadQuizQuestion();
+    if (state.tab === "map") loadMapQuestion();
     setCabStatus("Весь прогресс очищен.", "ok");
   } catch (ex) {
     setCabStatus("Ошибка сброса: " + (ex.message || ex), "err");
