@@ -1834,6 +1834,7 @@
       height: 0 !important;
     }
     html, body {
+      height: 100%;
       overflow-x: hidden;
       max-width: 100vw;
       -webkit-tap-highlight-color: transparent;
@@ -4299,19 +4300,87 @@ function updateFilterChip() {
   const bm = document.getElementById("btn-mnt-limit");
   if (bm) { const lm = getDeckLimit("mountains"); bm.textContent = "Лимит: " + (lm === 0 ? "∞" : `${lm}/д`); }
 }
-/* Hide bottom dock while Android soft keyboard is open so input rows sit flush above keyboard */
+/* Track Android soft keyboard reliably via visualViewport + focus so bottom nav NEVER gets stuck hidden */
+const __kbState = { baseH: 0, lastW: 0, open: false, timers: [] };
+function isSoftKeyboardInput(el) {
+  if (!el || el.disabled || el.readOnly) return false;
+  if (!el.isConnected || el.offsetParent === null) return false;
+  if (el.tagName === "TEXTAREA") return true;
+  if (el.tagName !== "INPUT") return false;
+  const t = (el.type || "text").toLowerCase();
+  return !["range", "color", "checkbox", "radio", "file", "button", "submit", "reset", "hidden", "image"].includes(t);
+}
+function getViewportHeightNow() {
+  const vvH = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : 0;
+  return vvH > 0 ? Math.min(window.innerHeight || vvH, vvH) : (window.innerHeight || 0);
+}
+function syncMobileKeyboardState(forceClose) {
+  if (window.innerWidth > 768) {
+    if (__kbState.open || document.body.classList.contains("kb-open")) {
+      __kbState.open = false;
+      document.body.classList.remove("kb-open");
+    }
+    return;
+  }
+  const curW = window.innerWidth || 0;
+  const curH = getViewportHeightNow();
+  if (!__kbState.baseH || Math.abs(curW - __kbState.lastW) > 60 || curH > __kbState.baseH) {
+    __kbState.baseH = Math.max(curH, window.innerHeight || 0);
+    __kbState.lastW = curW;
+  }
+  if (forceClose) {
+    __kbState.open = false;
+    document.body.classList.remove("kb-open");
+    return;
+  }
+  const active = document.activeElement;
+  const hasTextFocus = isSoftKeyboardInput(active);
+  const shrunkBy = __kbState.baseH - curH;
+  const wasOpen = __kbState.open;
+  const isOpen = hasTextFocus && shrunkBy > 120;
+  __kbState.open = isOpen;
+  document.body.classList.toggle("kb-open", isOpen);
+  if (wasOpen && !isOpen && shrunkBy <= 80 && hasTextFocus) {
+    try { active.blur(); } catch (_) {}
+  }
+}
+function dismissMobileKeyboard(targetEl) {
+  __kbState.timers.forEach(t => clearTimeout(t));
+  __kbState.timers = [];
+  const el = targetEl || document.activeElement;
+  if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA") && typeof el.blur === "function") {
+    try { el.blur(); } catch (_) {}
+  }
+  syncMobileKeyboardState(true);
+}
+function scheduleKbSync(delayMs) {
+  const id = setTimeout(() => syncMobileKeyboardState(false), delayMs);
+  __kbState.timers.push(id);
+}
 document.addEventListener("focusin", (e) => {
-  if (window.innerWidth <= 768 && e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
-    document.body.classList.add("kb-open");
+  if (window.innerWidth <= 768 && isSoftKeyboardInput(e.target)) {
+    syncMobileKeyboardState(false);
+    scheduleKbSync(180);
+    scheduleKbSync(400);
   }
 });
 document.addEventListener("focusout", () => {
-  setTimeout(() => {
-    const a = document.activeElement;
-    if (!a || (a.tagName !== "INPUT" && a.tagName !== "TEXTAREA")) {
-      document.body.classList.remove("kb-open");
-    }
-  }, 120);
+  if (window.innerWidth <= 768) {
+    scheduleKbSync(140);
+    scheduleKbSync(320);
+  }
+});
+document.addEventListener("pointerup", () => {
+  if (window.innerWidth <= 768 && document.body.classList.contains("kb-open")) {
+    scheduleKbSync(180);
+  }
+}, { passive: true });
+window.addEventListener("resize", () => syncMobileKeyboardState(false));
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", () => syncMobileKeyboardState(false));
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) syncMobileKeyboardState(false);
 });
 window.addEventListener("click", closePop);
 window.addEventListener("wheel", (e) => {
@@ -4846,6 +4915,7 @@ function renderRegions() {
 
 function switchTab(tab) {
   playTap(560);
+  dismissMobileKeyboard();
   state.tab = tab;
   closePop();
   if (["capital", "flag", "map", "cities", "rivers", "seas", "mountains"].includes(tab)) {
@@ -4910,6 +4980,7 @@ async function setSessionMode(m) {
 }
 
 async function setInputMode(m) {
+  dismissMobileKeyboard();
   state.inputMode = m;
   document.getElementById("mode-choice").classList.toggle("active", m === "choice");
   document.getElementById("mode-typing").classList.toggle("active", m === "typing");
@@ -4981,7 +5052,7 @@ async function loadQuizQuestion() {
   } else {
     grid.style.display = "none";
     typing.classList.add("show");
-    inp.focus();
+    if (window.innerWidth > 768) inp.focus();
   }
 }
 
@@ -5016,7 +5087,9 @@ async function finishQuizAnswer(extra, clickedIdx) {
     if (btn.dataset.code === c.code) btn.classList.add("correct");
     else if (i === clickedIdx && !ok) btn.classList.add("wrong");
   });
-  document.getElementById("typing-input").disabled = true;
+  const typingInp = document.getElementById("typing-input");
+  dismissMobileKeyboard(typingInp);
+  typingInp.disabled = true;
 
   const title = document.getElementById("fb-title");
   title.textContent = ok ? "Верно" : "Ошибка";
@@ -8075,9 +8148,10 @@ function openCmdPalette() {
   const inp = document.getElementById("cmd-input");
   inp.value = "";
   renderCmdResults();
-  setTimeout(() => inp.focus(), 30);
+  if (window.innerWidth > 768) setTimeout(() => inp.focus(), 30);
 }
 function closeCmdPalette() {
+  dismissMobileKeyboard();
   document.getElementById("cmd-palette").classList.remove("open");
 }
 function renderCmdResults() {
@@ -8490,6 +8564,7 @@ async function openCitiesTab() {
 
 function setCityPlayMode(mode) {
   playTap(580);
+  dismissMobileKeyboard();
   cityPlayMode = mode === "type" ? "type" : "find";
   document.getElementById("btn-cmode-find").classList.toggle("active", cityPlayMode === "find");
   document.getElementById("btn-cmode-type").classList.toggle("active", cityPlayMode === "type");
@@ -8634,8 +8709,8 @@ function finishCityAnswer(ok, wrongClicked, typedVal = "") {
   }
   setNatureFeedback("city-fb", ok ? "ok" : "err", `${prefix} ${currentCity.name} (${currentCity.country}${capTxt})`);
   const inp = document.getElementById("city-input");
+  dismissMobileKeyboard(inp);
   inp.disabled = true;
-  inp.blur();
   document.getElementById("city-next-row").style.display = "flex";
 }
 
@@ -8984,8 +9059,8 @@ function finishRiverAnswer(ok, typedVal = "") {
   if (!ok) prefix = typedVal ? `Неверно («${typedVal}»). Правильный ответ:` : "Ответ:";
   setNatureFeedback("river-fb", ok ? "ok" : "err", `${prefix} ${currentRiver.name} — ${currentRiver.length} км (${currentRiver.countries})`);
   const inp = document.getElementById("river-input");
+  dismissMobileKeyboard(inp);
   inp.disabled = true;
-  inp.blur();
   document.getElementById("river-next-row").style.display = "flex";
 }
 
@@ -9330,6 +9405,7 @@ async function openSeasTab() {
 
 function setSeaPlayMode(mode) {
   playTap(580);
+  dismissMobileKeyboard();
   seaPlayMode = mode === "find" ? "find" : "type";
   document.getElementById("btn-smode-type").classList.toggle("active", seaPlayMode === "type");
   document.getElementById("btn-smode-find").classList.toggle("active", seaPlayMode === "find");
@@ -9475,8 +9551,8 @@ function finishSeaAnswer(ok, wrongClicked, typedVal = "") {
   }
   setNatureFeedback("sea-fb", ok ? "ok" : "err", `${prefix} ${currentSea.name} (${currentSea.ocean}) · ${(currentSea.area || 0).toLocaleString("ru-RU")} тыс. км², до ${currentSea.maxDepth} м`);
   const inp = document.getElementById("sea-input");
+  dismissMobileKeyboard(inp);
   inp.disabled = true;
-  inp.blur();
   document.getElementById("sea-next-row").style.display = "flex";
 }
 
@@ -9858,6 +9934,7 @@ async function openMountainsTab() {
 
 function setMntPlayMode(mode) {
   playTap(580);
+  dismissMobileKeyboard();
   mntPlayMode = mode === "find" ? "find" : "type";
   document.getElementById("btn-mmode-type").classList.toggle("active", mntPlayMode === "type");
   document.getElementById("btn-mmode-find").classList.toggle("active", mntPlayMode === "find");
@@ -10007,8 +10084,8 @@ function finishMntAnswer(ok, wrongClicked, typedVal = "") {
   }
   setNatureFeedback("mnt-fb", ok ? "ok" : "err", `${prefix} ${currentMnt.name} — ${currentMnt.highestPeak} (${(currentMnt.maxHeight || 0).toLocaleString("ru-RU")} м), ${currentMnt.countries}`);
   const inp = document.getElementById("mnt-input");
+  dismissMobileKeyboard(inp);
   inp.disabled = true;
-  inp.blur();
   document.getElementById("mnt-next-row").style.display = "flex";
 }
 
