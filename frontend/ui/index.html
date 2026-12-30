@@ -1822,6 +1822,17 @@
     to { opacity: 1; transform: translateY(0); }
   }
   @media (max-width: 768px) {
+    /* Hide scrollbars completely on mobile so cards stay perfectly centered without right gutter */
+    *, *::before, *::after {
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+    ::-webkit-scrollbar,
+    *::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
     html, body {
       overflow-x: hidden;
       max-width: 100vw;
@@ -1829,6 +1840,11 @@
     }
     body {
       padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(76px + env(safe-area-inset-bottom, 0px));
+    }
+    .app-body {
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
     }
     body.kb-open {
       padding-bottom: 10px !important;
@@ -1845,8 +1861,14 @@
     }
     main {
       overflow-x: hidden;
+      width: 100%;
+      max-width: 100%;
       padding: 0;
       padding-bottom: 14px;
+    }
+    .view {
+      width: 100%;
+      max-width: 100%;
     }
     /* Replace crowded top desktop header with native bottom tab bar */
     header {
@@ -2033,35 +2055,40 @@
       font-size: 13px;
     }
 
-    /* Quiz View — clean one-screen mobile layout */
+    /* Quiz View — full mode title + centered one-screen mobile layout */
     .quiz-head {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
       gap: 8px;
       margin-bottom: 10px;
     }
     .quiz-title {
-      font-size: 18px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 20px;
+      line-height: 1.2;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
     }
     .quiz-head .seg-toggle {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       flex-shrink: 0;
       padding: 3px;
     }
     .quiz-head .seg-btn {
-      padding: 6px 10px;
-      font-size: 12px;
+      text-align: center;
+      padding: 7px 10px;
+      font-size: 13px;
     }
     .mob-quiz-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 10px;
-      padding: 8px 11px;
+      padding: 7px 9px;
       border-radius: 16px;
       background: var(--surface);
       background: color-mix(in srgb, var(--surface) var(--glass-alpha), transparent);
@@ -2073,7 +2100,7 @@
     .mob-quiz-stats {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       min-width: 0;
       flex-wrap: nowrap;
       overflow-x: auto;
@@ -2083,12 +2110,12 @@
     .mob-stat-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 4px 8px;
+      gap: 3px;
+      padding: 4px 6px;
       border-radius: 999px;
       background: var(--surface-2);
       border: 1px solid var(--border);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--muted);
       white-space: nowrap;
@@ -2100,17 +2127,17 @@
     .mob-stat-pill.accent strong { color: var(--primary); }
     .mob-filter-pill {
       flex-shrink: 0;
-      height: 30px;
-      padding: 0 10px;
+      height: 29px;
+      padding: 0 9px;
       border-radius: 999px;
       border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
       background: color-mix(in srgb, var(--primary) 12%, var(--surface-2));
       color: var(--primary);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      max-width: 155px;
+      max-width: 148px;
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -2143,9 +2170,24 @@
       font-size: 16px !important;
       padding: 11px 14px;
       border-radius: 14px;
+      min-width: 0;
     }
-    .typing-row { gap: 8px; }
-    .typing-row .btn { height: 46px; padding: 0 16px; border-radius: 14px; }
+    .typing-row {
+      flex-direction: column;
+      gap: 9px;
+      width: 100%;
+    }
+    .typing-row .text-input {
+      width: 100%;
+      flex: none;
+    }
+    .typing-row .btn {
+      width: 100%;
+      height: 46px;
+      padding: 0 16px;
+      border-radius: 14px;
+      flex-shrink: 0;
+    }
     .feedback-box { padding: 13px 14px; border-radius: 16px; gap: 10px; }
     .feedback-top { flex-wrap: wrap; gap: 10px; }
     .srs-grid { gap: 6px; }
@@ -2189,12 +2231,12 @@
       line-height: 1.1;
     }
     .map-target-name {
-      font-size: 18px;
-      line-height: 1.2;
+      font-size: 17px;
+      line-height: 1.22;
       max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
     }
     .mob-map-tools-btn {
       display: inline-flex;
@@ -2218,39 +2260,46 @@
       border-color: var(--primary);
       color: var(--primary);
     }
+    /* Clean 2-row wrapped toolbar in all Globe/Map modes (zero horizontal clipping) */
     .map-top-actions {
       display: flex;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      gap: 6px !important;
-      padding-bottom: 1px;
-    }
-    .map-top-actions::-webkit-scrollbar { display: none; }
-    .map-top.tools-open .map-top-actions {
       flex-wrap: wrap;
-      overflow-x: visible;
+      overflow: visible;
+      gap: 6px !important;
+      padding-bottom: 0;
+      width: 100%;
     }
     .map-top:not(.tools-open) .mob-extra-ctrl {
       display: none !important;
     }
-    .map-top .btn,
-    .map-top select.btn {
-      height: 34px;
-      padding: 0 11px;
-      font-size: 12px;
-      border-radius: 11px;
-      flex-shrink: 0;
-    }
     .map-top .seg {
-      flex-shrink: 0;
+      flex: 1 1 calc(50% - 4px);
+      min-width: 128px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       padding: 2px !important;
       border-radius: 11px;
     }
+    #view-map .map-top .seg,
+    #view-rivers .map-top .seg {
+      flex: 1 1 100%;
+    }
     .map-top .seg .seg-btn {
-      padding: 5px 10px;
+      padding: 6px 6px;
       font-size: 12px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .map-top .map-top-actions > .btn,
+    .map-top .map-top-actions > .custom-sel-btn,
+    .map-top select.btn {
+      flex: 1 1 calc(50% - 4px);
+      min-width: 110px;
+      height: 34px;
+      padding: 0 10px;
+      font-size: 12px;
+      border-radius: 11px;
+      justify-content: center;
     }
     .map-fb {
       padding: 9px 13px;
@@ -2296,8 +2345,11 @@
     }
     .river-input-row {
       gap: 7px;
+      width: 100%;
     }
     .river-input-row .text-input {
+      flex: 1 1 0%;
+      width: 0;
       min-width: 0;
       padding: 10px 12px;
     }
@@ -2326,7 +2378,7 @@
     .reg-row { grid-template-columns: 104px 1fr 42px; gap: 8px; font-size: 12.5px; }
     .ach-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
-    /* Atlas View — horizontal tabs + compact mobile tables without horizontal scroll */
+    /* Atlas View — wrapped tabs + 2-line mobile rows with ZERO horizontal scroll & ZERO lost info */
     .atlas-top {
       flex-direction: column;
       align-items: stretch;
@@ -2340,16 +2392,17 @@
     }
     .atlas-top .seg {
       display: flex;
+      flex-wrap: wrap;
       width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
+      gap: 4px;
+      overflow: visible;
     }
-    .atlas-top .seg::-webkit-scrollbar { display: none; }
     .atlas-top .seg .seg-btn {
-      flex: 0 0 auto;
-      padding: 7px 11px;
-      font-size: 12.5px;
+      flex: 1 1 auto;
+      text-align: center;
+      padding: 7px 9px;
+      font-size: 12px;
+      white-space: nowrap;
     }
     .atlas-top > div:last-child {
       display: flex;
@@ -2359,23 +2412,184 @@
     }
     #atlas-search { width: 100% !important; }
     .river-atlas-bar { gap: 8px; margin-bottom: 10px; }
-    .river-reg-pills { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; scrollbar-width: none; }
-    .river-reg-pills::-webkit-scrollbar { display: none; }
-    .river-reg-pill { white-space: nowrap; flex-shrink: 0; padding: 6px 11px; }
+    .river-reg-pills { flex-wrap: wrap; overflow: visible; max-width: 100%; gap: 5px; padding-bottom: 0; }
+    .river-reg-pill { white-space: nowrap; padding: 6px 10px; font-size: 12px; }
     .atlas-table-wrap {
       border-radius: 18px;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
+      overflow-x: hidden;
+      overflow-y: auto;
+      width: 100%;
     }
-    th, td { padding: 10px 9px; font-size: 13px; }
-    th { font-size: 10.5px; }
-    .mini-flag { width: 24px; height: 16px; margin-right: 7px; }
-    /* Hide secondary low-priority columns on narrow phone screens (all details show in tap sheet) */
-    #atlas-countries-wrap th:nth-child(4), #atlas-countries-wrap td:nth-child(4) { display: none; }
-    #atlas-cities-wrap th:nth-child(3), #atlas-cities-wrap td:nth-child(3) { display: none; }
-    #atlas-rivers-wrap th:nth-child(4), #atlas-rivers-wrap td:nth-child(4) { display: none; }
-    #atlas-seas-wrap th:nth-child(4), #atlas-seas-wrap td:nth-child(4) { display: none; }
-    #atlas-mountains-wrap th:nth-child(3), #atlas-mountains-wrap td:nth-child(3) { display: none; }
+    .atlas-table-wrap table,
+    .atlas-table-wrap thead,
+    .atlas-table-wrap tbody {
+      display: block;
+      width: 100%;
+    }
+    .atlas-table-wrap thead tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .atlas-table-wrap thead th {
+      position: static;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .atlas-table-wrap tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 10px;
+      row-gap: 4px;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      width: 100%;
+    }
+    .atlas-table-wrap tbody tr:last-child { border-bottom: none; }
+    .atlas-table-wrap tbody td {
+      display: block;
+      padding: 0;
+      border: none;
+      min-width: 0;
+      background: transparent !important;
+      overflow-wrap: anywhere;
+    }
+    .mini-flag { width: 24px; height: 16px; margin-right: 0; flex-shrink: 0; }
+
+    /* 1. Countries: Row 1 = Flag + Name | Code, Row 2 = Capital | Region */
+    #atlas-countries-wrap tbody td:nth-child(1) {
+      grid-column: 1; grid-row: 1;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14.5px; font-weight: 700; line-height: 1.25;
+    }
+    #atlas-countries-wrap tbody td:nth-child(4) {
+      grid-column: 2; grid-row: 1;
+      justify-self: end;
+      font-size: 10.5px; font-weight: 700;
+      padding: 2px 7px; border-radius: 999px;
+      background: var(--surface-2) !important;
+      border: 1px solid var(--border);
+    }
+    #atlas-countries-wrap tbody td:nth-child(2) {
+      grid-column: 1; grid-row: 2;
+      padding-left: 32px;
+      font-size: 12.5px; color: var(--text); opacity: 0.85;
+    }
+    #atlas-countries-wrap tbody td:nth-child(3) {
+      grid-column: 2; grid-row: 2;
+      justify-self: end; text-align: right;
+      font-size: 11.5px; color: var(--muted); white-space: nowrap;
+    }
+
+    /* 2. Cities: Row 1 = City (+Столица) | Status, Row 2 = Flag + Country · Region | Pop */
+    #atlas-cities-wrap tbody td:nth-child(1) {
+      grid-column: 1; grid-row: 1;
+      font-size: 14.5px; font-weight: 700; line-height: 1.25;
+    }
+    #atlas-cities-wrap tbody td:nth-child(5) {
+      grid-column: 2; grid-row: 1; justify-self: end;
+    }
+    #atlas-cities-wrap tbody td:nth-child(2) {
+      grid-column: 1; grid-row: 2;
+      display: flex; align-items: center; gap: 7px;
+      font-size: 12.5px; color: var(--text); opacity: 0.88;
+    }
+    #atlas-cities-wrap tbody td:nth-child(4) {
+      grid-column: 2; grid-row: 2;
+      justify-self: end; text-align: right;
+      font-size: 12px; font-weight: 700; color: var(--text); white-space: nowrap;
+    }
+    #atlas-cities-wrap tbody td:nth-child(3) {
+      grid-column: 1 / -1; grid-row: 3;
+      padding-left: 31px;
+      font-size: 11px; color: var(--muted);
+    }
+
+    /* 3. Rivers: Row 1 = River | Status, Row 2 = Region | Length, Row 3 = Countries */
+    #atlas-rivers-wrap tbody td:nth-child(1) {
+      grid-column: 1; grid-row: 1;
+      font-size: 14.5px; font-weight: 700; line-height: 1.25;
+    }
+    #atlas-rivers-wrap tbody td:nth-child(5) {
+      grid-column: 2; grid-row: 1; justify-self: end;
+    }
+    #atlas-rivers-wrap tbody td:nth-child(2) {
+      grid-column: 1; grid-row: 2;
+      font-size: 12px; color: var(--muted);
+    }
+    #atlas-rivers-wrap tbody td:nth-child(3) {
+      grid-column: 2; grid-row: 2; justify-self: end;
+    }
+    #atlas-rivers-wrap tbody td:nth-child(3) .len-cell {
+      flex-direction: row; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700;
+    }
+    #atlas-rivers-wrap tbody td:nth-child(3) .len-track { width: 52px; }
+    #atlas-rivers-wrap tbody td:nth-child(4) {
+      grid-column: 1 / -1; grid-row: 3;
+      font-size: 11.5px; color: var(--muted); line-height: 1.3;
+    }
+
+    /* 4. Seas: Row 1 = Sea/Gulf | Status, Row 2 = Ocean | Area, Row 3 = Max depth */
+    #atlas-seas-wrap tbody td:nth-child(1) {
+      grid-column: 1; grid-row: 1;
+      font-size: 14.5px; font-weight: 700; line-height: 1.25;
+    }
+    #atlas-seas-wrap tbody td:nth-child(5) {
+      grid-column: 2; grid-row: 1; justify-self: end;
+    }
+    #atlas-seas-wrap tbody td:nth-child(2) {
+      grid-column: 1; grid-row: 2;
+      font-size: 12px; color: var(--muted);
+    }
+    #atlas-seas-wrap tbody td:nth-child(3) {
+      grid-column: 2; grid-row: 2;
+      justify-self: end; text-align: right;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    #atlas-seas-wrap tbody td:nth-child(4) {
+      grid-column: 1 / -1; grid-row: 3;
+      font-size: 11.5px; color: var(--muted);
+    }
+    #atlas-seas-wrap tbody td:nth-child(4)::before { content: "Макс. глубина: "; opacity: 0.8; }
+
+    /* 5. Mountains: Row 1 = Massif | Status, Row 2 = Region | Height, Row 3 = Highest peak */
+    #atlas-mountains-wrap tbody td:nth-child(1) {
+      grid-column: 1; grid-row: 1;
+      font-size: 14.5px; font-weight: 700; line-height: 1.25;
+    }
+    #atlas-mountains-wrap tbody td:nth-child(5) {
+      grid-column: 2; grid-row: 1; justify-self: end;
+    }
+    #atlas-mountains-wrap tbody td:nth-child(2) {
+      grid-column: 1; grid-row: 2;
+      font-size: 12px; color: var(--muted);
+    }
+    #atlas-mountains-wrap tbody td:nth-child(4) {
+      grid-column: 2; grid-row: 2; justify-self: end;
+    }
+    #atlas-mountains-wrap tbody td:nth-child(4) .len-cell {
+      flex-direction: row; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700;
+    }
+    #atlas-mountains-wrap tbody td:nth-child(4) .len-track { width: 52px; }
+    #atlas-mountains-wrap tbody td:nth-child(3) {
+      grid-column: 1 / -1; grid-row: 3;
+      font-size: 11.5px; color: var(--muted);
+    }
+    #atlas-mountains-wrap tbody td:nth-child(3)::before { content: "Высшая точка: "; opacity: 0.8; }
 
     /* Atlas Detail Modal -> Bottom Sheet */
     .atlas-modal-backdrop {
